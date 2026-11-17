@@ -123,11 +123,11 @@ flowchart TD
 * **Core Concepts:** Model Context Protocol (MCP) policy interceptor, default-deny tool egress filters, distributed tracing (`traceparent`), guardrails regression testing.
 * **Summary:** Acts as the policy control and audit plane for autonomous agents. Ensures that tool executions conform to corporate boundaries before invocation and formats audit events for forensic cross-cloud log joining.
 
-### 4. Enterprise System of Action (ERP & ITSM)
+### 4. Enterprise System of Action (Order-to-Cash & ServiceNow Fluent)
 * **Repository:** [`now-erp-overlay-app`](https://github.com/c2pig/now-erp-overlay-app)
-* **Status:** `⏳ Early Prototype`
-* **Core Concepts:** ServiceNow Table/REST API integration, Agentic task routing, Human-in-the-Loop (HITL) authorization gates.
-* **Summary:** An operational layer demonstrating how autonomous agents safely interact with transactional systems of record (ServiceNow/ERP) for incident management, procurement, and change requests without bypassing human approval gates.
+* **Status:** `⭐ Showcase Ready`
+* **Core Concepts:** ServiceNow Fluent TypeScript SDK (`@servicenow/sdk`), AWS SigV4 signed Bedrock inference, 5-stage order-to-cash workflows, deterministic Human-in-the-Loop (HITL) release gates.
+* **Summary:** An audited enterprise application overlay across 5 order-to-cash exception stages (`credit`, `order`, `fulfillment`, `invoice`, `cash`). Automated ServiceNow flows invoke Amazon Bedrock for advisory recommendations but are architecturally barred from releasing holds; financial release requires an authenticated decision callback. Includes dual audit trails joining ServiceNow events directly to AWS Bedrock request IDs.
 
 ### 5. Foundation Infrastructure as Code (Platform Engineering)
 * **Repository:** [`managed-infrastructure`](https://github.com/c2pig/managed-infrastructure)
