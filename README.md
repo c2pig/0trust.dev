@@ -119,7 +119,7 @@ flowchart TD
 
 ### 3. AI Runtime Governance & Observability
 * **Repository:** [`agent-governance`](https://github.com/c2pig/agent-governance)
-* **Status:** `🛠️ In Active Development`
+* **Status:** `⭐ Showcase Ready`
 * **Core Concepts:** Model Context Protocol (MCP) policy interceptor, default-deny tool egress filters, distributed tracing (`traceparent`), guardrails regression testing.
 * **Summary:** Acts as the policy control and audit plane for autonomous agents. Ensures that tool executions conform to corporate boundaries before invocation and formats audit events for forensic cross-cloud log joining.
 
