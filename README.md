@@ -113,7 +113,7 @@ flowchart TD
 
 ### 2. Workforce Identity Governance (IGA) & Zero Trust
 * **Repository:** [`iam-demo`](https://github.com/c2pig/iam-demo)
-* **Status:** `🛠️ In Active Development`
+* **Status:** `⭐ Showcase Ready`
 * **Core Concepts:** Joiner-Mover-Leaver (JML) lifecycle automation, SCIM 2.0 protocol implementation, Just-In-Time (JIT) privileged access management.
 * **Summary:** Establishes the workforce identity baseline required for enterprise trust. Demonstrates event-driven employee provisioning, automated departmental transfer reconciliations, and time-bound, auto-revoking administrative elevation.
 
@@ -131,7 +131,7 @@ flowchart TD
 
 ### 5. Foundation Infrastructure as Code (Platform Engineering)
 * **Repository:** [`managed-infrastructure`](https://github.com/c2pig/managed-infrastructure)
-* **Status:** `🛠️ Platform Foundation`
+* **Status:** `⭐ Showcase Ready`
 * **Core Concepts:** Modular HCL (Terraform/OpenTofu), decoupled multi-cloud stacks, automated `.env` contract generation.
 * **Summary:** The underlying platform infrastructure that provisions and wires the entire ecosystem: AWS STS Web Identity OIDC providers, Google Cloud Run services, AgentCore Gateways, and isolated testbeds with single-command reproducibility.
 
