@@ -157,21 +157,17 @@ Every project across this portfolio adheres to these core architectural invarian
 3. **Default-Deny Egress:** Agents operating in cloud runtimes cannot establish arbitrary outbound network connections without explicit registration in an Agent Registry.
 4. **Forensic Traceability:** Every downstream state mutation carries an unforgeable trace join (`correlation_id` + `initiating_user`) across cloud audit logs.
 
-## Interactive Web Experience & AI Security Landscape (`0trust.dev/*`)
+## Interactive Value-Stream Playgrounds (`0trust.dev/*`)
 
-Full specification of the **Operating Model**, **Weekly Stateful Reset**, **Free-Tier Tech Stack ($0/mo)**, **Risk & Cost-Spike Controls**, and **3-Pane Playground UX** is recorded in **[docs/EXPERIENCE_BLUEPRINT.md](docs/EXPERIENCE_BLUEPRINT.md)**.
+Rather than presenting 9 disconnected point-product pages, `0trust.dev` combines all **9 Enterprise AI & Cloud Security Capabilities** into **3 End-to-End Value Stream Playgrounds**. Visitors can execute a complete user/agent journey from Stage 1 $\to$ Stage 3 under a single `correlation_id`, or jump directly to any stage to inject red-team boundary attacks.
 
-| Route | Interactive Experience | Security & AI Capability Demonstrated |
-| :--- | :--- | :--- |
-| **`/jml`** | **Workforce IAM & JIT PAM** | SCIM 2.0 provisioning, JML lifecycle, Segregation of Duties, and Cloudflare Access / PIM JIT elevation ([`iam-demo`](https://github.com/c2pig/iam-demo)). |
-| **`/agent-identity`** | **Cross-Cloud Agent Identity** | On-Behalf-Of (OBO) token exchange, frontdoor token stripping, and GCP $\leftrightarrow$ AWS OIDC federation ([`cross-cloud-agent-identity`](https://github.com/c2pig/cross-cloud-agent-identity)). |
-| **`/agent-governance`** | **MCP Runtime Governance** | Model Context Protocol (MCP) JSON-RPC `tools/call` interception, RBAC allowlists, regex DLP, and HITL thresholds ([`agent-governance`](https://github.com/c2pig/agent-governance)). |
-| **`/servicenow-overlay`** | **ServiceNow Agentic ERP Overlay** | 5-stage Order-to-Cash workflows, SigV4 signed AWS Bedrock audits, and authenticated callback release gates ([`now-erp-overlay-app`](https://github.com/c2pig/now-erp-overlay-app)). |
-| **`/okta-id-jag`** | **Okta ID-JAG Cross-App Access** | IETF Identity Assertion Authorization Grant (`oauth-id-jag+jwt`), RFC 8693 $\to$ RFC 7523 cross-app & agent token exchange without N-to-N consent popups. |
-| **`/okta-security`** | **Okta for Security (ITP)** | Post-login continuous Identity Threat Protection, Shared Signals Framework (SSF / CAEP), Entity Risk scoring, and Universal Logout. |
-| **`/cloudflare-sase`** | **Cloudflare CASB & SASE** | Shadow AI discovery & blocking, inline GenAI prompt DLP, WARP device posture ZTNA, and API-driven SaaS posture scanning. |
-| **`/agent-kill-switch`** | **Agentic Kill Switch** | 3-tier runtime containment (Surgical Tool Freeze, Agent Identity Quarantine, Global Fleet Circuit Breaker) triggered by canary traps or velocity spikes. |
-| **`/supply-chain`** | **Supply Chain & Path-to-Production** | SLSA Level 3 provenance, keyless Sigstore Cosign attestation, CycloneDX SBOM & **AI-BOM** (prompt/model/tool digest) runtime admission gates. |
+Full specification of the **Operating Model**, **Weekly Stateful Reset (`0 0 * * 0`)**, **Free-Tier Tech Stack ($0/mo)**, **Risk & Cost-Spike Controls**, and **3-Pane Playground UX** is documented in **[docs/EXPERIENCE_BLUEPRINT.md](docs/EXPERIENCE_BLUEPRINT.md)**.
+
+| Value Stream Route | Stage 1 | Stage 2 | Stage 3 | End-to-End User Journey |
+| :--- | :--- | :--- | :--- | :--- |
+| **`/workforce-journey`**<br/>*Workforce-to-Edge Zero Trust* | **Workforce IAM & JIT PAM**<br/>SCIM 2.0, JML, SoD & 15m JIT elevation ([`iam-demo`](https://github.com/c2pig/iam-demo)) | **Cloudflare CASB & SASE**<br/>WARP ZTNA posture, Shadow AI block & inline GenAI prompt DLP | **Okta for Security (ITP)**<br/>Shared Signals (SSF/CAEP), Entity Risk scoring & Universal Logout | Secures the human workforce operator from onboarding and device/edge inspection to mid-session threat containment. |
+| **`/agentic-transaction`**<br/>*Autonomous Agent Transaction* | **Okta ID-JAG & Cross-Cloud OBO**<br/>IETF `oauth-id-jag+jwt` + GCP $\leftrightarrow$ AWS STS federation ([`cross-cloud-agent-identity`](https://github.com/c2pig/cross-cloud-agent-identity)) | **MCP Runtime Governance**<br/>JSON-RPC `tools/call` RBAC, regex DLP & HITL threshold gates ([`agent-governance`](https://github.com/c2pig/agent-governance)) | **ServiceNow Agentic ERP Overlay**<br/>5-stage Order-to-Cash, SigV4 Bedrock audit & callback release gate ([`now-erp-overlay-app`](https://github.com/c2pig/now-erp-overlay-app)) | Traces a single user request across cross-app/cloud delegation, MCP policy enforcement, and audited ERP execution. |
+| **`/secops-resilience`**<br/>*Supply Chain & Runtime Kill Switch* | **Supply Chain Path-to-Prod**<br/>SLSA Level 3, Sigstore Cosign & CycloneDX **AI-BOM** admission gate | **Runtime Anomaly Tripwires**<br/>Indirect prompt injection canary trap & velocity loop detection | **3-Tier Agentic Kill Switch**<br/>Surgical MCP tool freeze, identity quarantine & global fleet circuit breaker | Pairs pre-deployment cryptographic provenance (*"Trust what you deploy"*) with millisecond runtime containment (*"Kill it when compromised"*). |
 
 ---
 
