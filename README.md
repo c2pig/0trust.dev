@@ -157,6 +157,22 @@ Every project across this portfolio adheres to these core architectural invarian
 3. **Default-Deny Egress:** Agents operating in cloud runtimes cannot establish arbitrary outbound network connections without explicit registration in an Agent Registry.
 4. **Forensic Traceability:** Every downstream state mutation carries an unforgeable trace join (`correlation_id` + `initiating_user`) across cloud audit logs.
 
+## Interactive Web Experience & AI Security Landscape (`0trust.dev/*`)
+
+Full specification of the **Operating Model**, **Weekly Stateful Reset**, **Free-Tier Tech Stack ($0/mo)**, **Risk & Cost-Spike Controls**, and **3-Pane Playground UX** is recorded in **[docs/EXPERIENCE_BLUEPRINT.md](docs/EXPERIENCE_BLUEPRINT.md)**.
+
+| Route | Interactive Experience | Security & AI Capability Demonstrated |
+| :--- | :--- | :--- |
+| **`/jml`** | **Workforce IAM & JIT PAM** | SCIM 2.0 provisioning, JML lifecycle, Segregation of Duties, and Cloudflare Access / PIM JIT elevation ([`iam-demo`](https://github.com/c2pig/iam-demo)). |
+| **`/agent-identity`** | **Cross-Cloud Agent Identity** | On-Behalf-Of (OBO) token exchange, frontdoor token stripping, and GCP $\leftrightarrow$ AWS OIDC federation ([`cross-cloud-agent-identity`](https://github.com/c2pig/cross-cloud-agent-identity)). |
+| **`/agent-governance`** | **MCP Runtime Governance** | Model Context Protocol (MCP) JSON-RPC `tools/call` interception, RBAC allowlists, regex DLP, and HITL thresholds ([`agent-governance`](https://github.com/c2pig/agent-governance)). |
+| **`/servicenow-overlay`** | **ServiceNow Agentic ERP Overlay** | 5-stage Order-to-Cash workflows, SigV4 signed AWS Bedrock audits, and authenticated callback release gates ([`now-erp-overlay-app`](https://github.com/c2pig/now-erp-overlay-app)). |
+| **`/okta-id-jag`** | **Okta ID-JAG Cross-App Access** | IETF Identity Assertion Authorization Grant (`oauth-id-jag+jwt`), RFC 8693 $\to$ RFC 7523 cross-app & agent token exchange without N-to-N consent popups. |
+| **`/okta-security`** | **Okta for Security (ITP)** | Post-login continuous Identity Threat Protection, Shared Signals Framework (SSF / CAEP), Entity Risk scoring, and Universal Logout. |
+| **`/cloudflare-sase`** | **Cloudflare CASB & SASE** | Shadow AI discovery & blocking, inline GenAI prompt DLP, WARP device posture ZTNA, and API-driven SaaS posture scanning. |
+| **`/agent-kill-switch`** | **Agentic Kill Switch** | 3-tier runtime containment (Surgical Tool Freeze, Agent Identity Quarantine, Global Fleet Circuit Breaker) triggered by canary traps or velocity spikes. |
+| **`/supply-chain`** | **Supply Chain & Path-to-Production** | SLSA Level 3 provenance, keyless Sigstore Cosign attestation, CycloneDX SBOM & **AI-BOM** (prompt/model/tool digest) runtime admission gates. |
+
 ---
 
 ## Author & Engineering Contact
