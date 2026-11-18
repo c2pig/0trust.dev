@@ -44,14 +44,11 @@
 
 ---
 
-### ⏳ Sprint 8: Production Hosting & `0trust.dev` Domain Cutover (Next)
-- [ ] **Choose & Connect Hosting Target**:
-  - *Option A (Recommended)*: Connect `c2pig/0trust.dev` (private repo) to **Cloudflare Pages** (`npm run build` $\to$ `dist/`), bind custom domain `0trust.dev` on existing Cloudflare zone `887eb432b70c1fe1324f0b03aba1f23c`.
-  - *Option B*: Make `c2pig/0trust.dev` public to enable **GitHub Pages** via `.github/workflows/deploy.yml`.
-- [ ] **Add Cloudflare Pages Functions + D1/KV State Store** (optional upgrade from browser `localStorage` to shared edge state):
-  - `functions/api/state.ts` (read/write session-isolated or shared canonical state).
-  - `functions/api/admin/reset.ts` (authenticated Sunday `00:00 UTC` cron reset endpoint).
-- [ ] **Verify Custom Domain & SSL**: Confirm `https://0trust.dev` and `https://0trust.dev/#/agentic-transaction` load cleanly over HTTPS.
+### ⏳ Sprint 8: Production Hosting & `0trust.dev` Domain Cutover (Code & IaC Built — Ready to Apply)
+- [x] **Application IaC (`infra/terraform/`)**: Created `cloudflare/cloudflare (~> 5.0)` stack provisioning `cloudflare_workers_kv_namespace` (`STATE_KV`), `cloudflare_pages_project` (`0trust-dev`), `cloudflare_pages_domain` (`0trust.dev` & `www.0trust.dev`), and proxied `cloudflare_dns_record` CNAMEs.
+- [x] **Edge State & Weekly Reset API (`functions/api/`)**: Created `functions/api/state.ts` (session-isolated KV persistence, `1h TTL`) and `functions/api/admin/reset.ts` (constant-time `RESET_WEBHOOK_SECRET` verification).
+- [x] **CI/CD & Cron Pipelines (`.github/workflows/`)**: Configured `deploy.yml` (`cloudflare/wrangler-action@v3` Direct Upload) and `weekly-reset.yml` (Sunday `00:00 UTC` webhook call).
+- [ ] **Live Cloud Apply**: Run `terraform init && terraform apply` in `infra/terraform/` with `CLOUDFLARE_API_TOKEN`, add GitHub Actions secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `RESET_WEBHOOK_SECRET`), and verify `https://0trust.dev`.
 
 ---
 

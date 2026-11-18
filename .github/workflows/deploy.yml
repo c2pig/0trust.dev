@@ -1,4 +1,4 @@
-name: Deploy 0trust.dev Portfolio & Interactive Playgrounds
+name: Deploy 0trust.dev to Cloudflare Pages
 
 on:
   push:
@@ -8,19 +8,17 @@ on:
   repository_dispatch:
     types:
       - infra-contract-updated
-      - weekly-state-reset
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  deployments: write
 
 concurrency:
-  group: "pages"
+  group: "cloudflare-pages-0trust-dev"
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 0trust.dev
@@ -38,18 +36,9 @@ jobs:
       - name: Typecheck & Build Production Bundle
         run: npm run build
 
-      - name: Upload Pages Artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Deploy to Cloudflare Pages (Direct Upload)
+        uses: cloudflare/wrangler-action@v3
         with:
-          path: ./dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=0trust-dev --branch=main
