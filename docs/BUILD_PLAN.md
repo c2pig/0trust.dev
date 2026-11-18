@@ -44,11 +44,11 @@
 
 ---
 
-### ⏳ Sprint 8: Production Hosting & `0trust.dev` Domain Cutover (Code & IaC Built — Ready to Apply)
+### ✅ Completed: Sprint 8 — Production Hosting & `0trust.dev` Domain Cutover
 - [x] **Application IaC (`infra/terraform/`)**: Created `cloudflare/cloudflare (~> 5.0)` stack provisioning `cloudflare_workers_kv_namespace` (`STATE_KV`), `cloudflare_pages_project` (`0trust-dev`), `cloudflare_pages_domain` (`0trust.dev` & `www.0trust.dev`), and proxied `cloudflare_dns_record` CNAMEs.
 - [x] **Edge State & Weekly Reset API (`functions/api/`)**: Created `functions/api/state.ts` (session-isolated KV persistence, `1h TTL`) and `functions/api/admin/reset.ts` (constant-time `RESET_WEBHOOK_SECRET` verification).
-- [x] **CI/CD & Cron Pipelines (`.github/workflows/`)**: Configured `deploy.yml` (`cloudflare/wrangler-action@v3` Direct Upload) and `weekly-reset.yml` (Sunday `00:00 UTC` webhook call).
-- [ ] **Live Cloud Apply**: Run `terraform init && terraform apply` in `infra/terraform/` with `CLOUDFLARE_API_TOKEN`, add GitHub Actions secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `RESET_WEBHOOK_SECRET`), and verify `https://0trust.dev`.
+- [x] **CI/CD & Cron Pipelines (`.github/workflows/`)**: Configured `deploy.yml` (`cloudflare/wrangler-action@v3` Direct Upload), `weekly-reset.yml` (Sunday `00:00 UTC` webhook call), and `terraform.yml` (`plan`/`apply`/`destroy` with state artifact persistence).
+- [x] **Live Cloud Apply & Cutover**: Provisioned all 6 Cloudflare resources ([Run #44339578916](https://github.com/c2pig/0trust.dev/actions/runs/44339578916)) and deployed production bundle to **`https://0trust.dev`** ([Run #44339636621](https://github.com/c2pig/0trust.dev/actions/runs/44339636621)).
 
 ---
 
