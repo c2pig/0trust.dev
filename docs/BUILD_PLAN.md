@@ -1,0 +1,75 @@
+# 0trust.dev Portfolio & Value-Stream Build Plan
+
+> **Purpose:** Master execution tracker for the `0trust.dev` Zero Trust AI & Cloud Security portfolio, tracking completed foundation sprints, live interactive Value Stream playgrounds, hosting/DNS cutover, and upcoming roadmap milestones.
+
+---
+
+## Overall Progress Snapshot
+
+| Phase | Scope | Status | Key Deliverable / PR |
+| :--- | :--- | :---: | :--- |
+| **Sprint 1** | Pillar 1: Agent Identity (`cross-cloud-agent-identity`) | ✅ **Complete** | [PR #3](https://github.com/c2pig/cross-cloud-agent-identity/pull/3) · Tag `backup/post-sprint-1` |
+| **Sprint 2** | Portfolio Hub Initialization (`0trust.dev`) | ✅ **Complete** | Executive thesis, 5-Pillar Mermaid topology |
+| **Sprint 3** | Pillar 0: Platform IaC (`managed-infrastructure`) | ✅ **Complete** | [PR #4](https://github.com/c2pig/managed-infrastructure/pull/4) · Tag `backup/post-sprint-3` |
+| **Sprint 4** | Pillar 2: Workforce IAM (`iam-demo`) | ✅ **Complete** | [PR #3](https://github.com/c2pig/iam-demo/pull/3) & [PR #4](https://github.com/c2pig/iam-demo/pull/4) · 32 tests passing |
+| **Sprint 5** | Pillar 3: MCP Governance (`agent-governance`) | ✅ **Complete** | [PR #2](https://github.com/c2pig/agent-governance/pull/2) · 7 guardrails evals passing |
+| **Sprint 6** | Pillar 4: System of Action (`now-erp-overlay-app`) | ✅ **Complete** | [PR #1](https://github.com/c2pig/now-erp-overlay-app/pull/1) & [PR #2](https://github.com/c2pig/now-erp-overlay-app/pull/2) · `now-sdk build` verified |
+| **Sprint 7** | `0trust.dev` Web App + **Value Stream 1** (`/agentic-transaction`) | ✅ **Complete** | [PR #1](https://github.com/c2pig/0trust.dev/pull/1) · Tag `backup/post-sprint-7` |
+| **Sprint 8** | Production Hosting, `0trust.dev` DNS Cutover & Edge Reset API | ⏳ **Next Up** | Cloudflare Pages / Vercel deploy + `0trust.dev` DNS + `/api/admin/reset` |
+| **Sprint 9** | **Value Stream 2** (`/workforce-journey`) | 📋 **Planned** | JML/SCIM/JIT + Cloudflare CASB/SASE + Okta ITP/SSF/CAEP |
+| **Sprint 10** | **Value Stream 3** (`/secops-resilience`) | 📋 **Planned** | SLSA L3 / Cosign / AI-BOM + Canary Tripwires + 3-Tier Kill Switch |
+| **Sprint 11** | Live Cloud Mode (`☁️ Live Cloud`) & Cross-Repo Contract Sync | 📋 **Planned** | Cloudflare Turnstile + Edge KV 100/day circuit breaker + `repository_dispatch` |
+
+---
+
+## Detailed Sprint Breakdown & Checklist
+
+### ✅ Completed: Foundation & Pillar Elevation (Sprints 1–6)
+- [x] **Sprint 1 (`cross-cloud-agent-identity`)**: 13-step OBO sequence diagram, 4 Confused Deputy invariants, verification guide, topics & checkpoint tag.
+- [x] **Sprint 2 (`0trust.dev`)**: Portfolio hub README, executive thesis (*"AI Security is an IAM Problem"*), 5-pillar catalog.
+- [x] **Sprint 3 (`managed-infrastructure`)**: `modules/aws-gcp-oidc-trust`, `stacks/showcase/cross-cloud-agent-identity`, executable `export-env.sh` contract generator.
+- [x] **Sprint 4 (`iam-demo`)**: `scripts/run-e2e-simulation.sh`, merged PAM lab PR #3, verified all 32 integration tests.
+- [x] **Sprint 5 (`agent-governance`)**: Declarative JSON policies (`tool-allowlist`, `dlp-classification`, `hitl-thresholds`), Python MCP interceptor, OpenTelemetry traces, 7 passing evals.
+- [x] **Sprint 6 (`now-erp-overlay-app`)**: Merged ServiceNow Fluent TypeScript app (`x_ent_erp_ovl`), verified `npm run typecheck && npm run build`, elevated README with SigV4 & HITL invariants.
+
+### ✅ Completed: Sprint 7 — `0trust.dev` Web App & Value Stream 1
+- [x] Consolidated 9 security capabilities into **3 End-to-End Value Streams** in [`docs/EXPERIENCE_BLUEPRINT.md`](EXPERIENCE_BLUEPRINT.md).
+- [x] Scaffolded Vite + React + TypeScript application in `0trust.dev` with Vanilla CSS dark-mode engineering design system ([`src/index.css`](../src/index.css)).
+- [x] Built Master Portfolio Hub (`HomePage.tsx`) with Value-Stream cards, 9-repo catalog, and Operating Model & IaC Contract Modal (`InfraContractModal.tsx`).
+- [x] Built **Value Stream 1: Autonomous Agent Transaction (`/#/agentic-transaction`)** uniting:
+  - Stage 1: Okta ID-JAG (`oauth-id-jag+jwt`) + GCP $\leftrightarrow$ AWS OBO token exchange + 3 Confused Deputy attacks.
+  - Stage 2: MCP Policy Interceptor synced with `agent-governance/policies/*.json` + RBAC/DLP/HITL tests.
+  - Stage 3: ServiceNow Order-to-Cash 5-stage workspace + AWS SigV4 Bedrock audit + authenticated callback release gate + dual `sys_audit` & `x_ent_erp_ovl_audit_events` trails.
+- [x] Added GitHub Actions CI/CD ([`deploy.yml`](../.github/workflows/deploy.yml)) and Sunday `00:00 UTC` weekly reset workflow ([`weekly-reset.yml`](../.github/workflows/weekly-reset.yml)).
+
+---
+
+### ⏳ Sprint 8: Production Hosting & `0trust.dev` Domain Cutover (Next)
+- [ ] **Choose & Connect Hosting Target**:
+  - *Option A (Recommended)*: Connect `c2pig/0trust.dev` (private repo) to **Cloudflare Pages** (`npm run build` $\to$ `dist/`), bind custom domain `0trust.dev` on existing Cloudflare zone `887eb432b70c1fe1324f0b03aba1f23c`.
+  - *Option B*: Make `c2pig/0trust.dev` public to enable **GitHub Pages** via `.github/workflows/deploy.yml`.
+- [ ] **Add Cloudflare Pages Functions + D1/KV State Store** (optional upgrade from browser `localStorage` to shared edge state):
+  - `functions/api/state.ts` (read/write session-isolated or shared canonical state).
+  - `functions/api/admin/reset.ts` (authenticated Sunday `00:00 UTC` cron reset endpoint).
+- [ ] **Verify Custom Domain & SSL**: Confirm `https://0trust.dev` and `https://0trust.dev/#/agentic-transaction` load cleanly over HTTPS.
+
+---
+
+### 📋 Sprint 9: Value Stream 2 — Workforce-to-Edge Zero Trust (`/workforce-journey`)
+- [ ] **Stage 1 (`iam-demo`)**: Interactive SCIM 2.0 Joiner/Mover/Leaver stepper for *Sarah*, Segregation of Duties (SoD) check, and 15-minute `pam-api` JIT elevation countdown.
+- [ ] **Stage 2 (`Cloudflare One`)**: WARP device posture gate, Shadow AI file upload block (`q4-M&A-forecast.xlsx`), inline GenAI prompt DLP (`AKIA...` / SSN), and API CASB misconfiguration scanner with Terraform remediation HCL.
+- [ ] **Stage 3 (`Okta for Security`)**: OpenID Shared Signals (`SSF / CAEP`) event injector, real-time Entity Risk gauge (`LOW` $\to$ `CRITICAL`), and Universal Logout cascade revocation across Salesforce, AWS, and internal apps.
+
+---
+
+### 📋 Sprint 10: Value Stream 3 — AI Supply Chain & Runtime Kill Switch (`/secops-resilience`)
+- [ ] **Stage 1 (Path-to-Production Gate)**: Interactive 5-gate pipeline (Signed Commit $\to$ Lockfile & **CycloneDX AI-BOM** pinning model ID + system prompt SHA-256 + MCP tool schema $\to$ Ephemeral OIDC Build $\to$ SLSA L3 / Sigstore Cosign $\to$ Runtime Admission Controller).
+- [ ] **Stage 2 (Runtime Compromise Tripwires)**: Indirect prompt injection via poisoned support ticket hitting canary record `CUST-CANARY-999`, plus runaway cost-loop velocity detector.
+- [ ] **Stage 3 (3-Tier Agentic Kill Switch)**: Tactile emergency containment switchboard (Tier 1: Surgical MCP Tool Freeze, Tier 2: Identity Quarantine & AWS IAM `Deny *`, Tier 3: Global Fleet Circuit Breaker) with millisecond cascade log.
+
+---
+
+### 📋 Sprint 11: Live Cloud Mode & Cross-Repo Contract Automation
+- [ ] Implement **Cloudflare Turnstile** + Edge KV daily circuit breaker (`100 live calls/day` cap, falling back gracefully to `$0` Guided Sandbox).
+- [ ] Add `repository_dispatch` triggers in `managed-infrastructure`, `agent-governance`, `iam-demo`, and `now-erp-overlay-app` so policy/schema updates automatically sync contracts into `0trust.dev`.
+- [ ] Add **GitHub Profile Pinning** across the top 6 repositories (`0trust.dev`, `cross-cloud-agent-identity`, `agent-governance`, `now-erp-overlay-app`, `managed-infrastructure`, `attack-vector-navigator`).
