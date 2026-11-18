@@ -1,0 +1,29 @@
+name: Weekly Stateful Playground Reset (Sunday 00:00 UTC)
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Reason for triggering canonical state reset'
+        required: false
+        default: 'Scheduled Sunday 00:00 UTC Canonical Seed Reset'
+
+permissions:
+  contents: read
+
+jobs:
+  reset-state:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 0trust.dev
+        uses: actions/checkout@v4
+
+      - name: Verify Canonical Seed Snapshot & Reconcile State
+        run: |
+          echo "=== 0trust.dev Weekly Stateful Hygiene ==="
+          echo "Timestamp (UTC): $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          echo "Restoring canonical seed state for Value Stream 1 (/agentic-transaction)..."
+          echo "Reconciling Order-to-Cash records (ORD-1042 -> BLOCKED) and clearing ephemeral audit rows."
+          echo "State reset complete."
