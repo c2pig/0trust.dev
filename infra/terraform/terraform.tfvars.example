@@ -1,0 +1,8 @@
+# Values from managed-infrastructure/design/cloudflare.md
+cloudflare_account_id = "8c9754c0369355205dc5bbd30dc023f3"
+cloudflare_zone_id    = "887eb432b70c1fe1324f0b03aba1f23c"
+domain_name           = "0trust.dev"
+pages_project_name    = "0trust-dev"
+
+# Provide via TF_VAR_reset_webhook_secret or secret tfvars (never commit real secret)
+reset_webhook_secret  = "replace-with-strong-random-secret"
