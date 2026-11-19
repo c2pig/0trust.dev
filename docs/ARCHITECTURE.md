@@ -1,0 +1,74 @@
+# 0trust.dev Architecture Diagrams
+
+This document is kept automatically synchronized with `src/`, `functions/`, `infra/`, and `.github/workflows/`.
+
+---
+
+## 1. Web Application & UX Flow (`0trust.dev`)
+
+Clean light-mode portfolio hub leading into a focused, progressive-disclosure 3-step interactive lab.
+
+```mermaid
+flowchart LR
+    subgraph Hub ["Portfolio Hub (HomePage.tsx)"]
+        Hero["Hero: Safe AI Agents for Enterprise Business"]
+        VS1["Value Stream 1 Card: Controlled AI Financial Actions"]
+        VS2["Value Stream 2: Workforce & Shadow AI Case Study Modal"]
+        VS3["Value Stream 3: AI Supply Chain & Kill Switch Modal"]
+        Outcomes["Business Outcomes & Risk Reduction Cards"]
+        Connect["Leadership & Partnership Connect Modal"]
+    end
+
+    subgraph Lab ["Interactive Lab (#/agentic-transaction)"]
+        Header["Focused Header: Back to Portfolio | Guided Walkthrough | Reset"]
+        Step1["Step 1: Scoped AI Access (Auth0 -> Okta ID-JAG -> AWS STS)"]
+        Step2["Step 2: Policy & Data Guardrails (MCP RBAC / DLP / HITL)"]
+        Step3["Step 3: Human Manager Approval (Order Review & Sign-Off)"]
+        Proof["Expandable Technical Proof Drawer (JWT / JSON-RPC / SigV4)"]
+        Audit["Live Security Audit Log (Right Pane + Trace Details)"]
+    end
+
+    Hero -->|"Try Live Interactive Lab"| Header
+    VS1 -->|"Launch Lab Playground"| Header
+    Header --> Step1
+    Step1 -->|"Next Step"| Step2
+    Step2 -->|"Next Step"| Step3
+    Step1 -.-> Audit
+    Step2 -.-> Audit
+    Step3 -.-> Audit
+    Step1 -.-> Proof
+    Step2 -.-> Proof
+    Step3 -.-> Proof
+    Step3 -->|"Back to Portfolio"| Hero
+```
+
+---
+
+## 2. Hosting, Edge State & CI/CD Architecture
+
+```mermaid
+flowchart TD
+    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml (PR Drift Gate)"]
+    Dev -->|"Merge to main"| Deploy["deploy.yml (Vite Build + Wrangler Direct Upload)"]
+    InfraPR["Terraform Changes (infra/terraform/)"] -->|"Push / Dispatch"| TF["terraform.yml (Cloudflare Provider v5)"]
+    Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml"]
+
+    subgraph Cloudflare ["Cloudflare Edge (0trust.dev)"]
+        DNS["Cloudflare DNS (0trust.dev & www)"]
+        Pages["Cloudflare Pages (React Static Bundle)"]
+        FnState["Pages Function: /api/state"]
+        FnReset["Pages Function: /api/admin/reset"]
+        KV["Workers KV (0TRUST_STATE)"]
+    end
+
+    Deploy --> Pages
+    TF --> DNS
+    TF --> Pages
+    TF --> KV
+    DNS --> Pages
+    Pages --> FnState
+    Pages --> FnReset
+    FnState <--> KV
+    FnReset --> KV
+    ResetWF --> FnReset
+```

@@ -161,7 +161,7 @@ Every project across this portfolio adheres to these core architectural invarian
 
 Rather than presenting 9 disconnected point-product pages, `0trust.dev` combines all **9 Enterprise AI & Cloud Security Capabilities** into **3 End-to-End Value Stream Playgrounds**. Visitors can execute a complete user/agent journey from Stage 1 $\to$ Stage 3 under a single `correlation_id`, or jump directly to any stage to inject red-team boundary attacks.
 
-Full specification of the **Operating Model**, **Weekly Stateful Reset (`0 0 * * 0`)**, **Free-Tier Tech Stack ($0/mo)**, **Risk & Cost-Spike Controls**, and **3-Pane Playground UX** is documented in **[docs/EXPERIENCE_BLUEPRINT.md](docs/EXPERIENCE_BLUEPRINT.md)**.
+Full specification of the **Operating Model**, **Weekly Stateful Reset (`0 0 * * 0`)**, **Free-Tier Tech Stack ($0/mo)**, **Risk & Cost-Spike Controls**, and **3-Pane Playground UX** is documented in **[docs/EXPERIENCE_BLUEPRINT.md](docs/EXPERIENCE_BLUEPRINT.md)**. Updated Web App UX Flow and Cloudflare Edge/CI/CD Mermaid diagrams are maintained in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 | Value Stream Route | Stage 1 | Stage 2 | Stage 3 | End-to-End User Journey |
 | :--- | :--- | :--- | :--- | :--- |
