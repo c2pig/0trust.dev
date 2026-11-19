@@ -706,6 +706,8 @@ export function executeStage3BedrockAudit(
 
     const nextState: PlaygroundState = {
       ...state,
+      selected_order_id: targetRecord.order_id,
+      active_erp_tab: targetRecord.process,
       bedrock_sigv4_inspection: {
         endpoint:
           'https://bedrock-runtime.us-east-1.amazonaws.com/model/anthropic.claude-3-5-sonnet-20241022-v2:0/invoke',
@@ -727,7 +729,12 @@ export function executeStage3BedrockAudit(
     return nextState;
   }
 
-  const advisoryText = `[Bedrock Claude 3.5 Sonnet Advisory | ${awsRequestId}]: Customer ${targetRecord.customer_name} (${targetRecord.customer_id}) carries 99.4% historical on-time settlement over 36 months. Current 4-day past-due balance ($18,200) is tied to a cleared SWIFT wire in transit. Recommend CONDITIONAL CREDIT RELEASE for ${targetRecord.order_id} ($${targetRecord.amount_usd.toLocaleString()}) subject to mandatory Human Controller callback sign-off. (Invariant 1 Enforced: ServiceNow Flow retained status = PROCESSING).`;
+  const pastDueSummary =
+    targetRecord.days_past_due > 0
+      ? `Current ${targetRecord.days_past_due}-day past-due status on ${targetRecord.current_exposure_usd.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })} exposure is tied to a pending settlement in transit.`
+      : `Account exposure ($${targetRecord.current_exposure_usd.toLocaleString()}) is within credit limits ($${targetRecord.credit_limit_usd.toLocaleString()}).`;
+
+  const advisoryText = `[Bedrock Claude 3.5 Sonnet Advisory | ${awsRequestId}]: Customer ${targetRecord.customer_name} (${targetRecord.customer_id}) carries 99.4% historical on-time settlement over 36 months. ${pastDueSummary} Recommend CONDITIONAL CREDIT RELEASE for ${targetRecord.order_id} ($${targetRecord.amount_usd.toLocaleString()}) subject to mandatory Human Manager sign-off. (AI cannot release funds autonomously).`;
 
   const bedrockSuccessEvent: ServiceNowAuditEvent = {
     event_id: `sn_evt_bdk_ok_${now.getTime() + 1}`,

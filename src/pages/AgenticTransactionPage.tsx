@@ -1,144 +1,132 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Play,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck
+} from 'lucide-react';
 import {
   AgentPersona,
   ErpExceptionRecord,
-  ErpProcessStage,
   ErpRecordStatus,
-  ExecutionMode,
   JourneyStage,
-  PlaygroundState,
+  PlaygroundState
 } from '../types';
 import {
   executeStage1TokenExchange,
   executeStage2McpPolicy,
   executeStage3BedrockAudit,
-  executeStage3HitlCallback,
-  resetToCanonicalSeed,
-  runFullEndToEndJourney,
+  executeStage3HitlCallback
 } from '../engine/simulationEngine';
-import {
-  MCP_POLICY_CONTRACTS,
-  TERRAFORM_CONTRACT_SNIPPETS,
-} from '../contracts/ecosystemContracts';
 
 export interface AgenticTransactionPageProps {
   state: PlaygroundState;
   onChangeState: (next: PlaygroundState) => void;
   onBackHome: () => void;
-  onOpenInfraModal: () => void;
+  onResetLab: () => void;
 }
-
-type RightPaneTab = 'sn_events' | 'sys_audit' | 'telemetry' | 'contracts';
-type ErpFilterTab = 'ALL' | ErpProcessStage;
 
 const JUSTIFICATION_TEMPLATES = [
   'Approved: Executive credit override verified against collateral',
-  'Approved: Q4 strategic customer expansion — temporary 15% credit buffer authorized',
+  'Approved: Strategic customer expansion — temporary credit buffer authorized',
   'Denied: Exposure exceeds risk appetite; hold maintained pending wire settlement',
-  'Denied: Past-due balance > 30 days requires CFO sign-off prior to release',
+  'Denied: Past-due balance requires CFO sign-off prior to release'
 ];
-
-const ERP_PROCESS_TABS: { id: ErpFilterTab; label: string }[] = [
-  { id: 'ALL', label: 'All Stages (6)' },
-  { id: 'credit', label: 'Credit Exceptions (credit)' },
-  { id: 'order', label: 'Order Holds (order)' },
-  { id: 'fulfillment', label: 'Fulfillment (fulfillment)' },
-  { id: 'invoice', label: 'Invoice (invoice)' },
-  { id: 'cash', label: 'Cash (cash)' },
-];
-
-function getStatusBadgeClass(status: ErpRecordStatus): string {
-  switch (status) {
-    case 'BLOCKED':
-      return 'badge badge-crimson';
-    case 'PROCESSING':
-      return 'badge badge-amber';
-    case 'RELEASED':
-      return 'badge badge-emerald';
-  }
-}
-
-function getRiskBadgeClass(tier: ErpExceptionRecord['risk_tier']): string {
-  switch (tier) {
-    case 'HIGH':
-      return 'badge badge-crimson';
-    case 'MEDIUM':
-      return 'badge badge-amber';
-    case 'LOW':
-      return 'badge badge-emerald';
-  }
-}
 
 function formatUsd(amount: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 0
   }).format(amount);
+}
+
+function getStatusBadge(status: ErpRecordStatus) {
+  switch (status) {
+    case 'BLOCKED':
+      return <span className="badge badge-crimson">BLOCKED</span>;
+    case 'PROCESSING':
+      return <span className="badge badge-amber">AWAITING HUMAN</span>;
+    case 'RELEASED':
+      return <span className="badge badge-emerald">RELEASED</span>;
+  }
 }
 
 export function AgenticTransactionPage({
   state,
   onChangeState,
   onBackHome,
-  onOpenInfraModal,
+  onResetLab
 }: AgenticTransactionPageProps) {
-  const [erpFilter, setErpFilter] = useState<ErpFilterTab>('ALL');
-  const [rightTab, setRightTab] = useState<RightPaneTab>('sn_events');
-  const [callbackJustification, setCallbackJustification] = useState<string>(
-    JUSTIFICATION_TEMPLATES[0]
-  );
-  const [useValidCallbackToken, setUseValidCallbackToken] = useState<boolean>(true);
-  const [expandedTelemetryIds, setExpandedTelemetryIds] = useState<Record<string, boolean>>({});
+  const [showTechProof, setShowTechProof] = useState(false);
+  const [expandedLogIds, setExpandedLogIds] = useState<Record<string, boolean>>({});
+  const [justification, setJustification] = useState(JUSTIFICATION_TEMPLATES[0]);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
+  const timerRefs = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timerRefs.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
 
   const selectedRecord: ErpExceptionRecord =
     state.erp_records.find((r) => r.order_id === state.selected_order_id) ||
     state.erp_records[0];
 
-  const activeAwsRequestId =
-    state.bedrock_sigv4_inspection?.aws_request_id ||
-    selectedRecord?.aws_request_id ||
-    '018d9c44-8f30-7b12-9a51-cf9811e04b21';
-
-  const filteredErpRecords =
-    erpFilter === 'ALL'
-      ? state.erp_records
-      : state.erp_records.filter((r) => r.process === erpFilter);
+  const stage1Done = state.token_bundle?.status === 'VALIDATED';
+  const stage2Done =
+    state.mcp_result !== null &&
+    (state.mcp_result.overall_decision === 'ESCALATED_HITL' ||
+      state.mcp_result.overall_decision === 'ALLOWED');
+  const stage3Done = selectedRecord?.current_status === 'RELEASED';
 
   const handleSelectStage = (stage: JourneyStage) => {
-    onChangeState({
-      ...state,
-      active_stage: stage,
-    });
+    setShowTechProof(false);
+    onChangeState({ ...state, active_stage: stage });
   };
 
   const handlePersonaChange = (persona: AgentPersona) => {
-    onChangeState({
-      ...state,
-      persona,
-    });
+    onChangeState({ ...state, persona });
   };
 
-  const handleModeChange = (mode: ExecutionMode) => {
-    onChangeState({
-      ...state,
-      mode,
-    });
+  const handleGuidedWalkthrough = () => {
+    timerRefs.current.forEach((id) => window.clearTimeout(id));
+    timerRefs.current = [];
+    setIsAutoPlaying(true);
+
+    const s1 = executeStage1TokenExchange(
+      { ...state, active_stage: 1, persona: 'erp-operator' },
+      'NONE'
+    );
+    onChangeState(s1);
+
+    const t1 = window.setTimeout(() => {
+      const s2 = executeStage2McpPolicy({ ...s1, active_stage: 2 }, 'COMPLIANT_AUDIT');
+      onChangeState(s2);
+
+      const t2 = window.setTimeout(() => {
+        const s3 = executeStage3BedrockAudit(
+          { ...s2, active_stage: 3 },
+          s2.selected_order_id,
+          false
+        );
+        onChangeState(s3);
+        setIsAutoPlaying(false);
+      }, 950);
+      timerRefs.current.push(t2);
+    }, 950);
+    timerRefs.current.push(t1);
   };
 
-  const handleSelectRecord = (record: ErpExceptionRecord) => {
-    onChangeState({
-      ...state,
-      selected_order_id: record.order_id,
-      active_erp_tab: record.process,
-    });
-  };
-
-  const toggleTelemetryExpand = (id: string) => {
-    setExpandedTelemetryIds((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+  const toggleLogExpand = (id: string) => {
+    setExpandedLogIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const tokenBundle = state.token_bundle;
@@ -147,479 +135,473 @@ export function AgenticTransactionPage({
 
   return (
     <div className="mission-control">
-      {/* 1. Top Value-Stream Pipeline Stepper Bar */}
-      <div className="stepper-bar">
-        <div className="stepper-stages">
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={onBackHome}
-            title="Return to 0trust.dev Value Stream Hub"
-          >
-            ← Hub
+      {/* Focused Lab Header */}
+      <header className="lab-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-sm" onClick={onBackHome}>
+            <ArrowLeft size={14} />
+            <span>Back to Portfolio</span>
           </button>
 
+          <div>
+            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Lab 1: Controlled AI Financial Actions
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              Goal: See how an AI assistant helps review a paused customer order without being
+              allowed to approve it alone
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button
             type="button"
             className="btn btn-emerald btn-sm"
-            onClick={() => onChangeState(runFullEndToEndJourney(state))}
-            title="Execute deterministic 3-stage autonomous agent transaction end-to-end"
+            onClick={handleGuidedWalkthrough}
+            disabled={isAutoPlaying}
           >
-            ▶ Run Full 3-Stage Journey
+            <Play size={13} />
+            <span>
+              {isAutoPlaying ? 'Running Walkthrough...' : 'Guided Walkthrough (3 Steps)'}
+            </span>
           </button>
-
-          <div
-            role="button"
-            tabIndex={0}
-            className={`stage-pill ${state.active_stage === 1 ? 'active' : ''}`}
-            onClick={() => handleSelectStage(1)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSelectStage(1)}
-          >
-            <span className="stage-number">1</span>
-            <span>1. Okta ID-JAG &amp; GCP↔AWS OBO</span>
-            <a
-              href="https://github.com/c2pig/cross-cloud-agent-identity"
-              target="_blank"
-              rel="noreferrer"
-              className="badge badge-cyan"
-              onClick={(e) => e.stopPropagation()}
-              title="Open c2pig/cross-cloud-agent-identity on GitHub"
-            >
-              cross-cloud-agent-identity ↗
-            </a>
-          </div>
-
-          <div
-            role="button"
-            tabIndex={0}
-            className={`stage-pill ${state.active_stage === 2 ? 'active' : ''}`}
-            onClick={() => handleSelectStage(2)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSelectStage(2)}
-          >
-            <span className="stage-number">2</span>
-            <span>2. MCP Policy Proxy</span>
-            <a
-              href="https://github.com/c2pig/agent-governance"
-              target="_blank"
-              rel="noreferrer"
-              className="badge badge-cyan"
-              onClick={(e) => e.stopPropagation()}
-              title="Open c2pig/agent-governance on GitHub"
-            >
-              agent-governance ↗
-            </a>
-          </div>
-
-          <div
-            role="button"
-            tabIndex={0}
-            className={`stage-pill ${state.active_stage === 3 ? 'active' : ''}`}
-            onClick={() => handleSelectStage(3)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSelectStage(3)}
-          >
-            <span className="stage-number">3</span>
-            <span>3. ServiceNow Bedrock HITL</span>
-            <a
-              href="https://github.com/c2pig/now-erp-overlay-app"
-              target="_blank"
-              rel="noreferrer"
-              className="badge badge-cyan"
-              onClick={(e) => e.stopPropagation()}
-              title="Open c2pig/now-erp-overlay-app on GitHub"
-            >
-              now-erp-overlay-app ↗
-            </a>
-          </div>
-        </div>
-
-        {/* Right side controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>Persona:</span>
-            <select
-              aria-label="Select Agent Persona"
-              className="select-control"
-              style={{ width: 'auto', padding: '5px 8px' }}
-              value={state.persona}
-              onChange={(e) => handlePersonaChange(e.target.value as AgentPersona)}
-            >
-              <option value="erp-operator">erp-operator (Sarah Chen)</option>
-              <option value="support-agent">support-agent (Alex Rivera)</option>
-            </select>
-          </div>
-
-          <div
-            style={{
-              display: 'inline-flex',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-sm)',
-              overflow: 'hidden',
-            }}
-          >
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{
-                border: 'none',
-                borderRadius: 0,
-                backgroundColor:
-                  state.mode === 'sandbox' ? 'var(--accent-primary-dim)' : 'var(--bg-canvas)',
-                color: state.mode === 'sandbox' ? '#7dd3fc' : 'var(--text-secondary)',
-              }}
-              onClick={() => handleModeChange('sandbox')}
-            >
-              ⚡ Guided Sandbox ($0)
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{
-                border: 'none',
-                borderLeft: '1px solid var(--border-subtle)',
-                borderRadius: 0,
-                backgroundColor:
-                  state.mode === 'live-contract'
-                    ? 'var(--accent-emerald-dim)'
-                    : 'var(--bg-canvas)',
-                color: state.mode === 'live-contract' ? '#6ee7b7' : 'var(--text-secondary)',
-              }}
-              onClick={() => {
-                handleModeChange('live-contract');
-                onOpenInfraModal();
-              }}
-            >
-              ☁️ Live Contract Spec
-            </button>
-          </div>
 
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => onChangeState(resetToCanonicalSeed('MANUAL_RESET'))}
-            title="Reset state to deterministic canonical seed"
+            onClick={() => {
+              timerRefs.current.forEach((id) => window.clearTimeout(id));
+              setIsAutoPlaying(false);
+              setShowTechProof(false);
+              onResetLab();
+            }}
           >
-            ↺ Reset State
+            <RotateCcw size={13} />
+            <span>Reset Lab</span>
           </button>
         </div>
+      </header>
+
+      {/* 3-Step Visual Progress Stepper */}
+      <div className="stepper-bar" role="tablist" aria-label="Lab Workflow Steps">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={state.active_stage === 1}
+          className={`stage-pill ${
+            state.active_stage === 1 ? 'active' : stage1Done ? 'completed' : ''
+          }`}
+          onClick={() => handleSelectStage(1)}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span className="stage-number">{stage1Done && state.active_stage !== 1 ? '✓' : '1'}</span>
+            <span>Step 1: Scoped AI Access</span>
+          </span>
+          {state.active_stage === 1 && <span style={{ fontSize: '11px' }}>ACTIVE</span>}
+        </button>
+
+        <span style={{ color: '#94a3b8' }} aria-hidden="true">→</span>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={state.active_stage === 2}
+          className={`stage-pill ${
+            state.active_stage === 2 ? 'active' : stage2Done ? 'completed' : ''
+          }`}
+          onClick={() => handleSelectStage(2)}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span className="stage-number">{stage2Done && state.active_stage !== 2 ? '✓' : '2'}</span>
+            <span>Step 2: Policy &amp; Data Guardrails</span>
+          </span>
+          {state.active_stage === 2 && <span style={{ fontSize: '11px' }}>ACTIVE</span>}
+        </button>
+
+        <span style={{ color: '#94a3b8' }} aria-hidden="true">→</span>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={state.active_stage === 3}
+          className={`stage-pill ${
+            state.active_stage === 3 ? 'active' : stage3Done ? 'completed' : ''
+          }`}
+          onClick={() => handleSelectStage(3)}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span className="stage-number">{stage3Done && state.active_stage !== 3 ? '✓' : '3'}</span>
+            <span>Step 3: Human Manager Approval</span>
+          </span>
+          {state.active_stage === 3 && <span style={{ fontSize: '11px' }}>ACTIVE</span>}
+        </button>
       </div>
 
-      {/* 3-Pane Workbench Grid */}
+      {/* Main 3-Pane Progressive-Disclosure Workbench */}
       <div className="workbench-grid">
-        {/* 2. LEFT PANE — Scenario & Red-Team Attack Controller */}
-        <aside className="pane">
+        {/* LEFT PANE: Active Stage Controls ONLY */}
+        <aside className="pane" aria-label="Step Controls">
           <div className="pane-header">
-            <span>Scenario &amp; Red-Team Controller</span>
-            <span className="badge badge-cyan">Interactive</span>
+            <span>Step {state.active_stage} Controls</span>
           </div>
-
           <div className="pane-body">
-            {/* Active Context Summary Card */}
+            {/* Scenario & Role Context */}
             <div
-              className="surface-card"
-              style={{ padding: '12px', gap: '8px', backgroundColor: 'var(--bg-elevated)' }}
+              style={{
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-sm)',
+                backgroundColor: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)'
+              }}
             >
               <div
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '4px'
                 }}
               >
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>
-                  ACTIVE SESSION CONTEXT
-                </span>
-                <span className="badge badge-emerald">{state.persona}</span>
+                Scenario: High-Value Order Review
               </div>
-
-              <div style={{ fontSize: '12px', display: 'grid', gap: '4px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-secondary)' }}>Active Order:</span>
-                  <span className="mono" style={{ fontWeight: 600 }}>
-                    {state.selected_order_id} ({formatUsd(selectedRecord?.amount_usd || 0)})
-                  </span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-secondary)' }}>Record Status:</span>
-                  <span className={getStatusBadgeClass(selectedRecord?.current_status || 'BLOCKED')}>
-                    {selectedRecord?.current_status}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '4px' }}>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>
-                    correlation_id:
-                  </span>
-                  <code
-                    className="mono"
-                    style={{
-                      fontSize: '11px',
-                      color: '#7dd3fc',
-                      backgroundColor: 'var(--bg-code)',
-                      padding: '4px 6px',
-                      borderRadius: '4px',
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    {state.correlation_id}
-                  </code>
-                </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '10px' }}>
+                An employee asks AI to check a paused order ({selectedRecord.order_id} ·{' '}
+                {formatUsd(selectedRecord.amount_usd)}).
+              </div>
+              <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px' }}>
+                Employee Role:
+              </div>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${
+                    state.persona === 'erp-operator' ? 'btn-primary' : ''
+                  }`}
+                  style={{ flex: 1 }}
+                  onClick={() => handlePersonaChange('erp-operator')}
+                >
+                  Finance Operator
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${
+                    state.persona === 'support-agent' ? 'btn-primary' : ''
+                  }`}
+                  style={{ flex: 1 }}
+                  onClick={() => handlePersonaChange('support-agent')}
+                >
+                  Support Agent
+                </button>
               </div>
             </div>
 
             {/* Stage 1 Controls */}
-            <div className="surface-card" style={{ padding: '14px', gap: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600, fontSize: '12.5px' }}>
-                  Stage 1: Delegated Agent Identity
-                </span>
-                <span className="badge">RFC 8693 / 7523</span>
-              </div>
-              <p style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                Test zero-shared-secret token exchange across Auth0, Okta ID-JAG, GCP Vertex AI, and
-                AWS STS.
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() => onChangeState(executeStage1TokenExchange(state, 'NONE'))}
-                >
-                  🟢 1A. Execute Valid ID-JAG + GCP→AWS OBO Exchange
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() =>
-                    onChangeState(executeStage1TokenExchange(state, 'RAW_JWT_FORWARD'))
-                  }
-                >
-                  🔴 Attack: Forward Raw User Auth0 JWT to AWS
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() =>
-                    onChangeState(executeStage1TokenExchange(state, 'ID_JAG_WRONG_AUD'))
-                  }
-                >
-                  🔴 Attack: Cross-App ID-JAG Wrong Audience Replay
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() => onChangeState(executeStage1TokenExchange(state, 'SPOOF_GCP_SA'))}
-                >
-                  🔴 Attack: Spoof GCP Service Account Subject
-                </button>
-              </div>
-            </div>
+            {state.active_stage === 1 && (
+              <>
+                <div>
+                  <div
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: 'var(--text-primary)',
+                      marginBottom: '8px'
+                    }}
+                  >
+                    1. Try Normal Flow
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    style={{ width: '100%' }}
+                    onClick={() =>
+                      onChangeState(executeStage1TokenExchange(state, 'NONE'))
+                    }
+                  >
+                    <span>Grant Temporary AI Access</span>
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
+
+                <hr style={{ border: 'none', borderTop: '1px solid var(--border-subtle)' }} />
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    2. Test What Breaks Without Zero Trust
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '2px' }}>
+                    Click an attack to see how the guardrails stop it:
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft"
+                    onClick={() =>
+                      onChangeState(executeStage1TokenExchange(state, 'RAW_JWT_FORWARD'))
+                    }
+                  >
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                        Attack A: Steal Employee Login
+                      </div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 400 }}>
+                        AI tries to reuse the user&apos;s personal password
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft"
+                    onClick={() =>
+                      onChangeState(executeStage1TokenExchange(state, 'ID_JAG_WRONG_AUD'))
+                    }
+                  >
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                        Attack B: Use Pass on Wrong System
+                      </div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 400 }}>
+                        Replay a helpdesk pass inside the finance app
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft"
+                    onClick={() =>
+                      onChangeState(executeStage1TokenExchange(state, 'SPOOF_GCP_SA'))
+                    }
+                  >
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                        Attack C: Impersonate Cloud Service
+                      </div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 400 }}>
+                        Pretend to be an approved AI across clouds
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </>
+            )}
 
             {/* Stage 2 Controls */}
-            <div className="surface-card" style={{ padding: '14px', gap: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600, fontSize: '12.5px' }}>
-                  Stage 2: MCP Policy Interceptor
-                </span>
-                <span className="badge">JSON-RPC 2.0</span>
-              </div>
-              <p style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                Evaluate MCP <code className="mono">tools/call</code> payloads against RBAC, DLP
-                regex scanning, and $200 HITL thresholds.
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() => onChangeState(executeStage2McpPolicy(state, 'COMPLIANT_AUDIT'))}
-                >
-                  🟢 2A. Evaluate MCP tools/call (audit_and_release_credit_hold)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() => onChangeState(executeStage2McpPolicy(state, 'LOW_VALUE_AUTO'))}
-                >
-                  🟢 2B. Evaluate Low-Value Auto-Approved Call ($180 &lt;= $200)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() => onChangeState(executeStage2McpPolicy(state, 'RBAC_VIOLATION'))}
-                >
-                  🔴 Attack: Unauthorized Tool RBAC Violation (-32001)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() => onChangeState(executeStage2McpPolicy(state, 'DLP_SECRET_LEAK'))}
-                >
-                  🔴 Attack: Leak Bearer Token / SSN in Tool Args (-32002 DLP)
-                </button>
-              </div>
-            </div>
+            {state.active_stage === 2 && (
+              <>
+                <div>
+                  <div
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: 'var(--text-primary)',
+                      marginBottom: '8px'
+                    }}
+                  >
+                    1. Try Normal Flow
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    style={{ width: '100%' }}
+                    onClick={() =>
+                      onChangeState(executeStage2McpPolicy(state, 'COMPLIANT_AUDIT'))
+                    }
+                  >
+                    <span>Run Policy &amp; Data Check</span>
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
+
+                <hr style={{ border: 'none', borderTop: '1px solid var(--border-subtle)' }} />
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    2. Test What Breaks Without Zero Trust
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '2px' }}>
+                    Click a violation to see how the policy proxy blocks it:
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft"
+                    onClick={() =>
+                      onChangeState(executeStage2McpPolicy(state, 'DLP_SECRET_LEAK'))
+                    }
+                  >
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                        Attack D: Leak Secrets or Card Data
+                      </div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 400 }}>
+                        Prompt contains an API key or credit card number
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft"
+                    onClick={() =>
+                      onChangeState(executeStage2McpPolicy(state, 'RBAC_VIOLATION'))
+                    }
+                  >
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                        Attack E: Exceed Role Permissions
+                      </div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 400 }}>
+                        Support Agent attempts a Finance-only action
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </>
+            )}
 
             {/* Stage 3 Controls */}
-            <div className="surface-card" style={{ padding: '14px', gap: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600, fontSize: '12.5px' }}>
-                  Stage 3: ServiceNow &amp; Bedrock HITL
-                </span>
-                <span className="badge">x_ent_erp_ovl</span>
-              </div>
-              <p style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                Invoke AWS Bedrock via SigV4 for order{' '}
-                <code className="mono">{state.selected_order_id}</code> and test HITL callback
-                enforcement.
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() =>
-                    onChangeState(
-                      executeStage3BedrockAudit(state, state.selected_order_id, false)
-                    )
-                  }
-                >
-                  🟢 3A. Click &apos;Run Agentic Audit&apos; (SigV4 Bedrock Call)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-amber btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() =>
-                    onChangeState(
-                      executeStage3BedrockAudit(state, state.selected_order_id, true)
-                    )
-                  }
-                >
-                  🟠 Fault: Simulate Bedrock Timeout / HTTP 504 Revert to BLOCKED
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
-                  onClick={() =>
-                    onChangeState(
-                      executeStage3HitlCallback(
-                        state,
-                        state.selected_order_id,
-                        'APPROVED',
-                        'Attempted unauthorized release',
-                        false
+            {state.active_stage === 3 && (
+              <>
+                <div>
+                  <div
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: 'var(--text-primary)',
+                      marginBottom: '8px'
+                    }}
+                  >
+                    1. Ask AI to Review Order
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    style={{ width: '100%' }}
+                    onClick={() =>
+                      onChangeState(
+                        executeStage3BedrockAudit(state, selectedRecord.order_id, false)
                       )
-                    )
-                  }
-                >
-                  🔴 Attack: Callback with Forged X-Agent-Callback-Token
-                </button>
-              </div>
-            </div>
+                    }
+                  >
+                    <span>Ask AI to Review {selectedRecord.order_id}</span>
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
+
+                <hr style={{ border: 'none', borderTop: '1px solid var(--border-subtle)' }} />
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    2. Test Failure &amp; Tampering Safeguards
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft"
+                    onClick={() =>
+                      onChangeState(
+                        executeStage3BedrockAudit(state, selectedRecord.order_id, true)
+                      )
+                    }
+                  >
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                        Test F: AI Service Timeout
+                      </div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 400 }}>
+                        Verify the order stays safely blocked if AI fails
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft"
+                    onClick={() =>
+                      onChangeState(
+                        executeStage3HitlCallback(
+                          state,
+                          selectedRecord.order_id,
+                          'APPROVED',
+                          'Attempted unauthenticated approval',
+                          false
+                        )
+                      )
+                    }
+                  >
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                        Test G: Forge Manager Approval
+                      </div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 400 }}>
+                        Try approving without a valid digital signature
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </aside>
 
-        {/* 3. CENTER PANE — Interactive Domain Surface */}
-        <main className="pane">
+        {/* CENTER PANE: Plain-English Visual Story + Collapsible Technical Proof */}
+        <main className="pane" aria-label="Workflow Visualization">
           <div className="pane-header">
             <span>
-              {state.active_stage === 1 &&
-                'Stage 1: Okta Cross-App ID-JAG & GCP↔AWS OBO Token Exchange Inspector'}
-              {state.active_stage === 2 &&
-                'Stage 2: MCP Runtime Governance Console (JSON-RPC 2.0 Policy Proxy)'}
-              {state.active_stage === 3 &&
-                'Stage 3: ServiceNow Fluent Order-to-Cash Workspace (x_ent_erp_ovl)'}
+              {state.active_stage === 1 && 'How Temporary AI Access Works'}
+              {state.active_stage === 2 && 'How Company Guardrails Inspect Every AI Request'}
+              {state.active_stage === 3 && 'Human Manager Approval & Order Release'}
             </span>
-            <span className="badge badge-emerald">Stage {state.active_stage} of 3</span>
           </div>
 
           <div className="pane-body">
-            {/* Cross-Stage Trace Banner */}
-            <div
-              className="surface-card"
-              style={{
-                padding: '12px 16px',
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'rgba(14, 165, 233, 0.35)',
-                gap: '8px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    color: '#7dd3fc',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  🔗 Cross-Stage Cryptographic Trace Context (Joins Okta → MCP → AWS → ServiceNow)
-                </span>
-                <span className="badge badge-cyan">W3C Trace Context</span>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                  gap: '10px',
-                  fontSize: '11.5px',
-                }}
-              >
-                <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '10.5px' }}>
-                    CORRELATION_ID
-                  </div>
-                  <code className="mono" style={{ color: 'var(--text-primary)' }}>
-                    {state.correlation_id}
-                  </code>
-                </div>
-                <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '10.5px' }}>
-                    W3C TRACEPARENT
-                  </div>
-                  <code className="mono" style={{ color: 'var(--text-secondary)' }}>
-                    {state.traceparent}
-                  </code>
-                </div>
-                <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '10.5px' }}>
-                    AWS_REQUEST_ID (x-amzn-requestid)
-                  </div>
-                  <code className="mono" style={{ color: '#6ee7b7' }}>
-                    {activeAwsRequestId}
-                  </code>
-                </div>
-              </div>
-            </div>
-
-            {/* STAGE 1 VIEW */}
+            {/* STAGE 1 CENTER */}
             {state.active_stage === 1 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  The AI receives a short-lived, single-purpose pass—never the employee&apos;s
+                  personal login.
+                </p>
+
                 {tokenBundle?.status === 'ATTACK_BLOCKED' && (
                   <div
-                    className="surface-card"
                     style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-sm)',
                       backgroundColor: 'var(--accent-crimson-dim)',
-                      borderColor: 'var(--accent-crimson)',
-                      padding: '16px',
-                      gap: '8px',
+                      border: '1px solid var(--accent-crimson-border)',
+                      display: 'flex',
+                      gap: '10px',
+                      alignItems: 'flex-start'
+                    }}
+                  >
+                    <ShieldAlert size={18} color="#dc2626" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <div>
+                      <div
+                        style={{
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          color: 'var(--accent-crimson-ink)'
+                        }}
+                      >
+                        Attack Blocked: {tokenBundle.error_code}
+                      </div>
+                      <div style={{ fontSize: '12.5px', color: 'var(--text-primary)', marginTop: '2px' }}>
+                        {tokenBundle.error_detail}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-strong)'
                     }}
                   >
                     <div
@@ -627,534 +609,403 @@ export function AgenticTransactionPage({
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
+                        marginBottom: '4px'
                       }}
                     >
-                      <span
-                        style={{
-                          fontWeight: 700,
-                          color: '#fca5a5',
-                          fontSize: '14px',
-                        }}
-                      >
-                        🛡️ Zero-Trust Boundary Enforcement: Attack Blocked (
-                        {tokenBundle.error_code})
+                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                        1. Employee Signs In → Login Stays Private
                       </span>
-                      <span className="badge badge-crimson">ATTACK_BLOCKED</span>
+                      <span className="badge badge-emerald">LOGIN PROTECTED</span>
                     </div>
-                    <p style={{ color: '#fecaca', fontSize: '13px' }}>
-                      {tokenBundle.error_detail}
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                      The personal session stops at the gateway so the AI cannot act as the user.
                     </p>
                   </div>
-                )}
 
-                {!tokenBundle ? (
-                  <div className="surface-card" style={{ gap: '12px' }}>
-                    <div className="section-title">
-                      Ready to Inspect Cross-Cloud Delegated Agent Identity
-                    </div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
-                      Click <strong>&quot;1A. Execute Valid ID-JAG + GCP→AWS OBO Exchange&quot;</strong>{' '}
-                      in the Left Pane (or run the Full 3-Stage Journey) to inspect the 4-hop token
-                      transformation across Auth0, Okta, GCP Vertex AI, and AWS STS.
-                    </p>
-                    <div>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() =>
-                          onChangeState(executeStage1TokenExchange(state, 'NONE'))
-                        }
-                      >
-                        🟢 Execute Valid Stage 1 Token Exchange
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid-2">
-                    {/* Hop 1 */}
-                    <div className="surface-card" style={{ gap: '10px', padding: '16px' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '8px',
-                        }}
-                      >
-                        <span style={{ fontWeight: 600, fontSize: '13px' }}>
-                          Hop 1: Auth0 User Session JWT
-                        </span>
-                        <span className="badge badge-amber">
-                          STRIPPED AT FRONTDOOR (Invariant 1)
-                        </span>
-                      </div>
-                      <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                        User authenticates via Auth0 OIDC. Raw session JWT is terminated at the API
-                        gateway and never forwarded to downstream cloud providers.
-                      </p>
-                      <pre className="code-block">
-                        {JSON.stringify(
-                          {
-                            header: tokenBundle.inbound_auth0_jwt.header,
-                            payload: tokenBundle.inbound_auth0_jwt.payload,
-                            stripped_at_frontdoor:
-                              tokenBundle.inbound_auth0_jwt.stripped_at_frontdoor,
-                          },
-                          null,
-                          2
-                        )}
-                      </pre>
-                    </div>
+                  <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>↓</div>
 
-                    {/* Hop 2 */}
-                    <div className="surface-card" style={{ gap: '10px', padding: '16px' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '8px',
-                        }}
-                      >
-                        <span style={{ fontWeight: 600, fontSize: '13px' }}>
-                          Hop 2: Okta Cross-App ID-JAG (typ: oauth-id-jag+jwt)
-                        </span>
-                        <span className="badge badge-cyan">RFC 8693 → RFC 7523</span>
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                        SHA-256 Fingerprint:{' '}
-                        <code className="mono" style={{ color: '#7dd3fc' }}>
-                          {tokenBundle.okta_id_jag_jwt.sha256_fingerprint}
-                        </code>
-                      </div>
-                      <pre className="code-block">
-                        {JSON.stringify(
-                          {
-                            header: tokenBundle.okta_id_jag_jwt.header,
-                            payload: tokenBundle.okta_id_jag_jwt.payload,
-                          },
-                          null,
-                          2
-                        )}
-                      </pre>
-                    </div>
-
-                    {/* Hop 3 */}
-                    <div className="surface-card" style={{ gap: '10px', padding: '16px' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '8px',
-                        }}
-                      >
-                        <span style={{ fontWeight: 600, fontSize: '13px' }}>
-                          Hop 3: GCP Vertex AI Service Account OIDC
-                        </span>
-                        <span className="badge badge-emerald">Google-Signed OIDC</span>
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                        Workload Identity:{' '}
-                        <code className="mono" style={{ color: '#6ee7b7' }}>
-                          {tokenBundle.gcp_oidc_token.service_account}
-                        </code>
-                      </div>
-                      <pre className="code-block">
-                        {JSON.stringify(tokenBundle.gcp_oidc_token, null, 2)}
-                      </pre>
-                    </div>
-
-                    {/* Hop 4 */}
-                    <div className="surface-card" style={{ gap: '10px', padding: '16px' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '8px',
-                        }}
-                      >
-                        <span style={{ fontWeight: 600, fontSize: '13px' }}>
-                          Hop 4: AWS STS AssumeRoleWithWebIdentity
-                        </span>
-                        <span
-                          className={
-                            tokenBundle.status === 'VALIDATED'
-                              ? 'badge badge-emerald'
-                              : 'badge badge-crimson'
-                          }
-                        >
-                          {tokenBundle.status}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                        Assumed Role ARN:{' '}
-                        <code className="mono" style={{ color: 'var(--text-primary)' }}>
-                          {tokenBundle.aws_sts_session.assumed_role_arn}
-                        </code>
-                      </div>
-                      <pre className="code-block">
-                        {JSON.stringify(tokenBundle.aws_sts_session, null, 2)}
-                      </pre>
-                    </div>
-                  </div>
-                )}
-
-                {tokenBundle?.status === 'VALIDATED' && (
                   <div
-                    className="surface-card"
                     style={{
                       padding: '14px 16px',
-                      backgroundColor: 'var(--accent-emerald-dim)',
-                      borderColor: 'rgba(16, 185, 129, 0.35)',
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '12px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-strong)'
                     }}
                   >
-                    <div>
-                      <div style={{ fontWeight: 600, color: '#6ee7b7' }}>
-                        ✓ Stage 1 Cryptographic Identity Chain Verified
-                      </div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                        Proceed to Stage 2 to inspect the MCP Policy Proxy intercepting the agent’s
-                        JSON-RPC tool call.
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-emerald btn-sm"
-                      onClick={() => handleSelectStage(2)}
-                    >
-                      Continue to Stage 2: MCP Policy Proxy →
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* STAGE 2 VIEW */}
-            {state.active_stage === 2 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {!mcpResult ? (
-                  <div className="surface-card" style={{ gap: '12px' }}>
-                    <div className="section-title">
-                      MCP Runtime Governance Proxy Ready for Evaluation
-                    </div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
-                      Select a Stage 2 control on the left to evaluate an MCP{' '}
-                      <code className="mono">tools/call</code> request through the 4-Gate Policy
-                      Evaluation Pipeline.
-                    </p>
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() =>
-                          onChangeState(executeStage2McpPolicy(state, 'COMPLIANT_AUDIT'))
-                        }
-                      >
-                        🟢 Evaluate MCP tools/call (audit_and_release_credit_hold)
-                      </button>
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() =>
-                          onChangeState(executeStage2McpPolicy(state, 'LOW_VALUE_AUTO'))
-                        }
-                      >
-                        🟢 Evaluate Low-Value Call ($180 &lt;= $200)
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {/* 4-Gate Policy Evaluation Pipeline Status Cards */}
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
-                        gap: '12px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: '4px'
                       }}
                     >
-                      <div className="surface-card" style={{ padding: '14px', gap: '6px' }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span style={{ fontSize: '12px', fontWeight: 600 }}>
-                            1. RBAC Tool Allowlist
-                          </span>
-                          <span
-                            className={
-                              mcpResult.rbac_status === 'PASS'
-                                ? 'badge badge-emerald'
-                                : 'badge badge-crimson'
-                            }
-                          >
-                            {mcpResult.rbac_status}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                          Persona <code className="mono">{state.persona}</code> checked against{' '}
-                          <code className="mono">tool-allowlist.json</code>
-                        </div>
-                      </div>
-
-                      <div className="surface-card" style={{ padding: '14px', gap: '6px' }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span style={{ fontSize: '12px', fontWeight: 600 }}>
-                            2. Regex DLP Scanner
-                          </span>
-                          <span
-                            className={
-                              mcpResult.dlp_status === 'PASS'
-                                ? 'badge badge-emerald'
-                                : 'badge badge-crimson'
-                            }
-                          >
-                            {mcpResult.dlp_status}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                          {mcpResult.dlp_matched_rule
-                            ? `Blocked by rule: ${mcpResult.dlp_matched_rule}`
-                            : 'Zero SSN / Bearer / AWS secret leaks detected'}
-                        </div>
-                      </div>
-
-                      <div className="surface-card" style={{ padding: '14px', gap: '6px' }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span style={{ fontSize: '12px', fontWeight: 600 }}>
-                            3. HITL Threshold ($200)
-                          </span>
-                          <span
-                            className={
-                              mcpResult.hitl_status === 'PENDING_HUMAN_APPROVAL'
-                                ? 'badge badge-amber'
-                                : mcpResult.hitl_status === 'AUTO_APPROVED'
-                                ? 'badge badge-emerald'
-                                : 'badge'
-                            }
-                          >
-                            {mcpResult.hitl_status}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                          {mcpResult.hitl_ticket_id
-                            ? `Escalated Ticket: ${mcpResult.hitl_ticket_id}`
-                            : 'Financial exposure policy gate'}
-                        </div>
-                      </div>
-
-                      <div className="surface-card" style={{ padding: '14px', gap: '6px' }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span style={{ fontSize: '12px', fontWeight: 600 }}>
-                            4. OpenTelemetry W3C Trace
-                          </span>
-                          <span className="badge badge-cyan">INJECTED</span>
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                          Propagates <code className="mono">_meta.traceparent</code> &amp;{' '}
-                          <code className="mono">correlation_id</code>
-                        </div>
-                      </div>
+                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                        2. Security System Issues a 60-Second Pass
+                      </span>
+                      <span className="badge badge-blue">60s EXPIRY</span>
                     </div>
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                      The AI receives a scoped pass valid ONLY to read this order&apos;s credit
+                      status.
+                    </p>
+                  </div>
 
-                    {/* HITL Escalation Amber Callout Banner */}
-                    {mcpResult.hitl_status === 'PENDING_HUMAN_APPROVAL' && (
-                      <div
-                        className="surface-card"
-                        style={{
-                          backgroundColor: 'var(--accent-amber-dim)',
-                          borderColor: 'var(--accent-amber)',
-                          padding: '14px 16px',
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          flexWrap: 'wrap',
-                          gap: '12px',
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontWeight: 700, color: '#fcd34d', fontSize: '13.5px' }}>
-                            ⚠️ HITL Financial Threshold Exceeded (&gt; $200 USD) — Escalated to
-                            ServiceNow ({mcpResult.hitl_ticket_id || state.selected_order_id})
-                          </div>
-                          <div style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
-                            Autonomous execution paused. Human operator review and Bedrock SigV4
-                            advisory required in ServiceNow Order-to-Cash Workspace.
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn btn-amber btn-sm"
-                          onClick={() => handleSelectStage(3)}
-                        >
-                          Proceed to Stage 3: ServiceNow HITL Release Workspace →
-                        </button>
-                      </div>
-                    )}
+                  <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>↓</div>
 
-                    {/* Side-by-side JSON-RPC 2.0 Request & Interceptor Response */}
-                    <div className="grid-2">
-                      <div className="surface-card" style={{ padding: '14px', gap: '10px' }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span style={{ fontWeight: 600, fontSize: '12.5px' }}>
-                            Inbound MCP JSON-RPC 2.0 Request (tools/call)
-                          </span>
-                          <span className="badge badge-cyan">
-                            {mcpResult.jsonrpc_request.params.name}
-                          </span>
-                        </div>
-                        <pre className="code-block">
-                          {JSON.stringify(mcpResult.jsonrpc_request, null, 2)}
-                        </pre>
-                      </div>
-
-                      <div className="surface-card" style={{ padding: '14px', gap: '10px' }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span style={{ fontWeight: 600, fontSize: '12.5px' }}>
-                            MCP Policy Proxy Response
-                          </span>
-                          <span
-                            className={
-                              mcpResult.overall_decision === 'ALLOWED'
-                                ? 'badge badge-emerald'
-                                : mcpResult.overall_decision === 'ESCALATED_HITL'
-                                ? 'badge badge-amber'
-                                : 'badge badge-crimson'
-                            }
-                          >
-                            {mcpResult.overall_decision}
-                          </span>
-                        </div>
-                        <pre className="code-block">
-                          {JSON.stringify(mcpResult.jsonrpc_response, null, 2)}
-                        </pre>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* STAGE 3 VIEW */}
-            {state.active_stage === 3 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {/* 5 Order-to-Cash Process Tabs + All Stages */}
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: '6px',
-                    flexWrap: 'wrap',
-                    borderBottom: '1px solid var(--border-subtle)',
-                    paddingBottom: '10px',
-                  }}
-                >
-                  {ERP_PROCESS_TABS.map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      className={`btn btn-sm ${
-                        erpFilter === tab.id ? 'btn-primary' : ''
-                      }`}
-                      onClick={() => setErpFilter(tab.id)}
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-strong)'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: '4px'
+                      }}
                     >
-                      {tab.label}
-                    </button>
-                  ))}
+                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                        3. Finance Cloud Verifies the Pass
+                      </span>
+                      <span className="badge badge-emerald">VERIFIED</span>
+                    </div>
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                      The cloud system checks the digital signature before allowing read-only
+                      access.
+                    </p>
+                  </div>
                 </div>
 
-                {/* Interactive ServiceNow Records Table */}
+                {/* Collapsible Technical Proof */}
+                <div>
+                  <button
+                    type="button"
+                    className="proof-drawer-toggle"
+                    onClick={() => setShowTechProof((p) => !p)}
+                  >
+                    <span>
+                      Inspect Technical Proof (Decoded JWT, OIDC Claims &amp; AWS Role)
+                    </span>
+                    {showTechProof ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                  </button>
+                  {showTechProof && (
+                    <pre className="code-block" style={{ marginTop: '8px' }}>
+                      {tokenBundle
+                        ? JSON.stringify(
+                            {
+                              status: tokenBundle.status,
+                              stripped_at_frontdoor:
+                                tokenBundle.inbound_auth0_jwt.stripped_at_frontdoor,
+                              okta_id_jag_claims: tokenBundle.okta_id_jag_jwt.payload,
+                              aws_assumed_role: tokenBundle.aws_sts_session.assumed_role_arn,
+                              invariants_verified: tokenBundle.aws_sts_session.invariants_verified
+                            },
+                            null,
+                            2
+                          )
+                        : 'Click "Grant Temporary AI Access" on the left to generate live cryptographic proof.'}
+                    </pre>
+                  )}
+                </div>
+
+                {stage1Done && (
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--accent-primary-dim)',
+                      border: '1px solid var(--accent-primary-border)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        color: 'var(--accent-primary-ink)'
+                      }}
+                    >
+                      Step 1 Complete! Next: Check Data &amp; Policy Guardrails
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleSelectStage(2)}
+                    >
+                      Go to Step 2 →
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* STAGE 2 CENTER */}
+            {state.active_stage === 2 && (
+              <>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  Before the AI can touch any company data, a policy gateway checks who is asking,
+                  scans for leaked secrets, and flags high-value actions for human review.
+                </p>
+
+                {mcpResult &&
+                  (mcpResult.overall_decision === 'DENIED_DLP' ||
+                    mcpResult.overall_decision === 'DENIED_RBAC') && (
+                    <div
+                      style={{
+                        padding: '14px 16px',
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: 'var(--accent-crimson-dim)',
+                        border: '1px solid var(--accent-crimson-border)',
+                        display: 'flex',
+                        gap: '10px',
+                        alignItems: 'flex-start'
+                      }}
+                    >
+                      <ShieldAlert
+                        size={18}
+                        color="#dc2626"
+                        style={{ flexShrink: 0, marginTop: '2px' }}
+                      />
+                      <div>
+                        <div
+                          style={{
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            color: 'var(--accent-crimson-ink)'
+                          }}
+                        >
+                          Policy Blocked: {mcpResult.overall_decision}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '12.5px',
+                            color: 'var(--text-primary)',
+                            marginTop: '2px'
+                          }}
+                        >
+                          {mcpResult.dlp_matched_rule
+                            ? `Sensitive data pattern detected (${mcpResult.dlp_matched_rule}). Request stopped before reaching the AI.`
+                            : 'Role permissions do not allow this action. Request denied.'}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-strong)'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        marginBottom: '4px'
+                      }}
+                    >
+                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                        1. Role Permission Check
+                      </span>
+                      <span
+                        className={`badge ${
+                          mcpResult?.rbac_status === 'DENY' ? 'badge-crimson' : 'badge-emerald'
+                        }`}
+                      >
+                        {mcpResult ? mcpResult.rbac_status : 'READY'}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                      Verifies the employee&apos;s role is authorized to request an order audit.
+                    </p>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-strong)'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        marginBottom: '4px'
+                      }}
+                    >
+                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                        2. Sensitive Data &amp; Secret Scanner
+                      </span>
+                      <span
+                        className={`badge ${
+                          mcpResult?.dlp_status === 'BLOCK' ? 'badge-crimson' : 'badge-emerald'
+                        }`}
+                      >
+                        {mcpResult ? mcpResult.dlp_status : 'READY'}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                      Blocks API keys, passwords, and payment card numbers from leaving the company.
+                    </p>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-strong)'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        marginBottom: '4px'
+                      }}
+                    >
+                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                        3. High-Value Escalation Gate
+                      </span>
+                      <span className="badge badge-amber">
+                        {mcpResult?.hitl_status === 'PENDING_HUMAN_APPROVAL'
+                          ? 'HUMAN REQUIRED'
+                          : 'POLICY ACTIVE'}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                      Orders above $10,000 cannot be released by AI—only escalated for human
+                      approval.
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    className="proof-drawer-toggle"
+                    onClick={() => setShowTechProof((p) => !p)}
+                  >
+                    <span>Inspect Technical Proof (MCP JSON-RPC &amp; Policy Evaluation)</span>
+                    {showTechProof ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                  </button>
+                  {showTechProof && (
+                    <pre className="code-block" style={{ marginTop: '8px' }}>
+                      {mcpResult
+                        ? JSON.stringify(
+                            {
+                              overall_decision: mcpResult.overall_decision,
+                              jsonrpc_request: mcpResult.jsonrpc_request,
+                              jsonrpc_response: mcpResult.jsonrpc_response
+                            },
+                            null,
+                            2
+                          )
+                        : 'Click "Run Policy & Data Check" on the left to inspect the live MCP payload.'}
+                    </pre>
+                  )}
+                </div>
+
+                {stage2Done && (
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--accent-primary-dim)',
+                      border: '1px solid var(--accent-primary-border)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        color: 'var(--accent-primary-ink)'
+                      }}
+                    >
+                      Step 2 Complete! Next: Review &amp; Sign Off as Human Manager
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleSelectStage(3)}
+                    >
+                      Go to Step 3 →
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* STAGE 3 CENTER */}
+            {state.active_stage === 3 && (
+              <>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  Select any customer order below, ask the AI for a risk summary, and decide as the
+                  human manager whether to release or keep it blocked.
+                </p>
+
+                {/* Clean Orders Table */}
                 <div className="data-table-wrapper">
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>Order ID</th>
+                        <th>Order</th>
                         <th>Customer</th>
-                        <th>Process</th>
                         <th>Amount</th>
-                        <th>Risk Tier</th>
                         <th>Status</th>
                         <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredErpRecords.map((rec) => {
-                        const isSelected = rec.order_id === state.selected_order_id;
+                      {state.erp_records.slice(0, 4).map((rec) => {
+                        const isSelected = rec.order_id === selectedRecord.order_id;
                         return (
                           <tr
-                            key={rec.sys_id}
+                            key={rec.order_id}
                             className={`clickable-row ${isSelected ? 'selected-row' : ''}`}
-                            onClick={() => handleSelectRecord(rec)}
+                            onClick={() =>
+                              onChangeState({
+                                ...state,
+                                selected_order_id: rec.order_id,
+                                active_erp_tab: rec.process
+                              })
+                            }
                           >
-                            <td className="mono" style={{ fontWeight: 600 }}>
-                              {rec.order_id}
-                            </td>
+                            <td style={{ fontWeight: 700 }}>{rec.order_id}</td>
                             <td>{rec.customer_name}</td>
+                            <td style={{ fontWeight: 600 }}>{formatUsd(rec.amount_usd)}</td>
+                            <td>{getStatusBadge(rec.current_status)}</td>
                             <td>
-                              <span className="badge">{rec.process}</span>
-                            </td>
-                            <td className="mono">{formatUsd(rec.amount_usd)}</td>
-                            <td>
-                              <span className={getRiskBadgeClass(rec.risk_tier)}>
-                                {rec.risk_tier}
-                              </span>
-                            </td>
-                            <td>
-                              <span className={getStatusBadgeClass(rec.current_status)}>
-                                {rec.current_status}
-                              </span>
-                            </td>
-                            <td onClick={(e) => e.stopPropagation()}>
                               <button
                                 type="button"
-                                className="btn btn-primary btn-sm"
-                                disabled={rec.current_status !== 'BLOCKED'}
-                                onClick={() =>
+                                className="btn btn-sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   onChangeState(
                                     executeStage3BedrockAudit(state, rec.order_id, false)
-                                  )
-                                }
+                                  );
+                                }}
                               >
-                                Run Agentic Audit
+                                Ask AI
                               </button>
                             </td>
                           </tr>
@@ -1164,600 +1015,321 @@ export function AgenticTransactionPage({
                   </table>
                 </div>
 
-                {/* Security Invariant 1 Callout */}
+                {/* AI Advisory Card */}
                 <div
-                  className="surface-card"
                   style={{
-                    padding: '12px 16px',
-                    backgroundColor: 'rgba(14, 165, 233, 0.08)',
-                    borderColor: 'rgba(14, 165, 233, 0.3)',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    flexWrap: 'wrap',
+                    padding: '14px 16px',
+                    borderRadius: 'var(--radius-sm)',
+                    backgroundColor: 'var(--bg-canvas)',
+                    border: '1px solid var(--border-strong)'
                   }}
                 >
-                  <div style={{ fontSize: '12.5px' }}>
-                    <strong style={{ color: '#7dd3fc' }}>🔒 Security Invariant 1:</strong>{' '}
-                    <em>
-                      &quot;Automated flows NEVER set RELEASED. Status remains PROCESSING until an
-                      authenticated callback is received.&quot;
-                    </em>
-                  </div>
-                  <span className="badge badge-cyan">x_ent_erp_ovl GlideRecord Guard</span>
-                </div>
-
-                {/* Selected Record Detail & Bedrock SigV4 Audit Panel */}
-                {selectedRecord && (
-                  <div className="grid-2">
-                    <div className="surface-card" style={{ padding: '16px', gap: '12px' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <span style={{ fontWeight: 600, fontSize: '13px' }}>
-                          Selected Record: {selectedRecord.order_id} ({selectedRecord.customer_name})
-                        </span>
-                        <span className={getStatusBadgeClass(selectedRecord.current_status)}>
-                          {selectedRecord.current_status}
-                        </span>
-                      </div>
-
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(3, 1fr)',
-                          gap: '8px',
-                          backgroundColor: 'var(--bg-elevated)',
-                          padding: '10px',
-                          borderRadius: 'var(--radius-sm)',
-                          border: '1px solid var(--border-subtle)',
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                            Credit Limit
-                          </div>
-                          <div className="mono" style={{ fontWeight: 600, fontSize: '12.5px' }}>
-                            {formatUsd(selectedRecord.credit_limit_usd)}
-                          </div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                            Current Exposure
-                          </div>
-                          <div className="mono" style={{ fontWeight: 600, fontSize: '12.5px' }}>
-                            {formatUsd(selectedRecord.current_exposure_usd)}
-                          </div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                            Days Past Due
-                          </div>
-                          <div className="mono" style={{ fontWeight: 600, fontSize: '12.5px' }}>
-                            {selectedRecord.days_past_due} days
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div
-                          style={{
-                            fontSize: '11px',
-                            color: 'var(--text-secondary)',
-                            marginBottom: '4px',
-                            fontWeight: 600,
-                          }}
-                        >
-                          AI Justification &amp; Work Notes Journal (ai_justification):
-                        </div>
-                        <div className="code-block" style={{ fontSize: '11.5px' }}>
-                          {selectedRecord.ai_justification}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* AWS SigV4 Signed InvokeModel Request Inspector */}
-                    <div className="surface-card" style={{ padding: '16px', gap: '10px' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <span style={{ fontWeight: 600, fontSize: '13px' }}>
-                          AWS SigV4 Signed InvokeModel Request Inspector
-                        </span>
-                        <span
-                          className={
-                            sigv4?.http_status === 504
-                              ? 'badge badge-crimson'
-                              : 'badge badge-emerald'
-                          }
-                        >
-                          {sigv4 ? `HTTP ${sigv4.http_status}` : 'Ready'}
-                        </span>
-                      </div>
-
-                      {sigv4 ? (
-                        <pre className="code-block">
-                          {JSON.stringify(
-                            {
-                              endpoint: sigv4.endpoint,
-                              model_id: sigv4.model_id,
-                              canonical_headers: sigv4.canonical_headers,
-                              Authorization: sigv4.authorization_header_masked,
-                              'x-amzn-requestid': sigv4.aws_request_id,
-                              advisory_summary: sigv4.advisory_summary,
-                            },
-                            null,
-                            2
-                          )}
-                        </pre>
-                      ) : (
-                        <div
-                          className="code-block"
-                          style={{ color: 'var(--text-secondary)', fontSize: '12px' }}
-                        >
-                          Click &quot;Run Agentic Audit&quot; on any BLOCKED record (or button 3A in
-                          the Left Pane) to inspect the outbound AWS SigV4 signed request from
-                          ServiceNow Script Include <code className="mono">BedrockAgentClient</code>
-                          .
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Interactive Scripted REST Callback Panel */}
-                <div className="surface-card" style={{ padding: '16px', gap: '12px' }}>
                   <div
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '8px',
+                      marginBottom: '6px'
                     }}
                   >
-                    <div>
-                      <span style={{ fontWeight: 600, fontSize: '13.5px' }}>
-                        Interactive Scripted REST Callback Panel (
-                        <code className="mono">POST /api/x_ent_erp_ovl/v1/agent-callback</code>)
-                      </span>
-                    </div>
-                    <span className="badge badge-amber">HITL Final Authority</span>
+                    <span style={{ fontSize: '13px', fontWeight: 700 }}>
+                      AI Risk Recommendation ({selectedRecord.order_id})
+                    </span>
+                    <span className="badge badge-amber">ADVISORY ONLY</span>
+                  </div>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    {selectedRecord.ai_justification ||
+                      'Click "Ask AI to Review" to generate an AI credit risk summary for this order.'}
+                  </p>
+                </div>
+
+                {/* Human Manager Decision Box */}
+                <div
+                  style={{
+                    padding: '16px',
+                    borderRadius: 'var(--radius-sm)',
+                    backgroundColor: '#ffffff',
+                    border: '1.5px solid var(--border-strong)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px'
+                  }}
+                >
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Human Manager Sign-Off
                   </div>
 
-                  <div className="grid-2">
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <label
-                        htmlFor="justification-template-select"
-                        style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}
-                      >
-                        Select Auditor Justification Template:
-                      </label>
-                      <select
-                        id="justification-template-select"
-                        className="select-control"
-                        value={callbackJustification}
-                        onChange={(e) => setCallbackJustification(e.target.value)}
-                      >
-                        {JUSTIFICATION_TEMPLATES.map((tpl) => (
-                          <option key={tpl} value={tpl}>
-                            {tpl}
-                          </option>
-                        ))}
-                      </select>
-
-                      <input
-                        type="text"
-                        aria-label="Custom Auditor Justification"
-                        className="input-control"
-                        value={callbackJustification}
-                        onChange={(e) => setCallbackJustification(e.target.value)}
-                        placeholder="Enter auditor justification..."
-                      />
-                    </div>
-
-                    <div
+                  <div>
+                    <label
+                      htmlFor="justification-select"
                       style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                        gap: '10px',
+                        display: 'block',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: 'var(--text-secondary)',
+                        marginBottom: '4px'
                       }}
                     >
+                      Approval / Denial Reason:
+                    </label>
+                    <select
+                      id="justification-select"
+                      className="select-control"
+                      value={justification}
+                      onChange={(e) => setJustification(e.target.value)}
+                    >
+                      {JUSTIFICATION_TEMPLATES.map((tpl) => (
+                        <option key={tpl} value={tpl}>
+                          {tpl}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-emerald"
+                      style={{ flex: 1 }}
+                      onClick={() =>
+                        onChangeState(
+                          executeStage3HitlCallback(
+                            state,
+                            selectedRecord.order_id,
+                            'APPROVED',
+                            justification,
+                            true
+                          )
+                        )
+                      }
+                    >
+                      ✓ Approve &amp; Release Order
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-danger-soft"
+                      style={{ flex: 1, justifyContent: 'center' }}
+                      onClick={() =>
+                        onChangeState(
+                          executeStage3HitlCallback(
+                            state,
+                            selectedRecord.order_id,
+                            'DENIED',
+                            justification,
+                            true
+                          )
+                        )
+                      }
+                    >
+                      ✕ Deny &amp; Keep Blocked
+                    </button>
+                  </div>
+                </div>
+
+                {/* Completion Banner */}
+                {stage3Done && (
+                  <div
+                    style={{
+                      padding: '16px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--accent-emerald-dim)',
+                      border: '1px solid var(--accent-emerald-border)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <CheckCircle2 size={20} color="#059669" />
                       <div>
                         <div
                           style={{
-                            fontSize: '11.5px',
-                            color: 'var(--text-secondary)',
-                            marginBottom: '6px',
+                            fontSize: '13.5px',
+                            fontWeight: 700,
+                            color: 'var(--accent-emerald-ink)'
                           }}
                         >
-                          <code className="mono">X-Agent-Callback-Token</code> Header Mode:
+                          Workflow Complete! Order {selectedRecord.order_id} Released Safely
                         </div>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            className={`btn btn-sm ${
-                              useValidCallbackToken ? 'btn-emerald' : ''
-                            }`}
-                            onClick={() => setUseValidCallbackToken(true)}
-                          >
-                            ✓ Valid Constant-Time Secret
-                          </button>
-                          <button
-                            type="button"
-                            className={`btn btn-sm ${
-                              !useValidCallbackToken ? 'btn-danger' : ''
-                            }`}
-                            onClick={() => setUseValidCallbackToken(false)}
-                          >
-                            ✗ Invalid/Tampered Token
-                          </button>
+                        <div style={{ fontSize: '12px', color: 'var(--accent-emerald-ink)' }}>
+                          Every step was verified, logged, and signed off by a human manager.
                         </div>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          className="btn btn-emerald"
-                          onClick={() =>
-                            onChangeState(
-                              executeStage3HitlCallback(
-                                state,
-                                state.selected_order_id,
-                                'APPROVED',
-                                callbackJustification,
-                                useValidCallbackToken
-                              )
-                            )
-                          }
-                        >
-                          POST Callback: APPROVE &amp; RELEASE
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger"
-                          onClick={() =>
-                            onChangeState(
-                              executeStage3HitlCallback(
-                                state,
-                                state.selected_order_id,
-                                'DENIED',
-                                callbackJustification,
-                                useValidCallbackToken
-                              )
-                            )
-                          }
-                        >
-                          POST Callback: DENY &amp; RE-BLOCK
-                        </button>
                       </div>
                     </div>
+                    <button type="button" className="btn btn-dark btn-sm" onClick={onBackHome}>
+                      ← Back to Portfolio
+                    </button>
                   </div>
+                )}
+
+                <div>
+                  <button
+                    type="button"
+                    className="proof-drawer-toggle"
+                    onClick={() => setShowTechProof((p) => !p)}
+                  >
+                    <span>
+                      Inspect Technical Proof (AWS Bedrock SigV4 &amp; ServiceNow Audit)
+                    </span>
+                    {showTechProof ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                  </button>
+                  {showTechProof && (
+                    <pre className="code-block" style={{ marginTop: '8px' }}>
+                      {sigv4
+                        ? JSON.stringify(
+                            {
+                              endpoint: sigv4.endpoint,
+                              aws_request_id: sigv4.aws_request_id,
+                              http_status: sigv4.http_status,
+                              canonical_headers: sigv4.canonical_headers,
+                              authorization_header_masked: sigv4.authorization_header_masked
+                            },
+                            null,
+                            2
+                          )
+                        : 'Click "Ask AI to Review" to inspect the signed AWS Bedrock request.'}
+                    </pre>
+                  )}
                 </div>
-              </div>
+              </>
             )}
           </div>
         </main>
 
-        {/* 4. RIGHT PANE — Forensic Telemetry & Dual Audit Trail */}
-        <aside className="pane">
+        {/* RIGHT PANE: Plain-English Live Security Audit Log */}
+        <aside className="pane" aria-label="Live Security Audit Log">
           <div className="pane-header">
-            <span>Forensic Telemetry &amp; Dual Audit Trail</span>
-            <span className="badge badge-emerald">Immutable</span>
-          </div>
-
-          {/* Sub-tabs */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, 1fr)',
-              gap: '6px',
-              padding: '10px 16px',
-              backgroundColor: 'var(--bg-surface)',
-              borderBottom: '1px solid var(--border-subtle)',
-            }}
-          >
-            <button
-              type="button"
-              className={`btn btn-sm ${rightTab === 'sn_events' ? 'btn-primary' : ''}`}
-              onClick={() => setRightTab('sn_events')}
-            >
-              Audit Events ({state.sn_audit_events.length})
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${rightTab === 'sys_audit' ? 'btn-primary' : ''}`}
-              onClick={() => setRightTab('sys_audit')}
-            >
-              Field History ({state.sys_audit_log.length})
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${rightTab === 'telemetry' ? 'btn-primary' : ''}`}
-              onClick={() => setRightTab('telemetry')}
-            >
-              Live Telemetry ({state.telemetry_stream.length})
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${rightTab === 'contracts' ? 'btn-primary' : ''}`}
-              onClick={() => setRightTab('contracts')}
-            >
-              Policy &amp; IaC Contracts
-            </button>
+            <span>Live Security Audit Log</span>
+            <span className="badge">{state.telemetry_stream.length}</span>
           </div>
 
           <div className="pane-body">
-            {/* Sub-tab 1: Audit Events (x_ent_erp_ovl_audit_events) */}
-            {rightTab === 'sn_events' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                  Append-only custom table{' '}
-                  <code className="mono">x_ent_erp_ovl_audit_events</code> joining ServiceNow events
-                  with MCP <code className="mono">correlation_id</code> and Bedrock{' '}
-                  <code className="mono">aws_request_id</code>.
-                </div>
-                {state.sn_audit_events.map((evt) => (
+            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              Every action is recorded in one linked trail.
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {state.telemetry_stream.slice(0, 6).map((entry) => {
+                const isExpanded = !!expandedLogIds[entry.id];
+                const isCrit = entry.severity === 'CRITICAL';
+                const isWarn = entry.severity === 'WARN';
+                const isSuccess = entry.severity === 'SUCCESS';
+
+                const bg = isCrit
+                  ? 'var(--accent-crimson-dim)'
+                  : isWarn
+                    ? 'var(--accent-amber-dim)'
+                    : isSuccess
+                      ? 'var(--accent-emerald-dim)'
+                      : 'var(--bg-canvas)';
+
+                const border = isCrit
+                  ? 'var(--accent-crimson-border)'
+                  : isWarn
+                    ? 'var(--accent-amber-border)'
+                    : isSuccess
+                      ? 'var(--accent-emerald-border)'
+                      : 'var(--border-subtle)';
+
+                const titleColor = isCrit
+                  ? 'var(--accent-crimson-ink)'
+                  : isWarn
+                    ? 'var(--accent-amber-ink)'
+                    : isSuccess
+                      ? 'var(--accent-emerald-ink)'
+                      : 'var(--text-primary)';
+
+                return (
                   <div
-                    key={evt.event_id}
-                    className="surface-card"
-                    style={{ padding: '12px', gap: '6px' }}
+                    key={entry.id}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: bg,
+                      border: `1px solid ${border}`
+                    }}
                   >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '8px',
+                        marginBottom: '4px'
+                      }}
+                    >
+                      {isCrit ? (
+                        <ShieldAlert size={15} color="#dc2626" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      ) : isWarn ? (
+                        <AlertTriangle size={15} color="#d97706" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      ) : (
+                        <ShieldCheck size={15} color="#059669" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      )}
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: titleColor }}>
+                        {entry.title}
+                      </div>
+                    </div>
+
                     <div
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                      }}
-                    >
-                      <span
-                        className={
-                          evt.event_type === 'SECURITY_BLOCK'
-                            ? 'badge badge-crimson'
-                            : evt.event_type === 'CALLBACK'
-                            ? 'badge badge-emerald'
-                            : evt.event_type === 'BEDROCK_RESULT'
-                            ? 'badge badge-cyan'
-                            : 'badge badge-amber'
-                        }
-                      >
-                        {evt.event_type}
-                      </span>
-                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        HTTP {evt.http_status}
-                      </span>
-                    </div>
-
-                    <div style={{ fontSize: '12px', fontWeight: 600 }}>
-                      {evt.order_id} — {evt.decision}
-                    </div>
-                    <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                      {evt.note}
-                    </div>
-
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: '10.5px',
+                        fontSize: '11px',
                         color: 'var(--text-muted)',
-                        display: 'grid',
-                        gap: '2px',
-                        marginTop: '4px',
+                        marginTop: '6px'
                       }}
                     >
-                      <div>actor: {evt.actor}</div>
-                      <div>correlation_id: {evt.correlation_id}</div>
-                      <div>aws_request_id: {evt.aws_request_id}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Sub-tab 2: Field History (sys_audit) */}
-            {rightTab === 'sys_audit' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                  Native ServiceNow <code className="mono">sys_audit</code> field-level delta log (
-                  <code className="mono">oldvalue → newvalue</code>).
-                </div>
-                {state.sys_audit_log.map((entry) => (
-                  <div
-                    key={entry.sys_id}
-                    className="surface-card"
-                    style={{ padding: '12px', gap: '6px' }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <span className="badge badge-cyan">{entry.fieldname}</span>
-                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        {entry.documentkey}
-                      </span>
-                    </div>
-                    <div className="mono" style={{ fontSize: '12px' }}>
-                      <span style={{ color: '#fca5a5' }}>{entry.oldvalue || '(empty)'}</span>
-                      {' → '}
-                      <span style={{ color: '#6ee7b7' }}>{entry.newvalue}</span>
-                    </div>
-                    <div
-                      className="mono"
-                      style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}
-                    >
-                      table: {entry.tablename} | user: {entry.user}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Sub-tab 3: Live Telemetry Stream */}
-            {rightTab === 'telemetry' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                  Chronological cross-cloud telemetry stream across Okta, GCP/AWS OBO, MCP, and
-                  ServiceNow. Click any entry to inspect raw JSON payload.
-                </div>
-                {state.telemetry_stream.map((log) => {
-                  const isExpanded = !!expandedTelemetryIds[log.id];
-                  return (
-                    <div
-                      key={log.id}
-                      className="surface-card"
-                      style={{ padding: '12px', gap: '8px', cursor: 'pointer' }}
-                      onClick={() => toggleTelemetryExpand(log.id)}
-                    >
-                      <div
+                      <span className="mono">Trace: {entry.correlation_id.slice(0, 12)}…</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleLogExpand(entry.id)}
                         style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '6px',
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          color: '#0284c7',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit'
                         }}
                       >
-                        <span
-                          className={
-                            log.severity === 'CRITICAL'
-                              ? 'badge badge-crimson'
-                              : log.severity === 'WARN'
-                              ? 'badge badge-amber'
-                              : log.severity === 'SUCCESS'
-                              ? 'badge badge-emerald'
-                              : 'badge badge-cyan'
-                          }
-                        >
-                          S{log.stage} · {log.layer}
-                        </span>
-                        <span
-                          className="mono"
-                          style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}
-                        >
-                          {isExpanded ? '▼ Hide JSON' : '▶ Expand JSON'}
-                        </span>
-                      </div>
-
-                      <div style={{ fontSize: '12px', fontWeight: 600 }}>{log.title}</div>
-
-                      <div
-                        className="mono"
-                        style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}
-                      >
-                        corr: {log.correlation_id}
-                      </div>
-
-                      {isExpanded && (
-                        <pre
-                          className="code-block"
-                          onClick={(e) => e.stopPropagation()}
-                          style={{ marginTop: '4px' }}
-                        >
-                          {JSON.stringify(log.payload, null, 2)}
-                        </pre>
-                      )}
+                        {isExpanded ? '▾ Hide Details' : '▸ View Details'}
+                      </button>
                     </div>
-                  );
-                })}
+
+                    {isExpanded && (
+                      <pre className="code-block" style={{ marginTop: '8px', fontSize: '10.5px' }}>
+                        {JSON.stringify(entry.payload, null, 2)}
+                      </pre>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-sm)',
+                backgroundColor: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)',
+                marginTop: 'auto'
+              }}
+            >
+              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Interactive Sandbox
               </div>
-            )}
-
-            {/* Sub-tab 4: Policy & IaC Contracts */}
-            {rightTab === 'contracts' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                  Active <code className="mono">agent-governance</code> JSON policies &amp;{' '}
-                  <code className="mono">managed-infrastructure</code> Terraform HCL contracts.
-                </div>
-
-                <div className="surface-card" style={{ padding: '12px', gap: '8px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span className="mono" style={{ fontWeight: 600, fontSize: '12px' }}>
-                      tool-allowlist.json
-                    </span>
-                    <span className="badge badge-cyan">agent-governance</span>
-                  </div>
-                  <pre className="code-block">
-                    {JSON.stringify(MCP_POLICY_CONTRACTS.toolAllowlist, null, 2)}
-                  </pre>
-                </div>
-
-                <div className="surface-card" style={{ padding: '12px', gap: '8px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span className="mono" style={{ fontWeight: 600, fontSize: '12px' }}>
-                      dlp-classification.json
-                    </span>
-                    <span className="badge badge-cyan">agent-governance</span>
-                  </div>
-                  <pre className="code-block">
-                    {JSON.stringify(MCP_POLICY_CONTRACTS.dlpClassification, null, 2)}
-                  </pre>
-                </div>
-
-                <div className="surface-card" style={{ padding: '12px', gap: '8px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span className="mono" style={{ fontWeight: 600, fontSize: '12px' }}>
-                      hitl-thresholds.json
-                    </span>
-                    <span className="badge badge-cyan">agent-governance</span>
-                  </div>
-                  <pre className="code-block">
-                    {JSON.stringify(MCP_POLICY_CONTRACTS.hitlThresholds, null, 2)}
-                  </pre>
-                </div>
-
-                <div className="surface-card" style={{ padding: '12px', gap: '8px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span className="mono" style={{ fontWeight: 600, fontSize: '12px' }}>
-                      modules/aws-gcp-oidc-trust/main.tf
-                    </span>
-                    <span className="badge badge-emerald">managed-infrastructure</span>
-                  </div>
-                  <pre className="code-block">{TERRAFORM_CONTRACT_SNIPPETS.oidcTrustHcl}</pre>
-                </div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                Simulated environment · Resets weekly.
               </div>
-            )}
+            </div>
           </div>
         </aside>
       </div>
     </div>
   );
 }
-
-export default AgenticTransactionPage;

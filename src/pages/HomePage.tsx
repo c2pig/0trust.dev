@@ -1,759 +1,685 @@
 import React, { useState } from 'react';
-import {
-  PILLAR_REPOSITORIES,
-  PillarRepository,
-  VALUE_STREAMS,
-  ValueStreamContract
-} from '../contracts/ecosystemContracts';
+import { ArrowRight, CheckCircle2, Lock, ShieldCheck, X } from 'lucide-react';
 
 export interface HomePageProps {
   onLaunchExperience: () => void;
-  onOpenInfraModal: () => void;
 }
 
-const CANONICAL_STAGE_LABELS: Record<ValueStreamContract['id'], string[]> = {
-  'agentic-transaction': [
-    'Stage 1: Okta ID-JAG & GCP↔AWS OBO',
-    'Stage 2: MCP Policy Proxy (RBAC/DLP/HITL)',
-    'Stage 3: ServiceNow Order-to-Cash Bedrock HITL'
-  ],
-  'workforce-journey': [
-    'Stage 1: SCIM 2.0, JML & 15m JIT PAM',
-    'Stage 2: Cloudflare One CASB, SASE & Shadow AI DLP',
-    'Stage 3: Okta ITP, SSF/CAEP & Universal Logout'
-  ],
-  'secops-resilience': [
-    'Stage 1: SLSA L3, Sigstore Cosign & CycloneDX AI-BOM',
-    'Stage 2: Indirect Prompt Injection & Canary Tripwires',
-    'Stage 3: 3-Tier Agentic Kill Switch'
-  ]
+type CaseStudyId = 'workforce' | 'supply-chain';
+
+interface CaseStudyDetail {
+  id: CaseStudyId;
+  title: string;
+  badge: string;
+  problem: string;
+  outcome: string;
+  controls: { title: string; description: string }[];
+}
+
+const CASE_STUDIES: Record<CaseStudyId, CaseStudyDetail> = {
+  workforce: {
+    id: 'workforce',
+    title: 'Workforce & Shadow AI Protection',
+    badge: 'CASE STUDY',
+    problem:
+      'Employees adopt unapproved AI tools with company data, while manual onboarding and offboarding leave lingering permissions open.',
+    outcome:
+      'New hires get least-privilege access in seconds, unapproved AI uploads are blocked at the network edge, and departing or compromised users are logged out everywhere instantly.',
+    controls: [
+      {
+        title: '1. Automated Onboarding & Temporary Elevation',
+        description:
+          'User accounts provision automatically from HR records, and sensitive admin access expires automatically after 15 minutes.'
+      },
+      {
+        title: '2. Edge Shadow AI & Data Loss Blocking',
+        description:
+          'Network gateway policies block unapproved AI apps and inspect uploads in real time so proprietary files never leave the company.'
+      },
+      {
+        title: '3. Instant Universal Logout',
+        description:
+          'If a risky login or device threat is detected, active sessions across all cloud apps are revoked in seconds.'
+      }
+    ]
+  },
+  'supply-chain': {
+    id: 'supply-chain',
+    title: 'AI Supply Chain & Emergency Kill Switch',
+    badge: 'CASE STUDY',
+    problem:
+      'AI prompts, agent code, and third-party tools can be tampered with before deployment—or hijacked at runtime by malicious instructions hidden in documents.',
+    outcome:
+      'Only cryptographically verified AI artifacts reach production, hidden prompt-injection attacks are caught by tripwires, and rogue agents can be frozen in milliseconds.',
+    controls: [
+      {
+        title: '1. Verified AI Artifacts Before Release',
+        description:
+          'Every model, prompt template, and tool package is digitally signed and inventoried before deployment.'
+      },
+      {
+        title: '2. Prompt-Injection Tripwires',
+        description:
+          'Canary traps detect when an external document tries to trick an AI agent into exfiltrating data or running unauthorized commands.'
+      },
+      {
+        title: '3. 3-Tier Emergency Kill Switch',
+        description:
+          'Security teams can pause a single AI workflow, revoke an agent’s cloud credentials, or isolate an entire agent fleet in milliseconds.'
+      }
+    ]
+  }
 };
 
-function toCanonicalGithubUrl(repo: PillarRepository): string {
-  return `https://github.com/c2pig/${repo.name}`;
-}
+export const HomePage: React.FC<HomePageProps> = ({ onLaunchExperience }) => {
+  const [activeCaseStudy, setActiveCaseStudy] = useState<CaseStudyId | null>(null);
+  const [isContactOpen, setIsContactOpen] = useState(false);
 
-export const HomePage: React.FC<HomePageProps> = ({
-  onLaunchExperience,
-  onOpenInfraModal
-}) => {
-  const [previewStreamId, setPreviewStreamId] = useState<'workforce-journey' | 'secops-resilience' | null>(
-    null
-  );
-
-  const corePillars = PILLAR_REPOSITORIES.slice(0, 5);
-  const specializedRepos = PILLAR_REPOSITORIES.slice(5);
+  const scrollToOutcomes = () => {
+    document.getElementById('business-outcomes')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <main className="page-container">
       {/* Executive Hero Section */}
-      <section className="hero-section" aria-labelledby="hero-heading">
-        <div className="hero-eyebrow">
-          ENTERPRISE ZERO TRUST AI &amp; CLOUD SECURITY ARCHITECTURE // 0TRUST.DEV
+      <section className="hero-card" aria-labelledby="hero-heading">
+        <div>
+          <div className="hero-eyebrow">AI SECURITY ARCHITECTURE &amp; INTERACTIVE LAB</div>
+          <h1 id="hero-heading" className="hero-title">
+            Safe AI Agents for Enterprise Business
+          </h1>
+          <p className="hero-lead">
+            AI agents need access to company systems to be useful—but without guardrails, one error
+            can leak customer data or trigger unauthorized spending. Explore how Zero Trust controls
+            protect every step of an enterprise AI workflow.
+          </p>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-emerald"
+              onClick={onLaunchExperience}
+              style={{ padding: '11px 20px', fontSize: '14px' }}
+            >
+              <span>Try Live Interactive Lab</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              className="btn"
+              onClick={scrollToOutcomes}
+              style={{ padding: '11px 18px', fontSize: '13.5px', backgroundColor: '#f8fafc' }}
+            >
+              See Business Outcomes
+            </button>
+          </div>
         </div>
-        <h1 id="hero-heading" className="hero-title">
-          AI Security is an Identity &amp; Access Management Problem.
-        </h1>
-        <p className="hero-lead">
-          As enterprises transition from passive chatbots to autonomous agents operating directly
-          against core systems of record (ERP, IAM, Cloud Control Planes), granting LLMs broad
-          service keys or forwarding raw user tokens creates the{' '}
-          <strong style={{ color: 'var(--text-primary)' }}>
-            Confused Deputy vulnerability at machine speed
-          </strong>
-          . This portfolio demonstrates a defense-in-depth production architecture uniting{' '}
-          <strong style={{ color: 'var(--text-primary)' }}>
-            cryptographic delegation (Okta ID-JAG / Cross-Cloud OBO)
-          </strong>
-          ,{' '}
-          <strong style={{ color: 'var(--text-primary)' }}>
-            runtime Model Context Protocol (MCP) policy interception
-          </strong>
-          , and{' '}
-          <strong style={{ color: 'var(--text-primary)' }}>
-            deterministic Human-in-the-Loop (HITL) release gates
-          </strong>
-          .
-        </p>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-emerald"
-            onClick={onLaunchExperience}
-            style={{ padding: '10px 18px', fontSize: '13.5px' }}
-          >
-            Launch Value Stream 1: Autonomous Agent Transaction →
-          </button>
+        {/* Right Side: Simple 3-Step Visual Story */}
+        <div className="hero-tour-box">
+          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            How Every AI Action Is Protected
+          </div>
 
-          <button
-            type="button"
-            className="btn"
-            onClick={onOpenInfraModal}
-            style={{ padding: '10px 16px', fontSize: '13px' }}
-          >
-            Inspect IaC &amp; Weekly Reset Operating Model
-          </button>
-
-          <a
-            href="https://github.com/c2pig/0trust.dev/blob/main/docs/EXPERIENCE_BLUEPRINT.md"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn"
-            style={{ padding: '10px 16px', fontSize: '13px' }}
-          >
-            <span>Read EXPERIENCE_BLUEPRINT.md</span>
-            <span className="mono" aria-hidden="true">
-              ↗
+          <div className="tour-step">
+            <span
+              className="tour-step-num"
+              style={{ backgroundColor: '#dbeafe', color: '#1d4ed8' }}
+            >
+              1
             </span>
-          </a>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Verify Who Is Asking
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                AI gets a temporary pass—never the user&apos;s password
+              </div>
+            </div>
+          </div>
+
+          <div className="tour-step">
+            <span
+              className="tour-step-num"
+              style={{ backgroundColor: '#fef3c7', color: '#b45309' }}
+            >
+              2
+            </span>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Enforce Company Rules
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Sensitive data is masked &amp; risky actions are flagged
+              </div>
+            </div>
+          </div>
+
+          <div className="tour-step">
+            <span
+              className="tour-step-num"
+              style={{ backgroundColor: '#d1fae5', color: '#047857' }}
+            >
+              3
+            </span>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Require Human Approval
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                AI recommends actions; a human manager signs off
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Section 1: The 3 End-to-End Value Stream Playgrounds */}
-      <section style={{ marginBottom: '44px' }} aria-labelledby="value-streams-heading">
+      {/* Section 1: 3 End-to-End Security Value Streams */}
+      <section style={{ marginBottom: '40px' }} aria-labelledby="value-streams-heading">
         <div className="section-header">
-          <div>
-            <h2 id="value-streams-heading" className="section-title">
-              1. The 3 End-to-End Value Stream Playgrounds
-            </h2>
-            <p className="section-subtitle">
-              3 Journeys × 3 Stages = 9 Enterprise AI &amp; Cloud Security Capabilities linked by a
-              single forensic <code>correlation_id</code>
+          <h2 id="value-streams-heading" className="section-title">
+            3 End-to-End Security Value Streams
+          </h2>
+          <p className="section-subtitle">
+            Understand the business purpose and security outcome of each solution, or launch a
+            hands-on lab.
+          </p>
+        </div>
+
+        {/* Featured Live Value Stream Spotlight */}
+        <article className="surface-card-featured">
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+              <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+              <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                Value Stream 1
+              </span>
+            </div>
+
+            <h3
+              style={{
+                fontSize: '20px',
+                fontWeight: 700,
+                color: 'var(--text-primary)',
+                marginBottom: '6px'
+              }}
+            >
+              Controlled AI Financial &amp; Business Actions
+            </h3>
+            <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              Let AI assistants help review high-value customer orders while ensuring they never
+              bypass spending limits or human approval.
             </p>
+
+            <div className="stage-chip-row">
+              <span className="stage-chip">1. Scoped Access (No Shared Passwords)</span>
+              <span style={{ color: '#94a3b8' }} aria-hidden="true">→</span>
+              <span className="stage-chip">2. Data Guardrails (Block Secret Leaks)</span>
+              <span style={{ color: '#94a3b8' }} aria-hidden="true">→</span>
+              <span className="stage-chip">3. Human Sign-Off (Approval Gate)</span>
+            </div>
           </div>
-          <span className="badge badge-cyan">3 JOURNEYS × 3 STAGES = 9 CAPABILITIES</span>
+
+          <button
+            type="button"
+            className="btn btn-dark"
+            onClick={onLaunchExperience}
+            style={{ padding: '13px 22px', fontSize: '13.5px', flexShrink: 0 }}
+          >
+            <span>Launch Lab Playground</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </article>
+
+        {/* Value Stream 2 & 3 (Clean Side-by-Side Business Outcome Cards) */}
+        <div className="grid-2">
+          <article className="surface-card">
+            <div>
+              <span className="badge" style={{ marginBottom: '12px' }}>
+                CASE STUDY
+              </span>
+              <h3
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                Workforce &amp; Shadow AI Protection
+              </h3>
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '16px'
+                }}
+              >
+                Onboard employees in seconds, block unapproved AI tools, &amp; revoke access
+                instantly.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveCaseStudy('workforce')}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                color: '#0284c7',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                fontFamily: 'inherit'
+              }}
+            >
+              See Business Outcome &amp; Controls →
+            </button>
+          </article>
+
+          <article className="surface-card">
+            <div>
+              <span className="badge" style={{ marginBottom: '12px' }}>
+                CASE STUDY
+              </span>
+              <h3
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                AI Supply Chain &amp; Emergency Kill Switch
+              </h3>
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '16px'
+                }}
+              >
+                Verify AI models &amp; prompts before release, and freeze rogue agents in
+                milliseconds.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveCaseStudy('supply-chain')}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                color: '#0284c7',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                fontFamily: 'inherit'
+              }}
+            >
+              See Business Outcome &amp; Controls →
+            </button>
+          </article>
+        </div>
+      </section>
+
+      {/* Section 2: Business Outcomes & Risk Reduction */}
+      <section id="business-outcomes" aria-labelledby="outcomes-heading">
+        <div className="section-header">
+          <h2 id="outcomes-heading" className="section-title">
+            Business Outcomes &amp; Risk Reduction
+          </h2>
         </div>
 
         <div className="grid-3">
-          {VALUE_STREAMS.map((stream) => {
-            const isLive = stream.id === 'agentic-transaction';
-            const stages = CANONICAL_STAGE_LABELS[stream.id] ?? stream.stages;
-
-            return (
-              <article
-                key={stream.id}
-                className={`surface-card ${isLive ? 'surface-card-active' : ''}`}
-                style={{ gap: '16px' }}
+          <article className="surface-card">
+            <div>
+              <span className="badge badge-emerald" style={{ marginBottom: '12px' }}>
+                FINANCIAL GOVERNANCE
+              </span>
+              <h3
+                style={{
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      flexWrap: 'wrap'
-                    }}
-                  >
-                    <code
-                      style={{
-                        fontSize: '12px',
-                        color: isLive ? 'var(--accent-emerald)' : 'var(--accent-primary)',
-                        fontWeight: 600
-                      }}
-                    >
-                      {stream.route}
-                    </code>
-                    {isLive ? (
-                      <span className="badge badge-emerald">LIVE INTERACTIVE PLAYGROUND</span>
-                    ) : (
-                      <span className="badge badge-cyan">ARCHITECTURE BLUEPRINT</span>
-                    )}
-                  </div>
+                Prevent Unauthorized AI Spend
+              </h3>
+              <p
+                style={{
+                  fontSize: '13px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '14px'
+                }}
+              >
+                AI agents analyze and advise, but cannot release funds or orders without human
+                sign-off.
+              </p>
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--accent-emerald)' }}>
+              Outcome: 100% human approval on high-value actions
+            </div>
+          </article>
 
-                  <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {stream.id === 'agentic-transaction' &&
-                      'Value Stream 1 (/agentic-transaction) — Autonomous Agent Transaction'}
-                    {stream.id === 'workforce-journey' &&
-                      'Value Stream 2 (/workforce-journey) — Workforce-to-Edge Zero Trust'}
-                    {stream.id === 'secops-resilience' &&
-                      'Value Stream 3 (/secops-resilience) — AI Supply Chain & Runtime Kill Switch'}
-                  </h3>
+          <article className="surface-card">
+            <div>
+              <span className="badge badge-blue" style={{ marginBottom: '12px' }}>
+                DATA &amp; SECRET PROTECTION
+              </span>
+              <h3
+                style={{
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                Eliminate Credential Leakage
+              </h3>
+              <p
+                style={{
+                  fontSize: '13px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '14px'
+                }}
+              >
+                Employee passwords &amp; API keys never reach AI models; sensitive data is masked in
+                real time.
+              </p>
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--accent-primary)' }}>
+              Outcome: Zero raw secrets exposed to AI
+            </div>
+          </article>
 
-                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                    {stream.summary}
-                  </p>
-
-                  {/* 3-Stage Pipeline Breakdown */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px',
-                      padding: '12px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-code)',
-                      border: '1px solid var(--border-subtle)'
-                    }}
-                  >
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: '10.5px',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.06em',
-                        color: 'var(--text-muted)',
-                        marginBottom: '2px'
-                      }}
-                    >
-                      3-Stage Execution Chain
-                    </div>
-                    {stages.map((stageLabel, idx) => (
-                      <div
-                        key={stageLabel}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: '8px',
-                          fontSize: '12px',
-                          color: 'var(--text-primary)'
-                        }}
-                      >
-                        <span
-                          className="mono"
-                          style={{
-                            color: isLive ? 'var(--accent-emerald)' : 'var(--accent-primary)',
-                            fontWeight: 600
-                          }}
-                        >
-                          {idx + 1}.
-                        </span>
-                        <span>{stageLabel}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Action Footer per Value Stream */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {stream.id === 'agentic-transaction' && (
-                    <button
-                      type="button"
-                      className="btn btn-emerald"
-                      onClick={onLaunchExperience}
-                      style={{ width: '100%', padding: '9px 14px' }}
-                    >
-                      Open Interactive 3-Pane Playground →
-                    </button>
-                  )}
-
-                  {stream.id === 'workforce-journey' && (
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                      <a
-                        href="https://github.com/c2pig/iam-demo"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm"
-                        style={{ flex: 1 }}
-                      >
-                        <span>Repo: iam-demo</span>
-                        <span className="mono">↗</span>
-                      </a>
-                      <a
-                        href="https://github.com/c2pig/managed-infrastructure"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm"
-                        style={{ flex: 1 }}
-                      >
-                        <span>Repo: managed-infrastructure</span>
-                        <span className="mono">↗</span>
-                      </a>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        style={{ width: '100%' }}
-                        onClick={() => setPreviewStreamId('workforce-journey')}
-                      >
-                        Inspect Workforce-to-Edge Stage Architecture
-                      </button>
-                    </div>
-                  )}
-
-                  {stream.id === 'secops-resilience' && (
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="btn"
-                        style={{ width: '100%' }}
-                        onClick={() => setPreviewStreamId('secops-resilience')}
-                      >
-                        Preview 3-Tier Kill Switch &amp; AI-BOM Architecture
-                      </button>
-                      <a
-                        href="https://github.com/c2pig/quality-gate-demo"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm"
-                        style={{ flex: 1 }}
-                      >
-                        <span>quality-gate-demo</span>
-                        <span className="mono">↗</span>
-                      </a>
-                      <a
-                        href="https://github.com/c2pig/agent-governance"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm"
-                        style={{ flex: 1 }}
-                      >
-                        <span>agent-governance</span>
-                        <span className="mono">↗</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+          <article className="surface-card">
+            <div>
+              <span className="badge badge-amber" style={{ marginBottom: '12px' }}>
+                COMPLIANCE &amp; AUDIT
+              </span>
+              <h3
+                style={{
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                Audit-Ready Traceability
+              </h3>
+              <p
+                style={{
+                  fontSize: '13px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '14px'
+                }}
+              >
+                Every user request, policy check, and human approval is linked in one
+                tamper-evident trail.
+              </p>
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: '#b45309' }}>
+              Outcome: Ready for SOC2 &amp; ISO audits
+            </div>
+          </article>
         </div>
       </section>
 
-      {/* Section 2: The 5 Core Ecosystem Pillars & Specialized Security Repositories */}
-      <section style={{ marginBottom: '44px' }} aria-labelledby="pillars-heading">
-        <div className="section-header">
-          <div>
-            <h2 id="pillars-heading" className="section-title">
-              2. The 5 Core Ecosystem Pillars &amp; Specialized Security Repositories
-            </h2>
-            <p className="section-subtitle">
-              Production proof-of-concept repositories enforcing cross-cloud OBO federation, workforce
-              IGA, MCP runtime governance, ServiceNow HITL workflows, and modular Terraform HCL
-            </p>
-          </div>
-          <span className="badge badge-emerald">
-            {PILLAR_REPOSITORIES.length} VERIFIED REPOSITORIES
-          </span>
+      {/* Footer: Hiring & Business Partnership Callout */}
+      <section className="cta-banner" aria-label="Leadership and Partnership">
+        <div>
+          <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#ffffff', marginBottom: '4px' }}>
+            Looking for AI Security Architecture Leadership or Advisory Partnership?
+          </h2>
+          <p style={{ fontSize: '13px', color: '#94a3b8' }}>
+            Available for Principal Security Architect roles, Zero Trust AI consulting, and
+            enterprise PoC partnerships.
+          </p>
         </div>
-
-        {/* Core 5 Pillars */}
-        <div className="grid-3" style={{ marginBottom: '22px' }}>
-          {corePillars.map((repo) => {
-            const githubUrl = toCanonicalGithubUrl(repo);
-            return (
-              <article key={repo.name} className="surface-card" style={{ gap: '14px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      flexWrap: 'wrap'
-                    }}
-                  >
-                    <span className="badge badge-emerald">{repo.status.replace('_', ' ')}</span>
-                    <a
-                      href={githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mono"
-                      style={{ fontSize: '12px', fontWeight: 600 }}
-                    >
-                      c2pig/{repo.name} ↗
-                    </a>
-                  </div>
-
-                  <div>
-                    <div
-                      className="mono"
-                      style={{ fontSize: '11px', color: 'var(--accent-primary)', marginBottom: '2px' }}
-                    >
-                      {repo.pillar}
-                    </div>
-                    <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      <a
-                        href={githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: 'inherit' }}
-                      >
-                        {repo.name}
-                      </a>
-                    </h3>
-                  </div>
-
-                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    {repo.summary}
-                  </p>
-
-                  <div
-                    style={{
-                      padding: '10px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-code)',
-                      border: '1px solid var(--border-subtle)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '5px'
-                    }}
-                  >
-                    <span
-                      className="mono"
-                      style={{
-                        fontSize: '10.5px',
-                        textTransform: 'uppercase',
-                        color: 'var(--text-muted)'
-                      }}
-                    >
-                      Enforced Security Invariants
-                    </span>
-                    {repo.invariants.map((inv) => (
-                      <div
-                        key={inv}
-                        style={{
-                          fontSize: '11.5px',
-                          color: 'var(--text-secondary)',
-                          display: 'flex',
-                          gap: '6px',
-                          alignItems: 'flex-start'
-                        }}
-                      >
-                        <span style={{ color: 'var(--accent-emerald)' }}>✓</span>
-                        <span>{inv}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {repo.techStack.map((tag) => (
-                      <span key={tag} className="badge">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  <a
-                    href={githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-sm"
-                    style={{ width: '100%' }}
-                  >
-                    <span>Inspect Repository on GitHub</span>
-                    <span className="mono">↗</span>
-                  </a>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        {/* Specialized Security & AI Evaluation Repositories */}
-        <div style={{ marginBottom: '12px' }}>
-          <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-            Specialized Offensive Simulation, AI Evaluation &amp; Supply Chain Repositories
-          </h3>
-        </div>
-        <div className="grid-2">
-          {specializedRepos.map((repo) => {
-            const githubUrl = toCanonicalGithubUrl(repo);
-            return (
-              <article key={repo.name} className="surface-card" style={{ gap: '12px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      flexWrap: 'wrap'
-                    }}
-                  >
-                    <span className="badge badge-cyan">{repo.pillar}</span>
-                    <a
-                      href={githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mono"
-                      style={{ fontSize: '12px', fontWeight: 600 }}
-                    >
-                      c2pig/{repo.name} ↗
-                    </a>
-                  </div>
-
-                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                    {repo.summary}
-                  </p>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {repo.invariants.map((inv) => (
-                      <div
-                        key={inv}
-                        style={{
-                          fontSize: '11.5px',
-                          color: 'var(--text-secondary)',
-                          display: 'flex',
-                          gap: '6px'
-                        }}
-                      >
-                        <span style={{ color: 'var(--accent-primary)' }}>•</span>
-                        <span>{inv}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    flexWrap: 'wrap'
-                  }}
-                >
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {repo.techStack.map((tag) => (
-                      <span key={tag} className="badge">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                  <a
-                    href={githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-sm"
-                  >
-                    GitHub ↗
-                  </a>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Section 3: Architectural Security Invariants & Operating Model Footer */}
-      <section aria-labelledby="invariants-heading">
-        <div className="section-header">
-          <div>
-            <h2 id="invariants-heading" className="section-title">
-              3. Architectural Security Invariants &amp; Operating Model
-            </h2>
-            <p className="section-subtitle">
-              Non-negotiable cryptographic and runtime guardrails enforced across every repository in
-              the <code>0trust.dev</code> ecosystem
-            </p>
-          </div>
-          <button type="button" className="btn btn-sm" onClick={onOpenInfraModal}>
-            Inspect Terraform &amp; Weekly Reset Contract →
-          </button>
-        </div>
-
-        <div className="grid-2" style={{ marginBottom: '24px' }}>
-          <div className="surface-card" style={{ gap: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-emerald">INVARIANT 01 // LEAST AGENCY</span>
-              <code style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                policies/tool-allowlist.json
-              </code>
-            </div>
-            <h3 style={{ fontSize: '14.5px', fontWeight: 600 }}>
-              Least Agency &amp; Persona-Scoped Tool Bindings
-            </h3>
-            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-              Autonomous agents are granted only the minimum MCP tool bindings and IAM role scopes
-              required for their active persona (<code>erp-operator</code> vs.{' '}
-              <code>support-agent</code>). High-value mutations exceeding <code>$200.00</code> cannot
-              self-approve and deterministically halt for Human-in-the-Loop sign-off.
-            </p>
-          </div>
-
-          <div className="surface-card" style={{ gap: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-emerald">INVARIANT 02 // TOKEN STRIPPING</span>
-              <code style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                RFC 8693 oauth-id-jag+jwt
-              </code>
-            </div>
-            <h3 style={{ fontSize: '14.5px', fontWeight: 600 }}>
-              Never Forward Raw User Tokens
-            </h3>
-            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-              User session credentials (Auth0 bearer JWTs, SSO cookies) are terminated at the Cloud Run
-              frontdoor perimeter. Downstream hops exchange context for audience-constrained{' '}
-              <code>oauth-id-jag+jwt</code> assertions and short-lived AWS STS WebIdentity sessions.
-            </p>
-          </div>
-
-          <div className="surface-card" style={{ gap: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-emerald">INVARIANT 03 // DEFAULT-DENY EGRESS</span>
-              <code style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                MCP Interceptor + DLP
-              </code>
-            </div>
-            <h3 style={{ fontSize: '14.5px', fontWeight: 600 }}>
-              Default-Deny Agent Egress &amp; Inline Payload DLP
-            </h3>
-            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-              Agents operating in cloud runtimes cannot establish arbitrary outbound connections or leak
-              sensitive secrets. Every JSON-RPC <code>tools/call</code> is inspected for bearer tokens,
-              SSNs, and PANs before reaching downstream ERP or cloud APIs.
-            </p>
-          </div>
-
-          <div className="surface-card" style={{ gap: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-emerald">INVARIANT 04 // FORENSIC TRACEABILITY</span>
-              <code style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                correlation_id + traceparent
-              </code>
-            </div>
-            <h3 style={{ fontSize: '14.5px', fontWeight: 600 }}>
-              End-to-End Cross-Cloud Forensic Traceability
-            </h3>
-            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-              Every state mutation carries a cryptographically joined{' '}
-              <code>correlation_id</code>, W3C <code>traceparent</code>, and{' '}
-              <code>x-amzn-requestid</code> across Okta System Log, GCP Cloud Trace, AWS CloudTrail,
-              and ServiceNow <code>sys_audit</code> tables.
-            </p>
-          </div>
-        </div>
-
-        {/* Operating Model Footer */}
-        <footer
-          className="surface-card"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '16px',
-            backgroundColor: 'var(--bg-elevated)'
-          }}
+        <button
+          type="button"
+          className="btn btn-emerald"
+          onClick={() => setIsContactOpen(true)}
+          style={{ padding: '10px 20px', fontSize: '13.5px', flexShrink: 0 }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <div style={{ fontWeight: 600, fontSize: '13px' }}>
-              0trust.dev — Enterprise Zero Trust Architecture &amp; Autonomous AI Agent Systems
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Backed by modular Terraform HCL (<code>managed-infrastructure</code>), $0.00/mo free-tier
-              serverless isolation, and automated Sunday <code>00:00 UTC</code> stateful resets.
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-sm" onClick={onOpenInfraModal}>
-              Operating Model &amp; IaC Contract
-            </button>
-            <a
-              href="https://github.com/c2pig/0trust.dev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-sm"
-            >
-              GitHub @c2pig/0trust.dev ↗
-            </a>
-          </div>
-        </footer>
+          Get in Touch / Connect
+        </button>
       </section>
 
-      {/* Architecture Preview Modal for Value Stream 2 & Value Stream 3 */}
-      {previewStreamId && (
+      {/* Clean Light-Mode Case Study Modal */}
+      {activeCaseStudy && (
         <div
           className="modal-backdrop"
-          onClick={() => setPreviewStreamId(null)}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="stream-preview-title"
+          aria-labelledby="case-study-title"
+          onClick={() => setActiveCaseStudy(null)}
         >
           <div className="modal-window" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span className="badge badge-cyan">
-                  {previewStreamId === 'secops-resilience'
-                    ? 'VALUE STREAM 3 // SECOPS & KILL SWITCH'
-                    : 'VALUE STREAM 2 // WORKFORCE-TO-EDGE'}
+              <div>
+                <span className="badge" style={{ marginBottom: '6px' }}>
+                  {CASE_STUDIES[activeCaseStudy].badge}
                 </span>
-                <h2 id="stream-preview-title" style={{ fontSize: '15px', fontWeight: 600 }}>
-                  {previewStreamId === 'secops-resilience'
-                    ? 'AI Supply Chain (SLSA L3 / AI-BOM) & 3-Tier Runtime Kill Switch'
-                    : 'Workforce-to-Edge Zero Trust (SCIM 2.0 -> Cloudflare SASE -> Okta ITP)'}
+                <h2
+                  id="case-study-title"
+                  style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}
+                >
+                  {CASE_STUDIES[activeCaseStudy].title}
                 </h2>
               </div>
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={() => setPreviewStreamId(null)}
+                onClick={() => setActiveCaseStudy(null)}
+                aria-label="Close modal"
               >
-                ✕ Close
+                <X size={15} />
               </button>
             </div>
 
             <div className="modal-body">
-              {previewStreamId === 'secops-resilience' ? (
-                <>
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                    Value Stream 3 (<code>/secops-resilience</code>) pairs pre-deployment cryptographic
-                    provenance (<em>&ldquo;Trust what you deploy&rdquo;</em>) with millisecond runtime
-                    containment (<em>&ldquo;Kill it when compromised&rdquo;</em>):
-                  </p>
-                  <pre className="code-block">
-                    {`[STAGE 1: PATH-TO-PRODUCTION ADMISSION GATE]
-  ├─ Git Commit Signature + Hermetic GitHub Actions OIDC Build
-  ├─ Sigstore Cosign Keyless Signing (Rekor Transparency Log)
-  └─ CycloneDX AI-BOM Verification (Pins Bedrock Model ID + System Prompt SHA-256 + MCP Tool Digest)
-
-[STAGE 2: RUNTIME ANOMALY & CANARY TRIPWIRES]
-  ├─ Scenario A: Indirect Prompt Injection touches honey-token row CUST-CANARY-999 -> Alarm at t+0ms
-  └─ Scenario B: Runaway recursive tool loop (>5 calls/sec) trips Denial-of-Wallet detector
-
-[STAGE 3: 3-TIER AGENTIC KILL SWITCH]
-  ├─ Tier 1 (t+12ms): Surgical MCP Tool Freeze (Strips mutating tools; read-only diagnostics only)
-  ├─ Tier 2 (t+45ms): Agent Identity Quarantine (Revokes Okta ID-JAG + attaches AWS IAM Inline Deny *)
-  └─ Tier 3 (t+110ms): Global Fleet Circuit Breaker (Drops Cloudflare Agent Gateway traffic + freezes ERP callbacks)`}
-                  </pre>
-                </>
-              ) : (
-                <>
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                    Value Stream 2 (<code>/workforce-journey</code>) secures the human workforce
-                    operator from HR-driven onboarding and SASE edge inspection to continuous
-                    post-login threat containment:
-                  </p>
-                  <pre className="code-block">
-                    {`[STAGE 1: WORKFORCE IAM, MOVER SOD & 15M JIT PAM (c2pig/iam-demo)]
-  ├─ Joiner: POST /scim/v2/Users provisions birthright Support-Reader role
-  ├─ Mover: Departmental transfer triggers Segregation of Duties (SoD) role revocation
-  └─ JIT Elevation: 15-minute time-bound privilege grant via pam-api with auto-revocation
-
-[STAGE 2: CLOUDFLARE ONE CASB, SASE & SHADOW AI DLP (c2pig/managed-infrastructure)]
-  ├─ Managed Device Posture: Verifies Cloudflare WARP + EDR telemetry before ZTNA access
-  ├─ Shadow AI Block: Blocks uploads of confidential M&A forecasts to unsanctioned GenAI hosts
-  └─ Inline GenAI Prompt DLP: Redacts/blocks AWS keys (AKIA...) & SSNs at the Cloudflare proxy edge
-
-[STAGE 3: OKTA IDENTITY THREAT PROTECTION (ITP) & UNIVERSAL LOGOUT]
-  ├─ Shared Signals Framework (OpenID SSF / CAEP) ingests mid-session device-compliance-change
-  └─ Entity Risk surges LOW -> CRITICAL -> Universal Logout revokes Okta, AWS, and SaaS sessions in <2s`}
-                  </pre>
-                </>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                <a
-                  href="https://github.com/c2pig/0trust.dev/blob/main/docs/EXPERIENCE_BLUEPRINT.md"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-sm"
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-sm)',
+                  backgroundColor: 'var(--accent-crimson-dim)',
+                  border: '1px solid var(--accent-crimson-border)'
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    color: 'var(--accent-crimson-ink)',
+                    marginBottom: '4px'
+                  }}
                 >
-                  View Full Specification in EXPERIENCE_BLUEPRINT.md ↗
-                </a>
+                  BUSINESS RISK
+                </div>
+                <p style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {CASE_STUDIES[activeCaseStudy].problem}
+                </p>
+              </div>
+
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-sm)',
+                  backgroundColor: 'var(--accent-emerald-dim)',
+                  border: '1px solid var(--accent-emerald-border)'
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    color: 'var(--accent-emerald-ink)',
+                    marginBottom: '4px'
+                  }}
+                >
+                  SECURITY OUTCOME
+                </div>
+                <p style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {CASE_STUDIES[activeCaseStudy].outcome}
+                </p>
+              </div>
+
+              <div>
+                <h3
+                  style={{
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    color: 'var(--text-primary)',
+                    marginBottom: '10px'
+                  }}
+                >
+                  Key Security Controls
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {CASE_STUDIES[activeCaseStudy].controls.map((ctrl) => (
+                    <div
+                      key={ctrl.title}
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: 'var(--bg-canvas)',
+                        border: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        gap: '10px',
+                        alignItems: 'flex-start'
+                      }}
+                    >
+                      <CheckCircle2
+                        size={16}
+                        color="#059669"
+                        style={{ flexShrink: 0, marginTop: '2px' }}
+                      />
+                      <div>
+                        <div
+                          style={{
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            color: 'var(--text-primary)',
+                            marginBottom: '2px'
+                          }}
+                        >
+                          {ctrl.title}
+                        </div>
+                        <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                          {ctrl.description}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
                 <button
                   type="button"
-                  className="btn btn-emerald btn-sm"
+                  className="btn"
+                  onClick={() => setActiveCaseStudy(null)}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-emerald"
                   onClick={() => {
-                    setPreviewStreamId(null);
+                    setActiveCaseStudy(null);
                     onLaunchExperience();
                   }}
                 >
-                  Launch Live Value Stream 1 Playground (/agentic-transaction) →
+                  Try Live Lab (Value Stream 1) →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clean Light-Mode Connect / Partnership Modal */}
+      {isContactOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="connect-title"
+          onClick={() => setIsContactOpen(false)}
+        >
+          <div className="modal-window" style={{ maxWidth: '520px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <ShieldCheck size={20} color="#059669" />
+                <h2
+                  id="connect-title"
+                  style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}
+                >
+                  Connect &amp; Advisory Inquiries
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setIsContactOpen(false)}
+                aria-label="Close modal"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="modal-body">
+              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                Interested in discussing Principal Security Architecture roles, Zero Trust AI
+                advisory, or enterprise proof-of-concept partnerships?
+              </p>
+
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius-sm)',
+                  backgroundColor: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                  <Lock size={15} color="#2563eb" />
+                  <span style={{ fontWeight: 600 }}>GitHub:</span>
+                  <a
+                    href="https://github.com/c2pig"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    github.com/c2pig ↗
+                  </a>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                  <ShieldCheck size={15} color="#059669" />
+                  <span style={{ fontWeight: 600 }}>Live Portfolio:</span>
+                  <span>https://0trust.dev</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn-dark"
+                  onClick={() => setIsContactOpen(false)}
+                >
+                  Done
                 </button>
               </div>
             </div>
