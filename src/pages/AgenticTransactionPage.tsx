@@ -6,10 +6,12 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Loader2,
   Play,
   RotateCcw,
   ShieldAlert,
-  ShieldCheck
+  ShieldCheck,
+  Sparkles
 } from 'lucide-react';
 import {
   AgentPersona,
@@ -68,12 +70,17 @@ export function AgenticTransactionPage({
   const [expandedLogIds, setExpandedLogIds] = useState<Record<string, boolean>>({});
   const [justification, setJustification] = useState(JUSTIFICATION_TEMPLATES[0]);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
+  const [animatingHop, setAnimatingHop] = useState<number>(0); // 0 = idle, 1..3 = active hop
+  const [isAiThinking, setIsAiThinking] = useState(false);
   const timerRefs = useRef<number[]>([]);
 
+  const clearTimers = () => {
+    timerRefs.current.forEach((id) => window.clearTimeout(id));
+    timerRefs.current = [];
+  };
+
   useEffect(() => {
-    return () => {
-      timerRefs.current.forEach((id) => window.clearTimeout(id));
-    };
+    return () => clearTimers();
   }, []);
 
   const selectedRecord: ErpExceptionRecord =
@@ -88,6 +95,8 @@ export function AgenticTransactionPage({
   const stage3Done = selectedRecord?.current_status === 'RELEASED';
 
   const handleSelectStage = (stage: JourneyStage) => {
+    clearTimers();
+    setAnimatingHop(0);
     setShowTechProof(false);
     onChangeState({ ...state, active_stage: stage });
   };
@@ -96,9 +105,95 @@ export function AgenticTransactionPage({
     onChangeState({ ...state, persona });
   };
 
+  const runStage1Animated = (
+    attackMode: 'NONE' | 'RAW_JWT_FORWARD' | 'ID_JAG_WRONG_AUD' | 'SPOOF_GCP_SA'
+  ) => {
+    clearTimers();
+    const stopHop =
+      attackMode === 'RAW_JWT_FORWARD'
+        ? 1
+        : attackMode === 'ID_JAG_WRONG_AUD'
+          ? 2
+          : 3;
+
+    setAnimatingHop(1);
+    if (stopHop === 1) {
+      const t1 = window.setTimeout(() => {
+        setAnimatingHop(0);
+        onChangeState(executeStage1TokenExchange(state, attackMode));
+      }, 320);
+      timerRefs.current.push(t1);
+      return;
+    }
+
+    const t1 = window.setTimeout(() => setAnimatingHop(2), 260);
+    timerRefs.current.push(t1);
+
+    if (stopHop === 2) {
+      const t2 = window.setTimeout(() => {
+        setAnimatingHop(0);
+        onChangeState(executeStage1TokenExchange(state, attackMode));
+      }, 560);
+      timerRefs.current.push(t2);
+      return;
+    }
+
+    const t2 = window.setTimeout(() => setAnimatingHop(3), 520);
+    const t3 = window.setTimeout(() => {
+      setAnimatingHop(0);
+      onChangeState(executeStage1TokenExchange(state, attackMode));
+    }, 800);
+    timerRefs.current.push(t2, t3);
+  };
+
+  const runStage2Animated = (
+    scenario: 'COMPLIANT_AUDIT' | 'RBAC_VIOLATION' | 'DLP_SECRET_LEAK'
+  ) => {
+    clearTimers();
+    const stopHop = scenario === 'RBAC_VIOLATION' ? 1 : scenario === 'DLP_SECRET_LEAK' ? 2 : 3;
+
+    setAnimatingHop(1);
+    if (stopHop === 1) {
+      const t1 = window.setTimeout(() => {
+        setAnimatingHop(0);
+        onChangeState(executeStage2McpPolicy(state, scenario));
+      }, 320);
+      timerRefs.current.push(t1);
+      return;
+    }
+
+    const t1 = window.setTimeout(() => setAnimatingHop(2), 260);
+    timerRefs.current.push(t1);
+
+    if (stopHop === 2) {
+      const t2 = window.setTimeout(() => {
+        setAnimatingHop(0);
+        onChangeState(executeStage2McpPolicy(state, scenario));
+      }, 560);
+      timerRefs.current.push(t2);
+      return;
+    }
+
+    const t2 = window.setTimeout(() => setAnimatingHop(3), 520);
+    const t3 = window.setTimeout(() => {
+      setAnimatingHop(0);
+      onChangeState(executeStage2McpPolicy(state, scenario));
+    }, 800);
+    timerRefs.current.push(t2, t3);
+  };
+
+  const runStage3AiReview = (orderId: string, simulateTimeout: boolean) => {
+    clearTimers();
+    setIsAiThinking(true);
+    const t = window.setTimeout(() => {
+      setIsAiThinking(false);
+      onChangeState(executeStage3BedrockAudit(state, orderId, simulateTimeout));
+    }, 500);
+    timerRefs.current.push(t);
+  };
+
   const handleGuidedWalkthrough = () => {
-    timerRefs.current.forEach((id) => window.clearTimeout(id));
-    timerRefs.current = [];
+    clearTimers();
     setIsAutoPlaying(true);
 
     const s1 = executeStage1TokenExchange(
@@ -119,9 +214,9 @@ export function AgenticTransactionPage({
         );
         onChangeState(s3);
         setIsAutoPlaying(false);
-      }, 950);
+      }, 1000);
       timerRefs.current.push(t2);
-    }, 950);
+    }, 1000);
     timerRefs.current.push(t1);
   };
 
@@ -132,6 +227,44 @@ export function AgenticTransactionPage({
   const tokenBundle = state.token_bundle;
   const mcpResult = state.mcp_result;
   const sigv4 = state.bedrock_sigv4_inspection;
+
+  // Compute live visual states for Stage 1 Hops
+  const getStage1HopState = (hop: 1 | 2 | 3): 'pending' | 'running' | 'passed' | 'blocked' => {
+    if (animatingHop === hop) return 'running';
+    if (animatingHop > hop) return 'passed';
+    if (!tokenBundle) return 'pending';
+    if (tokenBundle.status === 'VALIDATED') return 'passed';
+
+    const failHop =
+      tokenBundle.error_code === 'INVARIANT_1_RAW_JWT_FORWARD_REJECTED'
+        ? 1
+        : tokenBundle.error_code === 'INVARIANT_2_AUDIENCE_MISMATCH'
+          ? 2
+          : 3;
+
+    if (hop < failHop) return 'passed';
+    if (hop === failHop) return 'blocked';
+    return 'pending';
+  };
+
+  // Compute live visual states for Stage 2 Gates
+  const getStage2GateState = (
+    gate: 1 | 2 | 3
+  ): 'pending' | 'running' | 'passed' | 'blocked' | 'warning' => {
+    if (animatingHop === gate) return 'running';
+    if (animatingHop > gate) return 'passed';
+    if (!mcpResult) return 'pending';
+
+    if (gate === 1) {
+      return mcpResult.rbac_status === 'DENY' ? 'blocked' : 'passed';
+    }
+    if (gate === 2) {
+      if (mcpResult.rbac_status === 'DENY') return 'pending';
+      return mcpResult.dlp_status === 'BLOCK' ? 'blocked' : 'passed';
+    }
+    if (mcpResult.rbac_status === 'DENY' || mcpResult.dlp_status === 'BLOCK') return 'pending';
+    return mcpResult.hitl_status === 'PENDING_HUMAN_APPROVAL' ? 'warning' : 'passed';
+  };
 
   return (
     <div className="mission-control">
@@ -148,8 +281,8 @@ export function AgenticTransactionPage({
               Lab 1: Controlled AI Financial Actions
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              Goal: See how an AI assistant helps review a paused customer order without being
-              allowed to approve it alone
+              Interactive Zero Trust Simulator · Test how AI is allowed to assist without risking
+              unauthorized payouts
             </div>
           </div>
         </div>
@@ -171,8 +304,10 @@ export function AgenticTransactionPage({
             type="button"
             className="btn btn-sm"
             onClick={() => {
-              timerRefs.current.forEach((id) => window.clearTimeout(id));
+              clearTimers();
               setIsAutoPlaying(false);
+              setAnimatingHop(0);
+              setIsAiThinking(false);
               setShowTechProof(false);
               onResetLab();
             }}
@@ -182,6 +317,34 @@ export function AgenticTransactionPage({
           </button>
         </div>
       </header>
+
+      {/* Plain-English Mission Storyboard Banner */}
+      <div className="mission-banner">
+        <div style={{ maxWidth: '820px' }}>
+          <div
+            style={{
+              fontSize: '11.5px',
+              fontWeight: 700,
+              color: '#1d4ed8',
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+              marginBottom: '3px'
+            }}
+          >
+            What You Are Testing Here
+          </div>
+          <div style={{ fontSize: '13px', color: '#1e293b', lineHeight: 1.5 }}>
+            A customer order is paused for a credit check. An employee asks an{' '}
+            <strong>AI assistant</strong> to review it. Walk through the{' '}
+            <strong>3 Security Gates</strong> below—or trigger a <strong>Red Attack</strong> on the
+            left—to see how Zero Trust stops password theft, secret leaks, and unauthorized AI
+            approvals.
+          </div>
+        </div>
+        <div style={{ fontSize: '12px', fontWeight: 600, color: '#1e40af' }}>
+          Current Order: {selectedRecord.order_id} ({formatUsd(selectedRecord.amount_usd)})
+        </div>
+      </div>
 
       {/* 3-Step Visual Progress Stepper */}
       <div className="stepper-bar" role="tablist" aria-label="Lab Workflow Steps">
@@ -195,13 +358,17 @@ export function AgenticTransactionPage({
           onClick={() => handleSelectStage(1)}
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span className="stage-number">{stage1Done && state.active_stage !== 1 ? '✓' : '1'}</span>
+            <span className="stage-number">
+              {stage1Done && state.active_stage !== 1 ? '✓' : '1'}
+            </span>
             <span>Step 1: Scoped AI Access</span>
           </span>
           {state.active_stage === 1 && <span style={{ fontSize: '11px' }}>ACTIVE</span>}
         </button>
 
-        <span style={{ color: '#94a3b8' }} aria-hidden="true">→</span>
+        <span style={{ color: '#94a3b8' }} aria-hidden="true">
+          →
+        </span>
 
         <button
           type="button"
@@ -213,13 +380,17 @@ export function AgenticTransactionPage({
           onClick={() => handleSelectStage(2)}
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span className="stage-number">{stage2Done && state.active_stage !== 2 ? '✓' : '2'}</span>
+            <span className="stage-number">
+              {stage2Done && state.active_stage !== 2 ? '✓' : '2'}
+            </span>
             <span>Step 2: Policy &amp; Data Guardrails</span>
           </span>
           {state.active_stage === 2 && <span style={{ fontSize: '11px' }}>ACTIVE</span>}
         </button>
 
-        <span style={{ color: '#94a3b8' }} aria-hidden="true">→</span>
+        <span style={{ color: '#94a3b8' }} aria-hidden="true">
+          →
+        </span>
 
         <button
           type="button"
@@ -231,7 +402,9 @@ export function AgenticTransactionPage({
           onClick={() => handleSelectStage(3)}
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span className="stage-number">{stage3Done && state.active_stage !== 3 ? '✓' : '3'}</span>
+            <span className="stage-number">
+              {stage3Done && state.active_stage !== 3 ? '✓' : '3'}
+            </span>
             <span>Step 3: Human Manager Approval</span>
           </span>
           {state.active_stage === 3 && <span style={{ fontSize: '11px' }}>ACTIVE</span>}
@@ -246,7 +419,7 @@ export function AgenticTransactionPage({
             <span>Step {state.active_stage} Controls</span>
           </div>
           <div className="pane-body">
-            {/* Scenario & Role Context */}
+            {/* Role Selector */}
             <div
               style={{
                 padding: '12px 14px',
@@ -257,20 +430,13 @@ export function AgenticTransactionPage({
             >
               <div
                 style={{
-                  fontSize: '12.5px',
+                  fontSize: '12px',
                   fontWeight: 700,
                   color: 'var(--text-primary)',
-                  marginBottom: '4px'
+                  marginBottom: '6px'
                 }}
               >
-                Scenario: High-Value Order Review
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '10px' }}>
-                An employee asks AI to check a paused order ({selectedRecord.order_id} ·{' '}
-                {formatUsd(selectedRecord.amount_usd)}).
-              </div>
-              <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px' }}>
-                Employee Role:
+                Who Is Asking the AI?
               </div>
               <div style={{ display: 'flex', gap: '6px' }}>
                 <button
@@ -314,9 +480,8 @@ export function AgenticTransactionPage({
                     type="button"
                     className="btn btn-dark"
                     style={{ width: '100%' }}
-                    onClick={() =>
-                      onChangeState(executeStage1TokenExchange(state, 'NONE'))
-                    }
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage1Animated('NONE')}
                   >
                     <span>Grant Temporary AI Access</span>
                     <ArrowRight size={15} />
@@ -330,15 +495,14 @@ export function AgenticTransactionPage({
                     2. Test What Breaks Without Zero Trust
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '2px' }}>
-                    Click an attack to see how the guardrails stop it:
+                    Click an attack to watch the security gate stop it:
                   </div>
 
                   <button
                     type="button"
                     className="btn btn-danger-soft"
-                    onClick={() =>
-                      onChangeState(executeStage1TokenExchange(state, 'RAW_JWT_FORWARD'))
-                    }
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage1Animated('RAW_JWT_FORWARD')}
                   >
                     <div>
                       <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
@@ -353,9 +517,8 @@ export function AgenticTransactionPage({
                   <button
                     type="button"
                     className="btn btn-danger-soft"
-                    onClick={() =>
-                      onChangeState(executeStage1TokenExchange(state, 'ID_JAG_WRONG_AUD'))
-                    }
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage1Animated('ID_JAG_WRONG_AUD')}
                   >
                     <div>
                       <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
@@ -370,9 +533,8 @@ export function AgenticTransactionPage({
                   <button
                     type="button"
                     className="btn btn-danger-soft"
-                    onClick={() =>
-                      onChangeState(executeStage1TokenExchange(state, 'SPOOF_GCP_SA'))
-                    }
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage1Animated('SPOOF_GCP_SA')}
                   >
                     <div>
                       <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
@@ -405,9 +567,8 @@ export function AgenticTransactionPage({
                     type="button"
                     className="btn btn-dark"
                     style={{ width: '100%' }}
-                    onClick={() =>
-                      onChangeState(executeStage2McpPolicy(state, 'COMPLIANT_AUDIT'))
-                    }
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage2Animated('COMPLIANT_AUDIT')}
                   >
                     <span>Run Policy &amp; Data Check</span>
                     <ArrowRight size={15} />
@@ -421,15 +582,14 @@ export function AgenticTransactionPage({
                     2. Test What Breaks Without Zero Trust
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '2px' }}>
-                    Click a violation to see how the policy proxy blocks it:
+                    Click a violation to watch the policy proxy block it:
                   </div>
 
                   <button
                     type="button"
                     className="btn btn-danger-soft"
-                    onClick={() =>
-                      onChangeState(executeStage2McpPolicy(state, 'DLP_SECRET_LEAK'))
-                    }
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage2Animated('DLP_SECRET_LEAK')}
                   >
                     <div>
                       <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
@@ -444,9 +604,8 @@ export function AgenticTransactionPage({
                   <button
                     type="button"
                     className="btn btn-danger-soft"
-                    onClick={() =>
-                      onChangeState(executeStage2McpPolicy(state, 'RBAC_VIOLATION'))
-                    }
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage2Animated('RBAC_VIOLATION')}
                   >
                     <div>
                       <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
@@ -479,13 +638,14 @@ export function AgenticTransactionPage({
                     type="button"
                     className="btn btn-dark"
                     style={{ width: '100%' }}
-                    onClick={() =>
-                      onChangeState(
-                        executeStage3BedrockAudit(state, selectedRecord.order_id, false)
-                      )
-                    }
+                    disabled={isAiThinking}
+                    onClick={() => runStage3AiReview(selectedRecord.order_id, false)}
                   >
-                    <span>Ask AI to Review {selectedRecord.order_id}</span>
+                    <span>
+                      {isAiThinking
+                        ? 'AI Analyzing Order...'
+                        : `Ask AI to Review ${selectedRecord.order_id}`}
+                    </span>
                     <ArrowRight size={15} />
                   </button>
                 </div>
@@ -500,11 +660,8 @@ export function AgenticTransactionPage({
                   <button
                     type="button"
                     className="btn btn-danger-soft"
-                    onClick={() =>
-                      onChangeState(
-                        executeStage3BedrockAudit(state, selectedRecord.order_id, true)
-                      )
-                    }
+                    disabled={isAiThinking}
+                    onClick={() => runStage3AiReview(selectedRecord.order_id, true)}
                   >
                     <div>
                       <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
@@ -546,24 +703,54 @@ export function AgenticTransactionPage({
           </div>
         </aside>
 
-        {/* CENTER PANE: Plain-English Visual Story + Collapsible Technical Proof */}
+        {/* CENTER PANE: Interactive Simulator + Plain-English Visual Story */}
         <main className="pane" aria-label="Workflow Visualization">
           <div className="pane-header">
             <span>
-              {state.active_stage === 1 && 'How Temporary AI Access Works'}
-              {state.active_stage === 2 && 'How Company Guardrails Inspect Every AI Request'}
-              {state.active_stage === 3 && 'Human Manager Approval & Order Release'}
+              {state.active_stage === 1 && 'Step 1 Simulator: Temporary AI Access'}
+              {state.active_stage === 2 && 'Step 2 Simulator: Policy & Data Guardrails'}
+              {state.active_stage === 3 && 'Step 3 Simulator: Human Manager Approval'}
             </span>
+            {animatingHop > 0 && (
+              <span className="badge badge-blue">
+                <Loader2 size={12} /> CHECKING GATE {animatingHop}...
+              </span>
+            )}
           </div>
 
           <div className="pane-body">
             {/* STAGE 1 CENTER */}
             {state.active_stage === 1 && (
               <>
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  The AI receives a short-lived, single-purpose pass—never the employee&apos;s
-                  personal login.
-                </p>
+                {/* Live Prompt & Action Simulator Box */}
+                <div className="prompt-sim-box">
+                  <div style={{ flex: 1 }}>
+                    <div
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--text-muted)',
+                        textTransform: 'uppercase',
+                        marginBottom: '2px'
+                      }}
+                    >
+                      Employee Request to AI
+                    </div>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      &ldquo;Check {selectedRecord.customer_name}&apos;s credit status for order{' '}
+                      {selectedRecord.order_id}.&rdquo;
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-emerald btn-sm"
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage1Animated('NONE')}
+                  >
+                    <Play size={13} />
+                    <span>{stage1Done ? 'Re-Run Step 1' : 'Run Step 1'}</span>
+                  </button>
+                </div>
 
                 {tokenBundle?.status === 'ATTACK_BLOCKED' && (
                   <div
@@ -577,7 +764,11 @@ export function AgenticTransactionPage({
                       alignItems: 'flex-start'
                     }}
                   >
-                    <ShieldAlert size={18} color="#dc2626" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <ShieldAlert
+                      size={18}
+                      color="#dc2626"
+                      style={{ flexShrink: 0, marginTop: '2px' }}
+                    />
                     <div>
                       <div
                         style={{
@@ -586,99 +777,82 @@ export function AgenticTransactionPage({
                           color: 'var(--accent-crimson-ink)'
                         }}
                       >
-                        Attack Blocked: {tokenBundle.error_code}
+                        Attack Stopped: {tokenBundle.error_code}
                       </div>
-                      <div style={{ fontSize: '12.5px', color: 'var(--text-primary)', marginTop: '2px' }}>
+                      <div
+                        style={{
+                          fontSize: '12.5px',
+                          color: 'var(--text-primary)',
+                          marginTop: '2px'
+                        }}
+                      >
                         {tokenBundle.error_detail}
                       </div>
                     </div>
                   </div>
                 )}
 
+                {/* 3 Live Animated Gates (Start WAITING -> RUNNING -> PASSED / BLOCKED) */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-strong)'
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
-                        1. Employee Signs In → Login Stays Private
-                      </span>
-                      <span className="badge badge-emerald">LOGIN PROTECTED</span>
-                    </div>
-                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                      The personal session stops at the gateway so the AI cannot act as the user.
-                    </p>
-                  </div>
-
-                  <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>↓</div>
-
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-strong)'
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
-                        2. Security System Issues a 60-Second Pass
-                      </span>
-                      <span className="badge badge-blue">60s EXPIRY</span>
-                    </div>
-                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                      The AI receives a scoped pass valid ONLY to read this order&apos;s credit
-                      status.
-                    </p>
-                  </div>
-
-                  <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>↓</div>
-
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-strong)'
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
-                        3. Finance Cloud Verifies the Pass
-                      </span>
-                      <span className="badge badge-emerald">VERIFIED</span>
-                    </div>
-                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                      The cloud system checks the digital signature before allowing read-only
-                      access.
-                    </p>
-                  </div>
+                  {([
+                    {
+                      hop: 1 as const,
+                      title: '1. Employee Signs In → Personal Login Stays Private',
+                      desc: 'Your personal login stops at the front door so the AI can never impersonate you.',
+                      passBadge: 'LOGIN PROTECTED',
+                      failBadge: 'BLOCKED AT GATE 1'
+                    },
+                    {
+                      hop: 2 as const,
+                      title: '2. Security System Issues a 60-Second Scoped Pass',
+                      desc: 'The AI gets a temporary pass valid ONLY for reading this finance order.',
+                      passBadge: '60s PASS ISSUED',
+                      failBadge: 'BLOCKED AT GATE 2'
+                    },
+                    {
+                      hop: 3 as const,
+                      title: '3. Finance Cloud Verifies the Digital Signature',
+                      desc: 'AWS checks the cryptographic proof before granting read-only access.',
+                      passBadge: 'ACCESS VERIFIED',
+                      failBadge: 'BLOCKED AT GATE 3'
+                    }
+                  ]).map((item, idx) => {
+                    const s = getStage1HopState(item.hop);
+                    return (
+                      <React.Fragment key={item.hop}>
+                        {idx > 0 && (
+                          <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>
+                            ↓
+                          </div>
+                        )}
+                        <div className={`gate-card ${s}`}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              marginBottom: '4px'
+                            }}
+                          >
+                            <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                              {item.title}
+                            </span>
+                            {s === 'pending' && <span className="badge">WAITING</span>}
+                            {s === 'running' && <span className="badge badge-blue">CHECKING…</span>}
+                            {s === 'passed' && (
+                              <span className="badge badge-emerald">✓ {item.passBadge}</span>
+                            )}
+                            {s === 'blocked' && (
+                              <span className="badge badge-crimson">✕ {item.failBadge}</span>
+                            )}
+                          </div>
+                          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                            {item.desc}
+                          </p>
+                        </div>
+                      </React.Fragment>
+                    );
+                  })}
                 </div>
 
                 {/* Collapsible Technical Proof */}
@@ -708,7 +882,7 @@ export function AgenticTransactionPage({
                             null,
                             2
                           )
-                        : 'Click "Grant Temporary AI Access" on the left to generate live cryptographic proof.'}
+                        : 'Run Step 1 above to generate live cryptographic token proof.'}
                     </pre>
                   )}
                 </div>
@@ -734,7 +908,7 @@ export function AgenticTransactionPage({
                         color: 'var(--accent-primary-ink)'
                       }}
                     >
-                      Step 1 Complete! Next: Check Data &amp; Policy Guardrails
+                      Step 1 Complete! Next: Scan the AI Request for Secrets &amp; Rules
                     </span>
                     <button
                       type="button"
@@ -751,10 +925,34 @@ export function AgenticTransactionPage({
             {/* STAGE 2 CENTER */}
             {state.active_stage === 2 && (
               <>
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  Before the AI can touch any company data, a policy gateway checks who is asking,
-                  scans for leaked secrets, and flags high-value actions for human review.
-                </p>
+                <div className="prompt-sim-box">
+                  <div style={{ flex: 1 }}>
+                    <div
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--text-muted)',
+                        textTransform: 'uppercase',
+                        marginBottom: '2px'
+                      }}
+                    >
+                      AI Tool Call Under Inspection
+                    </div>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      Read customer credit history &amp; prepare release recommendation for{' '}
+                      {selectedRecord.order_id}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-emerald btn-sm"
+                    disabled={animatingHop > 0}
+                    onClick={() => runStage2Animated('COMPLIANT_AUDIT')}
+                  >
+                    <Play size={13} />
+                    <span>{stage2Done ? 'Re-Run Step 2' : 'Run Step 2'}</span>
+                  </button>
+                </div>
 
                 {mcpResult &&
                   (mcpResult.overall_decision === 'DENIED_DLP' ||
@@ -794,104 +992,66 @@ export function AgenticTransactionPage({
                         >
                           {mcpResult.dlp_matched_rule
                             ? `Sensitive data pattern detected (${mcpResult.dlp_matched_rule}). Request stopped before reaching the AI.`
-                            : 'Role permissions do not allow this action. Request denied.'}
+                            : 'Current role is not permitted to run finance order audits. Request denied.'}
                         </div>
                       </div>
                     </div>
                   )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-strong)'
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
-                        1. Role Permission Check
-                      </span>
-                      <span
-                        className={`badge ${
-                          mcpResult?.rbac_status === 'DENY' ? 'badge-crimson' : 'badge-emerald'
-                        }`}
-                      >
-                        {mcpResult ? mcpResult.rbac_status : 'READY'}
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                      Verifies the employee&apos;s role is authorized to request an order audit.
-                    </p>
-                  </div>
-
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-strong)'
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
-                        2. Sensitive Data &amp; Secret Scanner
-                      </span>
-                      <span
-                        className={`badge ${
-                          mcpResult?.dlp_status === 'BLOCK' ? 'badge-crimson' : 'badge-emerald'
-                        }`}
-                      >
-                        {mcpResult ? mcpResult.dlp_status : 'READY'}
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                      Blocks API keys, passwords, and payment card numbers from leaving the company.
-                    </p>
-                  </div>
-
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-strong)'
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
-                        3. High-Value Escalation Gate
-                      </span>
-                      <span className="badge badge-amber">
-                        {mcpResult?.hitl_status === 'PENDING_HUMAN_APPROVAL'
-                          ? 'HUMAN REQUIRED'
-                          : 'POLICY ACTIVE'}
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                      Orders above $10,000 cannot be released by AI—only escalated for human
-                      approval.
-                    </p>
-                  </div>
+                  {([
+                    {
+                      gate: 1 as const,
+                      title: '1. Role Permission Check',
+                      desc: 'Verifies the employee’s role is allowed to request a finance order audit.',
+                      passBadge: 'ROLE ALLOWED',
+                      failBadge: 'ROLE DENIED'
+                    },
+                    {
+                      gate: 2 as const,
+                      title: '2. Sensitive Data & Secret Scanner',
+                      desc: 'Blocks API keys, passwords, and payment card numbers from leaving the company.',
+                      passBadge: 'NO SECRETS FOUND',
+                      failBadge: 'SECRET / CARD BLOCKED'
+                    },
+                    {
+                      gate: 3 as const,
+                      title: '3. High-Value Escalation Gate',
+                      desc: 'Orders above $10,000 cannot be released by AI—only escalated for human approval.',
+                      passBadge: 'PASSED',
+                      warnBadge: 'HUMAN APPROVAL REQUIRED'
+                    }
+                  ]).map((item) => {
+                    const s = getStage2GateState(item.gate);
+                    return (
+                      <div key={item.gate} className={`gate-card ${s}`}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '4px'
+                          }}
+                        >
+                          <span style={{ fontSize: '13.5px', fontWeight: 700 }}>{item.title}</span>
+                          {s === 'pending' && <span className="badge">WAITING</span>}
+                          {s === 'running' && <span className="badge badge-blue">SCANNING…</span>}
+                          {s === 'passed' && (
+                            <span className="badge badge-emerald">✓ {item.passBadge}</span>
+                          )}
+                          {s === 'blocked' && (
+                            <span className="badge badge-crimson">✕ {item.failBadge}</span>
+                          )}
+                          {s === 'warning' && (
+                            <span className="badge badge-amber">⚠ {item.warnBadge}</span>
+                          )}
+                        </div>
+                        <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                          {item.desc}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div>
@@ -915,7 +1075,7 @@ export function AgenticTransactionPage({
                             null,
                             2
                           )
-                        : 'Click "Run Policy & Data Check" on the left to inspect the live MCP payload.'}
+                        : 'Run Step 2 above to inspect the live MCP policy payload.'}
                     </pre>
                   )}
                 </div>
@@ -998,11 +1158,10 @@ export function AgenticTransactionPage({
                               <button
                                 type="button"
                                 className="btn btn-sm"
+                                disabled={isAiThinking}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  onChangeState(
-                                    executeStage3BedrockAudit(state, rec.order_id, false)
-                                  );
+                                  runStage3AiReview(rec.order_id, false);
                                 }}
                               >
                                 Ask AI
@@ -1017,12 +1176,13 @@ export function AgenticTransactionPage({
 
                 {/* AI Advisory Card */}
                 <div
-                  style={{
-                    padding: '14px 16px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-canvas)',
-                    border: '1px solid var(--border-strong)'
-                  }}
+                  className={`gate-card ${
+                    isAiThinking
+                      ? 'running'
+                      : selectedRecord.ai_justification
+                        ? 'warning'
+                        : 'pending'
+                  }`}
                 >
                   <div
                     style={{
@@ -1032,14 +1192,27 @@ export function AgenticTransactionPage({
                       marginBottom: '6px'
                     }}
                   >
-                    <span style={{ fontSize: '13px', fontWeight: 700 }}>
-                      AI Risk Recommendation ({selectedRecord.order_id})
+                    <span
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px'
+                      }}
+                    >
+                      <Sparkles size={14} color="#d97706" />
+                      <span>AI Risk Recommendation ({selectedRecord.order_id})</span>
                     </span>
-                    <span className="badge badge-amber">ADVISORY ONLY</span>
+                    <span className="badge badge-amber">
+                      {isAiThinking ? 'ANALYZING…' : 'ADVISORY ONLY — CANNOT APPROVE'}
+                    </span>
                   </div>
                   <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                    {selectedRecord.ai_justification ||
-                      'Click "Ask AI to Review" to generate an AI credit risk summary for this order.'}
+                    {isAiThinking
+                      ? 'Evaluating customer payment history and exposure limits...'
+                      : selectedRecord.ai_justification ||
+                        'Click "Ask AI" on any order above to generate a credit risk summary.'}
                   </p>
                 </div>
 
@@ -1190,7 +1363,7 @@ export function AgenticTransactionPage({
                             null,
                             2
                           )
-                        : 'Click "Ask AI to Review" to inspect the signed AWS Bedrock request.'}
+                        : 'Click "Ask AI" above to inspect the signed AWS Bedrock request.'}
                     </pre>
                   )}
                 </div>
@@ -1261,11 +1434,23 @@ export function AgenticTransactionPage({
                       }}
                     >
                       {isCrit ? (
-                        <ShieldAlert size={15} color="#dc2626" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <ShieldAlert
+                          size={15}
+                          color="#dc2626"
+                          style={{ flexShrink: 0, marginTop: '2px' }}
+                        />
                       ) : isWarn ? (
-                        <AlertTriangle size={15} color="#d97706" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <AlertTriangle
+                          size={15}
+                          color="#d97706"
+                          style={{ flexShrink: 0, marginTop: '2px' }}
+                        />
                       ) : (
-                        <ShieldCheck size={15} color="#059669" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <ShieldCheck
+                          size={15}
+                          color="#059669"
+                          style={{ flexShrink: 0, marginTop: '2px' }}
+                        />
                       )}
                       <div style={{ fontSize: '12.5px', fontWeight: 700, color: titleColor }}>
                         {entry.title}

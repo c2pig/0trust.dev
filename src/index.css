@@ -812,3 +812,60 @@ pre,
     font-size: 26px;
   }
 }
+
+/* Interactive Lab Mission Banner & Animated Gate Cards */
+.mission-banner {
+  margin: 14px 24px 0;
+  padding: 14px 20px;
+  background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gate-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  border: 1.5px dashed var(--border-strong);
+  transition: all 0.25s ease;
+}
+
+.gate-card.running {
+  background-color: #eff6ff;
+  border: 1.5px solid #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+.gate-card.passed {
+  background-color: #ecfdf5;
+  border: 1.5px solid #10b981;
+}
+
+.gate-card.blocked {
+  background-color: #fef2f2;
+  border: 1.5px solid #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.gate-card.warning {
+  background-color: #fffbeb;
+  border: 1.5px solid #f59e0b;
+}
+
+.prompt-sim-box {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background-color: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
