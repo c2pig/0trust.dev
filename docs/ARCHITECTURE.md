@@ -72,3 +72,13 @@ flowchart TD
     FnReset --> KV
     ResetWF --> FnReset
 ```
+
+---
+
+## 3. Zoom-In Lab Architectures (Lab + `managed-infrastructure`)
+
+| Lab Route | Status | Deep-Dive Architecture |
+| :--- | :--- | :--- |
+| **`#/agentic-transaction`** | Live | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
+| **`#/workforce-journey`** | Case Study | *Planned (`docs/labs/workforce-journey.md`)* |
+| **`#/secops-resilience`** | Case Study | *Planned (`docs/labs/secops-resilience.md`)* |
