@@ -19,18 +19,19 @@ flowchart LR
         Connect["Leadership & Partnership Connect Modal"]
     end
 
-    subgraph Lab ["Interactive Lab (#/agentic-transaction)"]
+    subgraph Lab ["Interactive Lab (/agentic-transaction)"]
         Header["Focused Header: Back to Portfolio | Guided Walkthrough | Reset"]
-        Step1["Step 1: Scoped AI Access (Auth0 -> Okta ID-JAG -> AWS STS)"]
-        Step2["Step 2: Policy & Data Guardrails (MCP RBAC / DLP / HITL)"]
-        Step3["Step 3: Human Manager Approval (Order Review & Sign-Off)"]
+        Mission["Mission Storyboard Banner (Goal + Current Order)"]
+        Step1["Step 1: Scoped AI Access (Animated Gates: WAITING -> CHECKING -> PASS/BLOCK)"]
+        Step2["Step 2: Policy & Data Guardrails (Animated RBAC / DLP / Escalation)"]
+        Step3["Step 3: Human Manager Approval (AI Advisory + Sign-Off)"]
         Proof["Expandable Technical Proof Drawer (JWT / JSON-RPC / SigV4)"]
         Audit["Live Security Audit Log (Right Pane + Trace Details)"]
     end
 
     Hero -->|"Try Live Interactive Lab"| Header
     VS1 -->|"Launch Lab Playground"| Header
-    Header --> Step1
+    Header --> Mission --> Step1
     Step1 -->|"Next Step"| Step2
     Step2 -->|"Next Step"| Step3
     Step1 -.-> Audit

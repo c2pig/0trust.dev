@@ -91,8 +91,8 @@ export function resetToCanonicalSeed(
     severity: 'INFO',
     title:
       reason === 'WEEKLY_CRON_RESET'
-        ? 'Weekly Sunday 00:00 UTC Canonical State Reset Executed'
-        : 'Canonical Zero-Drift Sandbox Seed Restored',
+        ? 'Sandbox Weekly Reset Complete — Ready for Step 1'
+        : 'Interactive Sandbox Ready — Run Step 1 or Launch an Attack',
     correlation_id: correlationId,
     traceparent,
     payload: {
