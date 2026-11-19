@@ -4,98 +4,71 @@ import { AppRoute } from '../types';
 export interface NavbarProps {
   activeRoute: AppRoute;
   onNavigate: (route: AppRoute) => void;
-  onOpenInfraModal: () => void;
-  lastResetUtc: string;
-  nextResetUtc: string;
-  onResetNow: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
-  activeRoute,
-  onNavigate,
-  onOpenInfraModal,
-  lastResetUtc,
-  nextResetUtc,
-  onResetNow
-}) => {
+export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onNavigate }) => {
+  const scrollToOutcomes = () => {
+    if (activeRoute !== 'home') {
+      onNavigate('home');
+      setTimeout(() => {
+        document.getElementById('business-outcomes')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else {
+      document.getElementById('business-outcomes')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
     <header className="navbar" role="banner">
-      <div
+      <button
+        type="button"
         className="navbar-brand"
         onClick={() => onNavigate('home')}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onNavigate('home');
-          }
-        }}
-        title="Return to 0trust.dev Master Portfolio Hub (/)"
+        title="Return to 0trust.dev Overview"
       >
         <span className="brand-mark">0T</span>
         <span className="brand-title">0trust.dev</span>
-        <span className="brand-subtitle">Enterprise Zero Trust AI &amp; Cloud Security</span>
-      </div>
+        <span className="brand-subtitle">Zero Trust AI Architecture</span>
+      </button>
 
       <nav className="navbar-actions" aria-label="Primary Navigation">
         <button
           type="button"
-          className={`btn ${activeRoute === 'home' ? 'btn-primary' : ''}`}
-          onClick={() => onNavigate('home')}
+          className={`nav-link ${activeRoute === 'home' ? 'active' : ''}`}
+          onClick={() => {
+            onNavigate('home');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
         >
-          Portfolio Hub (/)
+          Overview
         </button>
 
         <button
           type="button"
-          className={`btn ${activeRoute === 'agentic-transaction' ? 'btn-emerald' : ''}`}
+          className="nav-pill-live"
           onClick={() => onNavigate('agentic-transaction')}
         >
-          <span>Value Stream 1: Agentic Transaction (/agentic-transaction)</span>
-          <span
-            className="badge badge-emerald"
-            style={
-              activeRoute === 'agentic-transaction'
-                ? {
-                    backgroundColor: 'rgba(3, 20, 13, 0.78)',
-                    borderColor: 'rgba(3, 20, 13, 0.9)',
-                    color: '#6ee7b7'
-                  }
-                : undefined
-            }
-          >
-            LIVE PLAYGROUND
-          </span>
+          <span className="nav-dot" aria-hidden="true" />
+          <span>Try Live Lab</span>
         </button>
 
         <button
           type="button"
-          className="btn"
-          onClick={onOpenInfraModal}
-          title="Inspect Layer 0–2 Terraform HCL contracts, export-env.sh, and $0/mo guardrails"
+          className="nav-link"
+          onClick={scrollToOutcomes}
         >
-          Operating Model &amp; IaC Contract
-        </button>
-
-        <button
-          type="button"
-          className="btn btn-amber"
-          onClick={onResetNow}
-          title={`Next auto-reset: Sunday 00:00 UTC (${nextResetUtc}) | Last reset: ${lastResetUtc}`}
-        >
-          ↺ Weekly State Reset
+          Business Outcomes
         </button>
 
         <a
           href="https://github.com/c2pig/0trust.dev"
           target="_blank"
           rel="noopener noreferrer"
-          className="btn"
-          title="View 0trust.dev source repository on GitHub"
+          className="nav-link"
+          title="View 0trust.dev on GitHub"
         >
           <span>GitHub</span>
-          <span className="mono" aria-hidden="true">↗</span>
+          <span aria-hidden="true">↗</span>
         </a>
       </nav>
     </header>

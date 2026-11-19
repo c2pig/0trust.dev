@@ -6,7 +6,6 @@ import {
   savePlaygroundState
 } from './engine/simulationEngine';
 import { Navbar } from './components/Navbar';
-import { InfraContractModal } from './components/InfraContractModal';
 import { HomePage } from './pages/HomePage';
 import { AgenticTransactionPage } from './pages/AgenticTransactionPage';
 
@@ -27,7 +26,6 @@ export default function App() {
   const [playgroundState, setPlaygroundState] = useState<PlaygroundState>(() =>
     loadPlaygroundState()
   );
-  const [isInfraModalOpen, setIsInfraModalOpen] = useState(false);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -55,44 +53,26 @@ export default function App() {
     savePlaygroundState(nextState);
   };
 
-  const handleWeeklyOrManualReset = (reason: 'MANUAL_RESET' | 'WEEKLY_CRON_RESET' = 'MANUAL_RESET') => {
-    const fresh = resetToCanonicalSeed(reason);
+  const handleReset = () => {
+    const fresh = resetToCanonicalSeed('MANUAL_RESET');
     setPlaygroundState(fresh);
     savePlaygroundState(fresh);
   };
 
   return (
     <div>
-      <Navbar
-        activeRoute={route}
-        onNavigate={navigate}
-        onOpenInfraModal={() => setIsInfraModalOpen(true)}
-        lastResetUtc={playgroundState.last_weekly_reset_utc}
-        nextResetUtc={playgroundState.next_weekly_reset_utc}
-        onResetNow={() => handleWeeklyOrManualReset('MANUAL_RESET')}
-      />
+      {route === 'home' && <Navbar activeRoute={route} onNavigate={navigate} />}
 
       {route === 'home' ? (
-        <HomePage
-          onLaunchExperience={() => navigate('agentic-transaction')}
-          onOpenInfraModal={() => setIsInfraModalOpen(true)}
-        />
+        <HomePage onLaunchExperience={() => navigate('agentic-transaction')} />
       ) : (
         <AgenticTransactionPage
           state={playgroundState}
           onChangeState={handleStateChange}
           onBackHome={() => navigate('home')}
-          onOpenInfraModal={() => setIsInfraModalOpen(true)}
+          onResetLab={handleReset}
         />
       )}
-
-      <InfraContractModal
-        isOpen={isInfraModalOpen}
-        onClose={() => setIsInfraModalOpen(false)}
-        lastResetUtc={playgroundState.last_weekly_reset_utc}
-        nextResetUtc={playgroundState.next_weekly_reset_utc}
-        onTriggerWeeklyReset={() => handleWeeklyOrManualReset('WEEKLY_CRON_RESET')}
-      />
     </div>
   );
 }
