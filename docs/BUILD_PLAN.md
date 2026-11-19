@@ -15,7 +15,7 @@
 | **Sprint 5** | Pillar 3: MCP Governance (`agent-governance`) | ✅ **Complete** | [PR #2](https://github.com/c2pig/agent-governance/pull/2) · 7 guardrails evals passing |
 | **Sprint 6** | Pillar 4: System of Action (`now-erp-overlay-app`) | ✅ **Complete** | [PR #1](https://github.com/c2pig/now-erp-overlay-app/pull/1) & [PR #2](https://github.com/c2pig/now-erp-overlay-app/pull/2) · `now-sdk build` verified |
 | **Sprint 7** | `0trust.dev` Web App + **Value Stream 1** (`/agentic-transaction`) | ✅ **Complete** | [PR #1](https://github.com/c2pig/0trust.dev/pull/1) · Tag `backup/post-sprint-7` |
-| **Sprint 8** | Production Hosting, `0trust.dev` DNS Cutover & Edge Reset API | ⏳ **Next Up** | Cloudflare Pages / Vercel deploy + `0trust.dev` DNS + `/api/admin/reset` |
+| **Sprint 8** | Production Hosting, `0trust.dev` DNS Cutover & Edge Reset API | ✅ **Complete** | Cloudflare Pages + KV + DNS ([Terraform Run](https://github.com/c2pig/0trust.dev/actions/runs/44339578916) · [Deploy Run](https://github.com/c2pig/0trust.dev/actions/runs/44339636621)) |
 | **Sprint 9** | **Value Stream 2** (`/workforce-journey`) | 📋 **Planned** | JML/SCIM/JIT + Cloudflare CASB/SASE + Okta ITP/SSF/CAEP |
 | **Sprint 10** | **Value Stream 3** (`/secops-resilience`) | 📋 **Planned** | SLSA L3 / Cosign / AI-BOM + Canary Tripwires + 3-Tier Kill Switch |
 | **Sprint 11** | Live Cloud Mode (`☁️ Live Cloud`) & Cross-Repo Contract Sync | 📋 **Planned** | Cloudflare Turnstile + Edge KV 100/day circuit breaker + `repository_dispatch` |
