@@ -45,12 +45,20 @@ export async function onRequestPost(context: {
   request: Request;
   env: Lab1Env;
 }): Promise<Response> {
-  let body: { personaId?: string; roles?: string[]; sessionId?: string };
+  let body: {
+    personaId?: string;
+    roles?: string[];
+    sessionId?: string;
+    mode?: 'sandbox' | 'entra-external-id';
+    entra_ticket?: string;
+  };
   try {
     body = (await context.request.json()) as {
       personaId?: string;
       roles?: string[];
       sessionId?: string;
+      mode?: 'sandbox' | 'entra-external-id';
+      entra_ticket?: string;
     };
   } catch {
     return jsonResponse({ error: 'INVALID_JSON', message: 'Request body must be valid JSON.' }, 400);
@@ -59,7 +67,41 @@ export async function onRequestPost(context: {
   const sessionId = sanitizeSessionId(
     context.request.headers.get('X-Session-Id') || body.sessionId
   );
-  const persona = PERSONAS[body.personaId || 'alex-chen'] || PERSONAS['alex-chen'];
+  let persona = PERSONAS[body.personaId || 'alex-chen'] || PERSONAS['alex-chen'];
+  let entraOid: string | undefined;
+
+  if (body.mode === 'entra-external-id') {
+    if (!body.entra_ticket) {
+      return jsonResponse(
+        {
+          error: 'ENTRA_OIDC_REQUIRED',
+          message: 'Sign in with Email OTP (Entra External ID) first before provisioning.'
+        },
+        401
+      );
+    }
+    if (context.env.STATE_KV) {
+      const rawTicket = await context.env.STATE_KV.get(`lab1:entra-oidc:${body.entra_ticket}`);
+      if (!rawTicket) {
+        return jsonResponse(
+          {
+            error: 'ENTRA_TICKET_EXPIRED',
+            message: 'Entra External ID session ticket expired or invalid. Sign in again.'
+          },
+          401
+        );
+      }
+      const ticketData = JSON.parse(rawTicket) as { oid: string; email: string; name: string };
+      entraOid = ticketData.oid;
+      persona = {
+        id: ticketData.oid,
+        name: ticketData.name,
+        email: ticketData.email,
+        department: 'External Visitor (Entra CIAM)'
+      };
+    }
+  }
+
   const requestedRoles = Array.isArray(body.roles)
     ? body.roles.filter((r) => VALID_ROLES.has(r))
     : [];
@@ -92,8 +134,8 @@ export async function onRequestPost(context: {
     );
   }
 
-  // 2. SCIM 2.0 Directory Write via Pluggable IdpAdapter
-  const idp = createIdpAdapter(context.env);
+  // 2. Directory Write via Pluggable IdpAdapter
+  const idp = createIdpAdapter(context.env, body.mode);
   const nowSec = Math.floor(Date.now() / 1000);
   const sessionJti = `sess_${crypto.randomUUID().slice(0, 12)}`;
 
@@ -104,12 +146,13 @@ export async function onRequestPost(context: {
     displayName: persona.name,
     department: persona.department,
     roles: requestedRoles,
-    sessionJti
+    sessionJti,
+    entraOid
   });
 
   // 3. WebCrypto Session JWT Minting (HMAC-SHA256, exp: +1h)
   const payload: Lab1JwtPayload = {
-    iss: 'https://iam.0trust.dev',
+    iss: idp.mode === 'entra-external-id' ? 'https://ciam.0trust.dev' : 'https://iam.0trust.dev',
     sub: persona.id,
     email: persona.email,
     name: persona.name,
@@ -137,6 +180,7 @@ export async function onRequestPost(context: {
     scim_record: provisionResult.scim_record,
     idp_mode: idp.mode,
     storage: provisionResult.storage,
-    external_sync: provisionResult.external_sync
+    external_sync: provisionResult.external_sync,
+    graph_request_id: provisionResult.graph_request_id
   });
 }

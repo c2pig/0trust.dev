@@ -5,16 +5,19 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Cloud,
   FastForward,
   KeyRound,
   Lock,
   LogOut,
+  Mail,
   Play,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  Zap
 } from 'lucide-react';
 import {
   Lab1DecodedJwt,
@@ -26,6 +29,8 @@ import {
 import {
   callLab1Api,
   createVisitorSessionId,
+  fetchLab1Config,
+  Lab1Config,
   Lab1JitData,
   Lab1LogoutData,
   Lab1ProtectedData,
@@ -79,6 +84,11 @@ function formatCountdown(seconds: number): string {
 export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }) => {
   const [sessionId, setSessionId] = useState<string>(() => createVisitorSessionId());
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
+  const [labMode, setLabMode] = useState<'sandbox' | 'entra-external-id'>('sandbox');
+  const [labConfig, setLabConfig] = useState<Lab1Config | null>(null);
+  const [entraTicket, setEntraTicket] = useState<string>('');
+  const [entraIdentity, setEntraIdentity] = useState<{ oid: string; email: string } | null>(null);
+  const [entraError, setEntraError] = useState<string | null>(null);
 
   // Step 1 state
   const [personaId, setPersonaId] = useState<Lab1PersonaId>('alex-chen');
@@ -116,6 +126,32 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
   const hasSodConflict =
     selectedRoles.includes('Payment Creator') && selectedRoles.includes('Audit Approver');
 
+  useEffect(() => {
+    fetchLab1Config().then(setLabConfig);
+
+    // Parse OIDC callback query params from hash (#/workforce-journey?entra_ticket=...)
+    const hashQuery = window.location.hash.includes('?')
+      ? window.location.hash.split('?')[1]
+      : window.location.search.replace(/^\?/, '');
+    if (hashQuery) {
+      const params = new URLSearchParams(hashQuery);
+      const ticket = params.get('entra_ticket');
+      const oid = params.get('oid');
+      const email = params.get('email');
+      const err = params.get('entra_error');
+      if (ticket && oid && email) {
+        setLabMode('entra-external-id');
+        setIdpMode('entra-external-id');
+        setEntraTicket(ticket);
+        setEntraIdentity({ oid, email });
+        setEntraError(null);
+      } else if (err) {
+        setLabMode('entra-external-id');
+        setEntraError(err);
+      }
+    }
+  }, []);
+
   // Live 15:00 countdown timer
   useEffect(() => {
     if (jitRemainingSec <= 0 || isFastForwarded) return;
@@ -129,7 +165,8 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setSpans((prev) => [span, ...prev].slice(0, 30));
   };
 
-  const handleResetLab = () => {
+  const handleResetLab = (nextMode?: 'sandbox' | 'entra-external-id') => {
+    const targetMode = nextMode || labMode;
     setSessionId(createVisitorSessionId());
     setActiveStep(1);
     setPersonaId('alex-chen');
@@ -148,6 +185,13 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setLogoutResult(null);
     setScimRecord(null);
     setSpans([]);
+    setIdpMode(targetMode === 'entra-external-id' ? 'entra-external-id' : 'edge-webcrypto');
+  };
+
+  const handleSwitchMode = (nextMode: 'sandbox' | 'entra-external-id') => {
+    setLabMode(nextMode);
+    setEntraError(null);
+    handleResetLab(nextMode);
   };
 
   const toggleRole = (role: Lab1Role) => {
@@ -167,7 +211,12 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
     const res = await callLab1Api<Lab1ProvisionData>('/api/lab1/login-provision', {
       sessionId,
-      body: { personaId, roles: rolesToSend }
+      body: {
+        personaId,
+        roles: rolesToSend,
+        mode: labMode,
+        entra_ticket: entraTicket || undefined
+      }
     });
     recordSpan(res.span);
     setStep1Loading(false);
@@ -203,7 +252,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     const res = await callLab1Api<Lab1JitData>('/api/lab1/request-jit', {
       sessionId,
       bearerToken: presentedSessionToken,
-      body: { justification, ttl_seconds: 900 }
+      body: { justification, ttl_seconds: 900, mode: labMode }
     });
     recordSpan(res.span);
     setStep2Loading(false);
@@ -261,6 +310,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
       body: {
         session_jwt: sessionJwt,
         jit_jwt: presentedJitToken || jitJwt,
+        mode: labMode,
         reason: 'Operator triggered Universal Logout (OpenID CAEP)'
       }
     });
@@ -312,6 +362,62 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div
+            role="group"
+            aria-label="Execution Mode"
+            style={{
+              display: 'inline-flex',
+              padding: '3px',
+              borderRadius: '8px',
+              backgroundColor: '#f1f5f9',
+              border: '1px solid var(--border-subtle)'
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => handleSwitchMode('sandbox')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '6px',
+                border: 'none',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                backgroundColor: labMode === 'sandbox' ? '#ffffff' : 'transparent',
+                color: labMode === 'sandbox' ? 'var(--text-primary)' : 'var(--text-muted)',
+                boxShadow: labMode === 'sandbox' ? 'var(--shadow-sm)' : 'none',
+                fontFamily: 'inherit'
+              }}
+            >
+              <Zap size={13} color="#059669" />
+              <span>Edge Sandbox</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchMode('entra-external-id')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '6px',
+                border: 'none',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                backgroundColor: labMode === 'entra-external-id' ? '#ffffff' : 'transparent',
+                color: labMode === 'entra-external-id' ? '#1d4ed8' : 'var(--text-muted)',
+                boxShadow: labMode === 'entra-external-id' ? 'var(--shadow-sm)' : 'none',
+                fontFamily: 'inherit'
+              }}
+            >
+              <Cloud size={13} color="#2563eb" />
+              <span>Live Entra External ID</span>
+            </button>
+          </div>
           <span
             style={{
               fontSize: '11.5px',
@@ -323,22 +429,23 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
               color: 'var(--text-secondary)'
             }}
           >
-            session: {sessionId}
+            {entraIdentity ? `oid: ${entraIdentity.oid.slice(0, 12)}…` : `session: ${sessionId}`}
           </span>
           <span
             style={{
               fontSize: '11.5px',
               fontWeight: 600,
-              backgroundColor: '#ecfdf5',
-              border: '1px solid #a7f3d0',
+              backgroundColor: labMode === 'entra-external-id' ? '#eff6ff' : '#ecfdf5',
+              border:
+                labMode === 'entra-external-id' ? '1px solid #bfdbfe' : '1px solid #a7f3d0',
               padding: '4px 10px',
               borderRadius: '6px',
-              color: '#065f46'
+              color: labMode === 'entra-external-id' ? '#1e40af' : '#065f46'
             }}
           >
             IdpAdapter: {idpMode}
           </span>
-          <button type="button" className="btn" onClick={handleResetLab}>
+          <button type="button" className="btn" onClick={() => handleResetLab()}>
             <RotateCcw size={14} />
             <span>Reset Lab</span>
           </button>
@@ -478,50 +585,130 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   </code>
                 </div>
 
-                {/* Persona Picker */}
-                <div style={{ marginBottom: '18px' }}>
-                  <label
+                {/* 1. Identity Source: Sandbox Persona OR Entra External ID Email OTP */}
+                {labMode === 'entra-external-id' ? (
+                  <div
                     style={{
-                      display: 'block',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      color: 'var(--text-secondary)',
-                      marginBottom: '8px'
+                      marginBottom: '18px',
+                      padding: '14px',
+                      borderRadius: '10px',
+                      border: '1px solid #bfdbfe',
+                      backgroundColor: '#eff6ff'
                     }}
                   >
-                    1. Select Demo Persona
-                  </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-                    {PERSONAS.map((p) => {
-                      const active = personaId === p.id;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => setPersonaId(p.id)}
-                          style={{
-                            textAlign: 'left',
-                            padding: '10px 12px',
-                            borderRadius: '8px',
-                            border: active
-                              ? '1.5px solid var(--accent-primary)'
-                              : '1px solid var(--border-subtle)',
-                            backgroundColor: active ? '#eff6ff' : '#f8fafc',
-                            cursor: 'pointer',
-                            fontFamily: 'inherit'
-                          }}
-                        >
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            {p.name}
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                            {p.department}
-                          </div>
-                        </button>
-                      );
-                    })}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: '8px',
+                        flexWrap: 'wrap',
+                        gap: '6px'
+                      }}
+                    >
+                      <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#1e40af' }}>
+                        1. Entra External ID — Passwordless Email OTP
+                      </span>
+                      <span className="badge badge-blue">OIDC PKCE · Unique oid</span>
+                    </div>
+
+                    {entraError && (
+                      <div
+                        style={{
+                          marginBottom: '10px',
+                          padding: '8px 10px',
+                          borderRadius: '6px',
+                          backgroundColor: '#fef2f2',
+                          border: '1px solid #fecaca',
+                          color: '#991b1b',
+                          fontSize: '12px'
+                        }}
+                      >
+                        Entra OIDC Notice: <code>{entraError}</code>
+                      </div>
+                    )}
+
+                    {entraIdentity ? (
+                      <div
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          backgroundColor: '#ecfdf5',
+                          border: '1px solid #a7f3d0',
+                          color: '#065f46',
+                          fontSize: '12.5px'
+                        }}
+                      >
+                        <strong>✓ Verified via Entra External ID:</strong>{' '}
+                        <code>{entraIdentity.email}</code> · unique <code>oid</code>:{' '}
+                        <code>{entraIdentity.oid}</code>
+                      </div>
+                    ) : labConfig?.entra_external_id_configured ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        <a href="/api/lab1/entra/login" className="btn btn-dark">
+                          <Mail size={14} />
+                          <span>Sign in with Email OTP (Microsoft Entra) →</span>
+                        </a>
+                        <span style={{ fontSize: '12px', color: '#475569' }}>
+                          Uses your own email for a 6-digit Microsoft OTP (zero collisions).
+                        </span>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '12px', color: '#1e3a8a', lineHeight: 1.55 }}>
+                        <strong>Live Entra External ID Not Configured Yet:</strong> Set{' '}
+                        <code>ENTRA_EXT_TENANT_ID</code>, <code>ENTRA_EXT_CLIENT_ID</code>,{' '}
+                        <code>ENTRA_EXT_CLIENT_SECRET</code>, and <code>PRIVILEGED_GROUP_ID</code>{' '}
+                        (plus optional <code>PAM_API_URL</code>) in Cloudflare Pages secrets to
+                        enable live Email OTP sign-in. Switch to <strong>Edge Sandbox</strong>{' '}
+                        anytime for instant <code>$0/mo</code> testing.
+                      </div>
+                    )}
                   </div>
-                </div>
+                ) : (
+                  <div style={{ marginBottom: '18px' }}>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: 'var(--text-secondary)',
+                        marginBottom: '8px'
+                      }}
+                    >
+                      1. Select Demo Persona
+                    </label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                      {PERSONAS.map((p) => {
+                        const active = personaId === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => setPersonaId(p.id)}
+                            style={{
+                              textAlign: 'left',
+                              padding: '10px 12px',
+                              borderRadius: '8px',
+                              border: active
+                                ? '1.5px solid var(--accent-primary)'
+                                : '1px solid var(--border-subtle)',
+                              backgroundColor: active ? '#eff6ff' : '#f8fafc',
+                              cursor: 'pointer',
+                              fontFamily: 'inherit'
+                            }}
+                          >
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                              {p.name}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                              {p.department}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Role Checkboxes */}
                 <div style={{ marginBottom: '18px' }}>

@@ -24,6 +24,7 @@ export async function onRequestPost(context: {
     session_jwt?: string;
     jit_jwt?: string;
     reason?: string;
+    mode?: 'sandbox' | 'entra-external-id';
   } = {};
   try {
     body = (await context.request.json()) as {
@@ -31,6 +32,7 @@ export async function onRequestPost(context: {
       session_jwt?: string;
       jit_jwt?: string;
       reason?: string;
+      mode?: 'sandbox' | 'entra-external-id';
     };
   } catch {
     // Allow empty JSON body
@@ -60,7 +62,7 @@ export async function onRequestPost(context: {
     context.request.headers.get('X-Session-Id') || body.sessionId || inferredSid
   );
 
-  const idp = createIdpAdapter(context.env);
+  const idp = createIdpAdapter(context.env, body.mode);
   const reason = body.reason || 'Universal Logout triggered by operator / CAEP signal';
   const revokeResult = await idp.revokeSessions({
     sessionId,
@@ -71,7 +73,7 @@ export async function onRequestPost(context: {
   const scimRecord = await idp.getDirectoryRecord(sessionId);
 
   const caepEvent = {
-    iss: 'https://iam.0trust.dev',
+    iss: idp.mode === 'entra-external-id' ? 'https://ciam.0trust.dev' : 'https://iam.0trust.dev',
     jti: `caep_${crypto.randomUUID().slice(0, 12)}`,
     iat: Math.floor(Date.now() / 1000),
     events: {
@@ -95,6 +97,7 @@ export async function onRequestPost(context: {
     scim_record: scimRecord,
     idp_mode: idp.mode,
     storage: revokeResult.storage,
-    external_sync: revokeResult.external_sync
+    external_sync: revokeResult.external_sync,
+    graph_request_id: revokeResult.graph_request_id
   });
 }

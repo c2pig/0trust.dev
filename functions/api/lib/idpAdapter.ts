@@ -10,12 +10,17 @@ export interface Lab1Env {
   LAB1_JWT_SECRET?: string;
   OTLP_ENDPOINT?: string;
   OTLP_AUTH_HEADER?: string;
-  ENTRA_TENANT_ID?: string;
-  ENTRA_CLIENT_ID?: string;
-  ENTRA_CLIENT_SECRET?: string;
-  OKTA_DOMAIN?: string;
-  OKTA_API_TOKEN?: string;
+  // Entra External ID (CIAM) + Microsoft Graph + iam-demo pam-api
+  ENTRA_EXT_TENANT_ID?: string;
+  ENTRA_EXT_CLIENT_ID?: string;
+  ENTRA_EXT_CLIENT_SECRET?: string;
+  ENTRA_EXT_AUTHORITY?: string; // e.g. https://<subdomain>.ciamlogin.com/<tenantId>/v2.0
+  PRIVILEGED_GROUP_ID?: string;
+  PAM_API_URL?: string;
+  PAM_API_TOKEN?: string;
 }
+
+export type Lab1IdpMode = 'edge-webcrypto' | 'entra-external-id';
 
 export interface ScimUserRecord {
   schemas: string[];
@@ -29,7 +34,10 @@ export interface ScimUserRecord {
   active_jtis: string[];
   provisioned_at: string;
   revoked_at?: string;
-  idp_adapter: 'edge-webcrypto' | 'entra-id' | 'okta-m2m';
+  idp_adapter: Lab1IdpMode;
+  entra_oid?: string;
+  privileged_group_active?: boolean;
+  graph_request_id?: string;
 }
 
 export interface ProvisionUserInput {
@@ -40,27 +48,44 @@ export interface ProvisionUserInput {
   department: string;
   roles: string[];
   sessionJti: string;
+  entraOid?: string;
+}
+
+export interface ElevateJitInput {
+  sessionId: string;
+  jitJti: string;
+  entraOid?: string;
+  justification: string;
+  ttlSeconds: number;
 }
 
 export interface RevokeSessionsInput {
   sessionId: string;
   jtiList: string[];
   reason: string;
+  entraOid?: string;
 }
 
 export interface IdpAdapter {
-  readonly mode: 'edge-webcrypto' | 'entra-id' | 'okta-m2m';
+  readonly mode: Lab1IdpMode;
   provisionUser(input: ProvisionUserInput): Promise<{
     scim_record: ScimUserRecord;
     storage: 'cloudflare-kv' | 'ephemeral-edge';
     external_sync: string;
+    graph_request_id?: string;
   }>;
-  trackJitToken(sessionId: string, jitJti: string): Promise<ScimUserRecord | null>;
+  elevateJit(input: ElevateJitInput): Promise<{
+    scim_record: ScimUserRecord | null;
+    external_sync: string;
+    graph_request_id?: string;
+    pam_api_status?: string;
+  }>;
   isJtiRevoked(sessionId: string, jti: string): Promise<boolean>;
   revokeSessions(input: RevokeSessionsInput): Promise<{
     revoked_jtis: string[];
     external_sync: string;
     storage: 'cloudflare-kv' | 'ephemeral-edge';
+    graph_request_id?: string;
   }>;
   getDirectoryRecord(sessionId: string): Promise<ScimUserRecord | null>;
 }
@@ -75,23 +100,91 @@ export function revokedKey(sessionId: string, jti: string): string {
   return `lab1:revoked:${sessionId}:${jti}`;
 }
 
-export function createIdpAdapter(env: Lab1Env): IdpAdapter {
-  const hasEntra = Boolean(env.ENTRA_TENANT_ID && env.ENTRA_CLIENT_ID && env.ENTRA_CLIENT_SECRET);
-  const hasOkta = Boolean(env.OKTA_DOMAIN && env.OKTA_API_TOKEN);
-  const mode: IdpAdapter['mode'] = hasEntra
-    ? 'entra-id'
-    : hasOkta
-      ? 'okta-m2m'
-      : 'edge-webcrypto';
+export function isEntraExternalConfigured(env: Lab1Env): boolean {
+  return Boolean(
+    env.ENTRA_EXT_TENANT_ID && env.ENTRA_EXT_CLIENT_ID && env.ENTRA_EXT_CLIENT_SECRET
+  );
+}
+
+async function getGraphAppToken(env: Lab1Env): Promise<string | null> {
+  if (!env.ENTRA_EXT_TENANT_ID || !env.ENTRA_EXT_CLIENT_ID || !env.ENTRA_EXT_CLIENT_SECRET) {
+    return null;
+  }
+  const tokenUrl = `https://login.microsoftonline.com/${encodeURIComponent(env.ENTRA_EXT_TENANT_ID)}/oauth2/v2.0/token`;
+  const body = new URLSearchParams({
+    client_id: env.ENTRA_EXT_CLIENT_ID,
+    client_secret: env.ENTRA_EXT_CLIENT_SECRET,
+    scope: 'https://graph.microsoft.com/.default',
+    grant_type: 'client_credentials'
+  });
+
+  const res = await fetch(tokenUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { access_token?: string };
+  return data.access_token || null;
+}
+
+async function callGraph(
+  token: string,
+  method: string,
+  path: string,
+  body?: unknown
+): Promise<{ ok: boolean; status: number; requestId?: string; json?: Record<string, unknown> }> {
+  const res = await fetch(`https://graph.microsoft.com/v1.0${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const requestId = res.headers.get('request-id') || res.headers.get('x-ms-request-id') || undefined;
+  let json: Record<string, unknown> | undefined;
+  try {
+    json = (await res.json()) as Record<string, unknown>;
+  } catch {
+    // 204 No Content is common for $ref / revokeSignInSessions
+  }
+  return { ok: res.ok, status: res.status, requestId, json };
+}
+
+export function createIdpAdapter(
+  env: Lab1Env,
+  requestedMode?: 'sandbox' | 'entra-external-id'
+): IdpAdapter {
+  const useEntra = requestedMode === 'entra-external-id' && isEntraExternalConfigured(env);
+  const mode: Lab1IdpMode = useEntra ? 'entra-external-id' : 'edge-webcrypto';
 
   return {
     mode,
 
     async provisionUser(input: ProvisionUserInput) {
       const now = new Date().toISOString();
+      let graphRequestId: string | undefined;
+      let externalSync = 'Edge WebCrypto + Cloudflare STATE_KV ($0/mo default)';
+
+      if (mode === 'entra-external-id' && input.entraOid) {
+        const graphToken = await getGraphAppToken(env);
+        if (graphToken) {
+          const gRes = await callGraph(
+            graphToken,
+            'GET',
+            `/users/${encodeURIComponent(input.entraOid)}?$select=id,displayName,mail,accountEnabled`
+          );
+          graphRequestId = gRes.requestId;
+          externalSync = gRes.ok
+            ? `Microsoft Graph GET /users/${input.entraOid} (HTTP ${gRes.status})`
+            : `Microsoft Graph user lookup returned HTTP ${gRes.status}`;
+        }
+      }
+
       const scimRecord: ScimUserRecord = {
         schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
-        id: `scim_${input.personaId}`,
+        id: input.entraOid ? input.entraOid : `scim_${input.personaId}`,
         userName: input.email,
         displayName: input.displayName,
         department: input.department,
@@ -100,7 +193,10 @@ export function createIdpAdapter(env: Lab1Env): IdpAdapter {
         roles: input.roles,
         active_jtis: [input.sessionJti],
         provisioned_at: now,
-        idp_adapter: mode
+        idp_adapter: mode,
+        entra_oid: input.entraOid,
+        privileged_group_active: false,
+        graph_request_id: graphRequestId
       };
 
       if (env.STATE_KV) {
@@ -109,32 +205,81 @@ export function createIdpAdapter(env: Lab1Env): IdpAdapter {
         });
       }
 
-      const externalSync =
-        mode === 'entra-id'
-          ? 'Microsoft Graph POST /users (Configured)'
-          : mode === 'okta-m2m'
-            ? 'Okta SCIM /api/v1/users (Configured)'
-            : 'Edge WebCrypto + Cloudflare STATE_KV ($0/mo default)';
-
       return {
         scim_record: scimRecord,
         storage: env.STATE_KV ? 'cloudflare-kv' : 'ephemeral-edge',
-        external_sync: externalSync
+        external_sync: externalSync,
+        graph_request_id: graphRequestId
       };
     },
 
-    async trackJitToken(sessionId: string, jitJti: string) {
-      if (!env.STATE_KV) return null;
-      const raw = await env.STATE_KV.get(dirKey(sessionId));
-      if (!raw) return null;
-      const record = JSON.parse(raw) as ScimUserRecord;
-      if (!record.active_jtis.includes(jitJti)) {
-        record.active_jtis.push(jitJti);
+    async elevateJit(input: ElevateJitInput) {
+      let graphRequestId: string | undefined;
+      let pamApiStatus: string | undefined;
+      let externalSync = 'Edge PAM 15m JIT Token minted';
+      let privilegedGroupActive = false;
+
+      if (mode === 'entra-external-id' && input.entraOid) {
+        if (env.PAM_API_URL) {
+          try {
+            const pamRes = await fetch(`${env.PAM_API_URL.replace(/\/$/, '')}/api/requests`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(env.PAM_API_TOKEN ? { Authorization: `Bearer ${env.PAM_API_TOKEN}` } : {})
+              },
+              body: JSON.stringify({
+                userId: input.entraOid,
+                justification: input.justification,
+                durationMinutes: Math.round(input.ttlSeconds / 60)
+              })
+            });
+            pamApiStatus = `pam-api HTTP ${pamRes.status}`;
+          } catch {
+            pamApiStatus = 'pam-api unreachable (Graph fallback active)';
+          }
+        }
+
+        if (env.PRIVILEGED_GROUP_ID) {
+          const graphToken = await getGraphAppToken(env);
+          if (graphToken) {
+            const gRes = await callGraph(
+              graphToken,
+              'POST',
+              `/groups/${encodeURIComponent(env.PRIVILEGED_GROUP_ID)}/members/$ref`,
+              { '@odata.id': `https://graph.microsoft.com/v1.0/directoryObjects/${input.entraOid}` }
+            );
+            graphRequestId = gRes.requestId;
+            // 204 = added, 400 = already a member
+            privilegedGroupActive = gRes.ok || gRes.status === 400;
+            externalSync = `Graph group add (${env.PRIVILEGED_GROUP_ID}) HTTP ${gRes.status}`;
+          }
+        }
       }
-      await env.STATE_KV.put(dirKey(sessionId), JSON.stringify(record), {
-        expirationTtl: SESSION_TTL_SECONDS
-      });
-      return record;
+
+      let updated: ScimUserRecord | null = null;
+      if (env.STATE_KV) {
+        const raw = await env.STATE_KV.get(dirKey(input.sessionId));
+        if (raw) {
+          const record = JSON.parse(raw) as ScimUserRecord;
+          if (!record.active_jtis.includes(input.jitJti)) {
+            record.active_jtis.push(input.jitJti);
+          }
+          record.privileged_group_active = privilegedGroupActive || record.privileged_group_active;
+          if (graphRequestId) record.graph_request_id = graphRequestId;
+          await env.STATE_KV.put(dirKey(input.sessionId), JSON.stringify(record), {
+            expirationTtl: SESSION_TTL_SECONDS
+          });
+          updated = record;
+        }
+      }
+
+      return {
+        scim_record: updated,
+        external_sync: externalSync,
+        graph_request_id: graphRequestId,
+        pam_api_status: pamApiStatus
+      };
     },
 
     async isJtiRevoked(sessionId: string, jti: string) {
@@ -146,16 +291,21 @@ export function createIdpAdapter(env: Lab1Env): IdpAdapter {
     async revokeSessions(input: RevokeSessionsInput) {
       const now = new Date().toISOString();
       const allJtis = new Set<string>(input.jtiList.filter(Boolean));
+      let graphRequestId: string | undefined;
+      let externalSync = 'OpenID CAEP session-revoked written to Cloudflare STATE_KV';
+      let targetOid = input.entraOid;
 
       if (env.STATE_KV) {
         const raw = await env.STATE_KV.get(dirKey(input.sessionId));
         if (raw) {
           const record = JSON.parse(raw) as ScimUserRecord;
+          if (!targetOid && record.entra_oid) targetOid = record.entra_oid;
           for (const jti of record.active_jtis || []) {
             allJtis.add(jti);
           }
           record.active = false;
           record.status = 'REVOKED';
+          record.privileged_group_active = false;
           record.revoked_at = now;
           await env.STATE_KV.put(dirKey(input.sessionId), JSON.stringify(record), {
             expirationTtl: SESSION_TTL_SECONDS
@@ -174,17 +324,32 @@ export function createIdpAdapter(env: Lab1Env): IdpAdapter {
         );
       }
 
-      const externalSync =
-        mode === 'entra-id'
-          ? 'Microsoft Graph POST /users/{id}/revokeSignInSessions'
-          : mode === 'okta-m2m'
-            ? 'Okta DELETE /api/v1/users/{id}/sessions'
-            : 'OpenID CAEP session-revoked written to Cloudflare STATE_KV';
+      if (mode === 'entra-external-id' && targetOid) {
+        const graphToken = await getGraphAppToken(env);
+        if (graphToken) {
+          const revRes = await callGraph(
+            graphToken,
+            'POST',
+            `/users/${encodeURIComponent(targetOid)}/revokeSignInSessions`
+          );
+          graphRequestId = revRes.requestId;
+          externalSync = `Graph POST /users/${targetOid}/revokeSignInSessions (HTTP ${revRes.status})`;
+
+          if (env.PRIVILEGED_GROUP_ID) {
+            await callGraph(
+              graphToken,
+              'DELETE',
+              `/groups/${encodeURIComponent(env.PRIVILEGED_GROUP_ID)}/members/${encodeURIComponent(targetOid)}/$ref`
+            );
+          }
+        }
+      }
 
       return {
         revoked_jtis: Array.from(allJtis),
         external_sync: externalSync,
-        storage: env.STATE_KV ? 'cloudflare-kv' : 'ephemeral-edge'
+        storage: env.STATE_KV ? 'cloudflare-kv' : 'ephemeral-edge',
+        graph_request_id: graphRequestId
       };
     },
 

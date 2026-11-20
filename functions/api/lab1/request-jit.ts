@@ -32,12 +32,18 @@ export async function onRequestPost(context: {
     );
   }
 
-  let body: { justification?: string; ttl_seconds?: number; sessionId?: string } = {};
+  let body: {
+    justification?: string;
+    ttl_seconds?: number;
+    sessionId?: string;
+    mode?: 'sandbox' | 'entra-external-id';
+  } = {};
   try {
     body = (await context.request.json()) as {
       justification?: string;
       ttl_seconds?: number;
       sessionId?: string;
+      mode?: 'sandbox' | 'entra-external-id';
     };
   } catch {
     // Allow empty JSON body
@@ -81,7 +87,7 @@ export async function onRequestPost(context: {
     context.request.headers.get('X-Session-Id') || body.sessionId || claims.sid
   );
 
-  const idp = createIdpAdapter(context.env);
+  const idp = createIdpAdapter(context.env, body.mode);
   const revoked = await idp.isJtiRevoked(sessionId, claims.jti);
   if (revoked) {
     return jsonResponse(
@@ -98,6 +104,17 @@ export async function onRequestPost(context: {
   const requestedTtl = typeof body.ttl_seconds === 'number' ? body.ttl_seconds : 900;
   const clampedTtl = Math.max(60, Math.min(900, Math.floor(requestedTtl)));
   const jitJti = `jit_${crypto.randomUUID().slice(0, 12)}`;
+  const justification =
+    body.justification || 'Emergency production payment audit & treasury configuration';
+
+  const existingRecord = await idp.getDirectoryRecord(sessionId);
+  const elevationResult = await idp.elevateJit({
+    sessionId,
+    jitJti,
+    entraOid: existingRecord?.entra_oid,
+    justification,
+    ttlSeconds: clampedTtl
+  });
 
   // 3. Mint Short-Lived JIT Token (scope: admin:temp, exp: +15m)
   const jitPayload: Lab1JwtPayload = {
@@ -117,18 +134,21 @@ export async function onRequestPost(context: {
   };
 
   const signedJit = await signLab1Jwt(jitPayload, context.env.LAB1_JWT_SECRET);
-  const updatedRecord = await idp.trackJitToken(sessionId, jitJti);
 
   return jsonResponse({
     status: 'JIT_GRANTED',
     policy: 'IAM-JIT-15M',
-    justification: body.justification || 'Emergency production payment audit & treasury configuration',
+    justification,
     expires_in: clampedTtl,
     jit_jwt: signedJit.token,
     decoded_claims: {
       header: signedJit.header,
       payload: signedJit.payload
     },
-    scim_record: updatedRecord
+    scim_record: elevationResult.scim_record,
+    idp_mode: idp.mode,
+    external_sync: elevationResult.external_sync,
+    graph_request_id: elevationResult.graph_request_id,
+    pam_api_status: elevationResult.pam_api_status
   });
 }

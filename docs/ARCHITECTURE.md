@@ -58,10 +58,10 @@ flowchart TD
         DNS["Cloudflare DNS (0trust.dev & www)"]
         Pages["Cloudflare Pages (React Static Bundle + ObservabilityBar.tsx)"]
         MW["Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
-        FnLab1["Lab 1 APIs: /api/lab1/login-provision, request-jit, protected-call, logout"]
+        FnLab1["Lab 1 APIs: /api/lab1/{config, login-provision, request-jit, protected-call, logout, entra/login, entra/callback}"]
         FnState["Pages Function: /api/state"]
         FnReset["Pages Function: /api/admin/reset"]
-        IdP["Pluggable IdpAdapter (Edge WebCrypto / Entra / Okta)"]
+        IdP["Pluggable IdpAdapter (Edge WebCrypto / Entra External ID + Graph + pam-api)"]
         KV["Workers KV (STATE_KV: playground + lab1:dir + lab1:revoked)"]
     end
 

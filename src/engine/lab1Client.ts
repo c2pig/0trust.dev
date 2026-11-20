@@ -13,6 +13,13 @@ export interface Lab1ApiCallResult<T = Record<string, unknown>> {
   span: ObservabilitySpan;
 }
 
+export interface Lab1Config {
+  sandbox_available: boolean;
+  entra_external_id_configured: boolean;
+  pam_api_configured: boolean;
+  privileged_group_configured: boolean;
+}
+
 export interface Lab1ProvisionData {
   status?: string;
   error?: string;
@@ -27,6 +34,7 @@ export interface Lab1ProvisionData {
   idp_mode?: string;
   storage?: string;
   external_sync?: string;
+  graph_request_id?: string;
 }
 
 export interface Lab1JitData {
@@ -40,6 +48,10 @@ export interface Lab1JitData {
   jit_jwt?: string;
   decoded_claims?: Lab1DecodedJwt;
   scim_record?: Lab1ScimRecord;
+  idp_mode?: string;
+  external_sync?: string;
+  graph_request_id?: string;
+  pam_api_status?: string;
 }
 
 export interface Lab1ProtectedData {
@@ -68,6 +80,25 @@ export interface Lab1LogoutData {
   idp_mode?: string;
   storage?: string;
   external_sync?: string;
+  graph_request_id?: string;
+}
+
+export async function fetchLab1Config(): Promise<Lab1Config> {
+  try {
+    const res = await fetch('/api/lab1/config', { cache: 'no-store' });
+    const ct = res.headers.get('Content-Type') || '';
+    if (res.ok && ct.includes('application/json')) {
+      return (await res.json()) as Lab1Config;
+    }
+  } catch {
+    // Fallback when running static Vite dev
+  }
+  return {
+    sandbox_available: true,
+    entra_external_id_configured: false,
+    pam_api_configured: false,
+    privileged_group_configured: false
+  };
 }
 
 function randomHex(byteCount: number): string {
