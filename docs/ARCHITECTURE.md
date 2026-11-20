@@ -81,5 +81,20 @@ flowchart TD
 | Lab Route | Status | Deep-Dive Architecture |
 | :--- | :--- | :--- |
 | **`#/agentic-transaction`** | Live | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
-| **`#/workforce-journey`** | Case Study | *Planned (`docs/labs/workforce-journey.md`)* |
-| **`#/secops-resilience`** | Case Study | *Planned (`docs/labs/secops-resilience.md`)* |
+| **`#/workforce-journey`** | Planned (Lab 1) | [`docs/diagrams/lab1_platform_capability_zoomin.svg`](diagrams/lab1_platform_capability_zoomin.svg) |
+| **`#/secops-resilience`** | Case Study (Lab 3) | *Planned (`docs/labs/secops-resilience.md`)* |
+
+---
+
+## 4. 3-Tier SVG Architecture Diagrams (`docs/diagrams/`)
+
+Maintained automatically per [`.gemini/skills/architecture-diagram-sync/SKILL.md`](../.gemini/skills/architecture-diagram-sync/SKILL.md):
+
+1. **Overall Platform Capability Zoom-In (5-Layer Platform View)**  
+   ![Overall Platform Capability Zoom-In](diagrams/platform_capability_zoomin.svg)
+
+2. **Lab 1 Top-Down Blueprint (Experience → Platform → Shared Observability)**  
+   ![Lab 1 Top-Down Blueprint](diagrams/lab1_blueprint_topdown.svg)
+
+3. **Lab 1 Platform Capability Zoom-In (with Repo Metadata)**  
+   ![Lab 1 Platform Capability Zoom-In](diagrams/lab1_platform_capability_zoomin.svg)

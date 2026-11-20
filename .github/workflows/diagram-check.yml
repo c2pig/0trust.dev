@@ -29,7 +29,7 @@ jobs:
           echo "$CHANGED_FILES"
 
           CODE_OR_INFRA_CHANGED=$(echo "$CHANGED_FILES" | grep -E '^(src/|functions/|infra/)' || true)
-          DIAGRAM_UPDATED=$(echo "$CHANGED_FILES" | grep -E '^(docs/ARCHITECTURE\.md|README\.md)$' || true)
+          DIAGRAM_UPDATED=$(echo "$CHANGED_FILES" | grep -E '^(docs/ARCHITECTURE\.md|docs/diagrams/.*\.svg|docs/labs/.*\.md|README\.md)$' || true)
 
           if [ -n "$CODE_OR_INFRA_CHANGED" ] && [ -z "$DIAGRAM_UPDATED" ]; then
             echo "::error::Code or infrastructure files changed, but neither docs/ARCHITECTURE.md nor README.md was updated. Please update the architecture diagrams (or add the 'skip-diagram-check' label for trivial styling-only edits)."

@@ -1,6 +1,6 @@
 # Agent & Contributor Instructions (`0trust.dev`)
 
-## Mandatory Architecture Diagram Sync
+## Mandatory 3-Tier Architecture Diagram Sync
 
 Whenever you modify code, UX flows, edge functions, or infrastructure under:
 - `src/`
@@ -8,6 +8,6 @@ Whenever you modify code, UX flows, edge functions, or infrastructure under:
 - `infra/`
 - `.github/workflows/`
 
-You **must** inspect and update the corresponding Mermaid diagrams in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) or [`docs/labs/`](docs/labs/agentic-transaction.md) (and [`README.md`](README.md) if ecosystem boundaries change) **in the same Pull Request**.
+You **must** follow [`.gemini/skills/architecture-diagram-sync/SKILL.md`](.gemini/skills/architecture-diagram-sync/SKILL.md) and update the corresponding SVG diagrams in [`docs/diagrams/`](docs/diagrams/) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (or [`docs/labs/`](docs/labs/agentic-transaction.md)) **in the same Pull Request**.
 
 CI enforces this via [`.github/workflows/diagram-check.yml`](.github/workflows/diagram-check.yml).
