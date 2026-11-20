@@ -1,25 +1,23 @@
 ---
 name: architecture-diagram-sync
-description: Automatically maintain the 3-Tier SVG Architecture Diagram Standard (JTBD + Platform Top-Down, Overall Platform Capability Zoom-In, and Single-Lab Zoom-In with repo metadata) in docs/diagrams/ and docs/ARCHITECTURE.md whenever code, UX flows, APIs, or Terraform infra change.
+description: Two-way Global (0trust.dev) and Local (pillar repos) architecture diagram sync following the 3-Tier SVG Standard whenever code, UX flows, APIs, or Terraform infra change.
 ---
 
-# Architecture Diagram Sync (3-Tier SVG Standard)
+# Architecture Diagram Sync (Two-Way Global ↔ Local Standard)
 
-Whenever you modify application code, UX flows, API endpoints, contracts, or infrastructure (`src/`, `functions/`, `infra/`, `.github/workflows/`), you MUST keep the repository's architecture diagrams in sync **in the same commit or pull request**:
+Whenever you modify application code, UX flows, API endpoints, contracts, or infrastructure in **either** `0trust.dev` (master repo) **or** any connected pillar repo listed in [`docs/ECOSYSTEM_MAP.md`](../../../docs/ECOSYSTEM_MAP.md), you MUST keep **both** Global and Local diagrams in sync:
 
-## 3-Tier Diagram Standard (`docs/diagrams/`)
+## Two-Way Sync Rules
 
-1. **Tier 1 — JTBD + Platform Top-Down (`docs/diagrams/*_topdown.svg`)**:
-   - Top = Experience Layer (Glass-Box Setup Wizard steps + token/artifact handoffs)
-   - Middle = Platform Capability Layer (Cloudflare Pages Functions + IdP/Policy/AI adapters)
-   - Bottom = Shared Observability Layer (`functions/api/_middleware.ts`, W3C `traceparent`, OTLP)
-2. **Tier 2 — Overall Platform Capability Zoom-In (`docs/diagrams/platform_capability_zoomin.svg`)**:
-   - 5-layer platform view showing how all current and future labs share Edge Security, Shared Middleware, Lab APIs, and State/Observability/IaC.
-3. **Tier 3 — Single-Lab Zoom-In with Repo Metadata (`docs/diagrams/lab<N>_platform_capability_zoomin.svg`)**:
-   - End-to-end internal wiring for a specific lab, with explicit `repo: <owner>/<repo> · <path>` metadata badges inside every component box.
+1. **When a Pillar Repo Changes (Local → Global)**:
+   - **Local Sync**: Update `<pillar-repo>/docs/ARCHITECTURE.md` (or `<pillar-repo>/docs/diagrams/`) in the same PR.
+   - **Global Sync**: Check `0trust.dev/docs/ECOSYSTEM_MAP.md`. If a public contract, API boundary, capability, or Terraform stack output changed, also update the corresponding **Tier 2 / Tier 3 SVG** in `0trust.dev/docs/diagrams/` via a PR on `0trust.dev`.
+2. **When `0trust.dev` Changes (Global → Local)**:
+   - Update the affected SVG(s) in `0trust.dev/docs/diagrams/` and `0trust.dev/docs/ARCHITECTURE.md` in the same PR.
+   - If a lab introduces a new backend contract or requirement for a pillar repo, flag or update that pillar repo's `docs/ARCHITECTURE.md`.
 
-## Checklist Before Opening a PR
+## 3-Tier SVG Diagram Standard (`0trust.dev/docs/diagrams/`)
 
-- Update the affected SVG(s) in `docs/diagrams/` and link/update `docs/ARCHITECTURE.md` (and `docs/labs/<lab>.md` if applicable).
-- Keep light-mode `#f8fafc` / `#ffffff` / `#0f172a` styling and ensure zero internal sprint/build-plan leaks on public UI diagrams.
-- Include diagram updates in the same PR so `.github/workflows/diagram-check.yml` passes.
+1. **Tier 1 — JTBD + Platform Top-Down (`*_topdown.svg`)**: Experience (Top) → Platform (Middle) → Shared Observability (Bottom).
+2. **Tier 2 — Overall Platform Capability Zoom-In (`platform_capability_zoomin.svg`)**: 5-layer platform view across all labs.
+3. **Tier 3 — Single-Lab Zoom-In with Repo Metadata (`lab<N>_platform_capability_zoomin.svg`)**: Lab-specific internal wiring with `repo: <owner>/<repo> · <path>` badges in every box.
