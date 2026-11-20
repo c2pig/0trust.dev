@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Lock, ShieldCheck, X } from 'lucide-react';
 
 export interface HomePageProps {
   onLaunchExperience: () => void;
+  onLaunchWorkforceLab: () => void;
 }
 
 type CaseStudyId = 'workforce' | 'supply-chain';
@@ -71,7 +72,10 @@ const CASE_STUDIES: Record<CaseStudyId, CaseStudyDetail> = {
   }
 };
 
-export const HomePage: React.FC<HomePageProps> = ({ onLaunchExperience }) => {
+export const HomePage: React.FC<HomePageProps> = ({
+  onLaunchExperience,
+  onLaunchWorkforceLab
+}) => {
   const [activeCaseStudy, setActiveCaseStudy] = useState<CaseStudyId | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
 
@@ -234,11 +238,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onLaunchExperience }) => {
 
         {/* Value Stream 2 & 3 (Clean Side-by-Side Business Outcome Cards) */}
         <div className="grid-2">
-          <article className="surface-card">
+          <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
             <div>
-              <span className="badge" style={{ marginBottom: '12px' }}>
-                CASE STUDY
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  Lab 1
+                </span>
+              </div>
               <h3
                 style={{
                   fontSize: '17px',
@@ -247,7 +254,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onLaunchExperience }) => {
                   marginBottom: '8px'
                 }}
               >
-                Workforce &amp; Shadow AI Protection
+                Workforce Identity Lifecycle &amp; 15m JIT
               </h3>
               <p
                 style={{
@@ -257,27 +264,38 @@ export const HomePage: React.FC<HomePageProps> = ({ onLaunchExperience }) => {
                   marginBottom: '16px'
                 }}
               >
-                Onboard employees in seconds, block unapproved AI tools, &amp; revoke access
-                instantly.
+                Test SCIM 2.0 Joiner/SoD rules, mint a 15-minute JIT token, and prove instant
+                Universal Logout (CAEP) revocation.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveCaseStudy('workforce')}
-              style={{
-                background: 'none',
-                border: 'none',
-                padding: 0,
-                color: '#0284c7',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                textAlign: 'left',
-                fontFamily: 'inherit'
-              }}
-            >
-              See Business Outcome &amp; Controls →
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onLaunchWorkforceLab}
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
+              >
+                <span>Launch Lab 1 Playground</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveCaseStudy('workforce')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  color: '#0284c7',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  fontFamily: 'inherit'
+                }}
+              >
+                Case Study →
+              </button>
+            </div>
           </article>
 
           <article className="surface-card">

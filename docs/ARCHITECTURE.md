@@ -56,10 +56,13 @@ flowchart TD
 
     subgraph Cloudflare ["Cloudflare Edge (0trust.dev)"]
         DNS["Cloudflare DNS (0trust.dev & www)"]
-        Pages["Cloudflare Pages (React Static Bundle)"]
+        Pages["Cloudflare Pages (React Static Bundle + ObservabilityBar.tsx)"]
+        MW["Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
+        FnLab1["Lab 1 APIs: /api/lab1/login-provision, request-jit, protected-call, logout"]
         FnState["Pages Function: /api/state"]
         FnReset["Pages Function: /api/admin/reset"]
-        KV["Workers KV (0TRUST_STATE)"]
+        IdP["Pluggable IdpAdapter (Edge WebCrypto / Entra / Okta)"]
+        KV["Workers KV (STATE_KV: playground + lab1:dir + lab1:revoked)"]
     end
 
     Deploy --> Pages
@@ -67,8 +70,12 @@ flowchart TD
     TF --> Pages
     TF --> KV
     DNS --> Pages
-    Pages --> FnState
-    Pages --> FnReset
+    Pages --> MW
+    MW --> FnLab1
+    MW --> FnState
+    MW --> FnReset
+    FnLab1 --> IdP
+    IdP <--> KV
     FnState <--> KV
     FnReset --> KV
     ResetWF --> FnReset
@@ -80,8 +87,8 @@ flowchart TD
 
 | Lab Route | Status | Deep-Dive Architecture |
 | :--- | :--- | :--- |
-| **`#/agentic-transaction`** | Live | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
-| **`#/workforce-journey`** | Planned (Lab 1) | [`docs/diagrams/lab1_platform_capability_zoomin.svg`](diagrams/lab1_platform_capability_zoomin.svg) |
+| **`#/workforce-journey`** | **Live (Lab 1)** | [`docs/diagrams/lab1_blueprint_topdown.svg`](diagrams/lab1_blueprint_topdown.svg) · [`docs/diagrams/lab1_platform_capability_zoomin.svg`](diagrams/lab1_platform_capability_zoomin.svg) |
+| **`#/agentic-transaction`** | **Live (Lab 2)** | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
 | **`#/secops-resilience`** | Case Study (Lab 3) | *Planned (`docs/labs/secops-resilience.md`)* |
 
 ---
