@@ -32,6 +32,15 @@ jobs:
       TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       TF_VAR_cloudflare_zone_id: "887eb432b70c1fe1324f0b03aba1f23c"
       TF_VAR_reset_webhook_secret: ${{ secrets.RESET_WEBHOOK_SECRET }}
+      TF_VAR_entra_ext_tenant_id: ${{ secrets.ENTRA_EXT_TENANT_ID }}
+      TF_VAR_entra_ext_client_id: ${{ secrets.ENTRA_EXT_CLIENT_ID }}
+      TF_VAR_entra_ext_client_secret: ${{ secrets.ENTRA_EXT_CLIENT_SECRET }}
+      TF_VAR_entra_ext_authority: ${{ secrets.ENTRA_EXT_AUTHORITY }}
+      TF_VAR_privileged_group_id: ${{ secrets.PRIVILEGED_GROUP_ID }}
+      TF_VAR_pam_api_url: ${{ secrets.PAM_API_URL }}
+      TF_VAR_pam_api_token: ${{ secrets.PAM_API_TOKEN }}
+      TF_VAR_otlp_endpoint: ${{ secrets.OTLP_ENDPOINT }}
+      TF_VAR_otlp_auth_header: ${{ secrets.OTLP_AUTH_HEADER }}
       GH_TOKEN: ${{ github.token }}
 
     steps:

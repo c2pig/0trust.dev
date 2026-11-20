@@ -111,9 +111,9 @@
   <!-- IdP Adapter Bar -->
   <rect x="60" y="490" width="1080" height="52" rx="8" fill="#0f172a" />
   <text x="80" y="514" fill="#ffffff" font-size="13" font-weight="700">Pluggable IdP Adapter (IdpAdapter)</text>
-  <text x="80" y="532" fill="#94a3b8" font-size="11.5">Default: $0/mo Edge WebCrypto + Cloudflare STATE_KV   |   Live Enterprise Connector: Microsoft Entra ID Service Principal / Okta M2M App</text>
+  <text x="80" y="532" fill="#94a3b8" font-size="11.5">Default: $0/mo Edge WebCrypto + STATE_KV   |   Live Mode: Entra External ID (Email OTP PKCE) + Graph + iam-demo pam-api</text>
   <rect x="975" y="502" width="146" height="28" rx="5" fill="#10b981" />
-  <text x="1048" y="520" fill="#03140d" font-size="11.5" font-weight="700" text-anchor="middle">ENTRA / OKTA READY</text>
+  <text x="1048" y="520" fill="#03140d" font-size="11.5" font-weight="700" text-anchor="middle">ENTRA CIAM READY</text>
 
   <!-- Vertical Arrows: Platform -> Observability -->
   <line x1="600" y1="558" x2="600" y2="604" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)" />
