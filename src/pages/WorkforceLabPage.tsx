@@ -3,12 +3,16 @@ import {
   ArrowLeft,
   ChevronDown,
   ChevronUp,
+  Clock,
   Cloud,
   KeyRound,
+  Lock,
   LogOut,
   Mail,
   Play,
   RotateCcw,
+  Shield,
+  User,
   Zap
 } from 'lucide-react';
 import {
@@ -90,7 +94,7 @@ const SCREEN_TITLES: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
   },
   3: {
     title: 'Test Access & Prove Instant Logout',
-    subtitle: 'Call the protected API, trigger Universal Logout, then test the same token again.'
+    subtitle: 'Verify role-based permissions across endpoints, then revoke the session mid-flight.'
   }
 };
 
@@ -247,7 +251,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     if (res.data.scim_record) setScimRecord(res.data.scim_record);
     setStep1Status({
       ok: true,
-      text: '✓ Base session created (scope: session:base · 0 APIs unlocked)'
+      text: 'Base session created (0 APIs unlocked)'
     });
   };
 
@@ -292,7 +296,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setJitRemainingSec(res.data.expires_in || 900);
     setPresentedJitToken(res.data.jit_jwt);
     if (res.data.scim_record) setScimRecord(res.data.scim_record);
-    setStep2Status({ ok: true, text: '✓ Elevated for 15 minutes (scope: admin:temp)' });
+    setStep2Status({ ok: true, text: 'Elevated for 15 minutes (scope: admin:temp)' });
   };
 
   const handleFastForward = () => {
@@ -377,9 +381,66 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
       ? { label: 'EXPIRED', bg: '#fef3c7', color: '#92400e' }
       : { label: `ACTIVE · ${formatCountdown(jitRemainingSec)}`, bg: '#ecfdf5', color: '#065f46' };
 
+  const unlockedApiCount =
+    (selectedRoles.length > 0 ? 1 : 0) +
+    (selectedRoles.includes('Payment Creator') ? 1 : 0) +
+    (selectedRoles.includes('Audit Approver') ? 1 : 0);
+
+  const hop1State = step1Status && !step1Status.ok ? 'error' : sessionJwt ? 'ok' : 'idle';
+  const hop2State = isRevoked
+    ? 'error'
+    : isFastForwarded
+      ? 'warn'
+      : jitJwt
+        ? 'ok'
+        : 'idle';
+  const any401 = Object.values(endpointResults).some((r) => r?.status === 401);
+  const any200 = Object.values(endpointResults).some((r) => r?.status === 200);
+  const hop3State =
+    isRevoked || any401 || (step2Status && !step2Status.ok && !jitJwt)
+      ? 'error'
+      : any200
+        ? 'ok'
+        : jitJwt && !isFastForwarded
+          ? 'ready'
+          : 'idle';
+
+  const nodeStyle = (st: 'idle' | 'ok' | 'warn' | 'error' | 'ready'): React.CSSProperties => {
+    const base: React.CSSProperties = {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '5px',
+      padding: '4px 8px',
+      borderRadius: '6px',
+      border: '1px solid',
+      fontSize: '11.5px',
+      fontWeight: 600,
+      transition: 'all 0.15s ease'
+    };
+    if (st === 'ok') return { ...base, backgroundColor: '#ecfdf5', borderColor: '#a7f3d0', color: '#065f46' };
+    if (st === 'ready') return { ...base, backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1e40af' };
+    if (st === 'warn') return { ...base, backgroundColor: '#fef3c7', borderColor: '#fde68a', color: '#92400e' };
+    if (st === 'error') return { ...base, backgroundColor: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' };
+    return { ...base, backgroundColor: '#f8fafc', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' };
+  };
+
+  const passport = isRevoked
+    ? { text: 'Revoked · CAEP session-revoked · 0/3 APIs', scope: 'REVOKED', dot: '#dc2626' }
+    : isFastForwarded
+      ? { text: 'Expired JIT · 00:00 · 0/3 APIs', scope: 'EXPIRED', dot: '#d97706' }
+      : jitJwt
+        ? {
+            text: `JIT Pass · ${formatCountdown(jitRemainingSec)} · ${unlockedApiCount}/3 APIs unlocked`,
+            scope: 'admin:temp',
+            dot: '#059669'
+          }
+        : sessionJwt
+          ? { text: 'Base Pass · Standing Access: None (0/3 APIs)', scope: 'session:base', dot: '#2563eb' }
+          : { text: 'No token yet — create a base session to begin', scope: '', dot: '#94a3b8' };
+
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-canvas)', paddingBottom: '120px' }}>
-      {/* Minimal Top Bar */}
+    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-canvas)', paddingBottom: '76px' }}>
+      {/* Compact Top Navigation */}
       <header
         style={{
           position: 'sticky',
@@ -388,37 +449,44 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
           backgroundColor: 'rgba(255,255,255,0.95)',
           backdropFilter: 'blur(10px)',
           borderBottom: '1px solid var(--border-subtle)',
-          padding: '10px 24px',
+          padding: '8px 20px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '12px',
+          gap: '10px',
           flexWrap: 'wrap'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button
             type="button"
             className="btn"
             onClick={onBackHome}
-            style={{ minHeight: '38px' }}
+            style={{ height: '32px', padding: '0 10px', fontSize: '12px' }}
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft size={13} />
             <span>Portfolio</span>
           </button>
-          <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+          <span
+            style={{
+              fontSize: '14px',
+              fontWeight: 600,
+              letterSpacing: '-0.015em',
+              color: 'var(--text-primary)'
+            }}
+          >
             Workforce Identity Lifecycle
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <div
             role="group"
             aria-label="Execution Mode"
             style={{
               display: 'inline-flex',
-              padding: '3px',
-              borderRadius: '8px',
+              padding: '2px',
+              borderRadius: '7px',
               backgroundColor: '#f1f5f9',
               border: '1px solid var(--border-subtle)'
             }}
@@ -430,12 +498,12 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                minHeight: '32px',
-                padding: '4px 10px',
-                borderRadius: '6px',
+                height: '28px',
+                padding: '0 10px',
+                borderRadius: '5px',
                 border: 'none',
                 fontSize: '12px',
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: 'pointer',
                 backgroundColor: labMode === 'sandbox' ? '#ffffff' : 'transparent',
                 color: labMode === 'sandbox' ? 'var(--text-primary)' : 'var(--text-muted)',
@@ -443,7 +511,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 fontFamily: 'inherit'
               }}
             >
-              <Zap size={13} color="#059669" />
+              <Zap size={12} color="#059669" />
               <span>Sandbox</span>
             </button>
             <button
@@ -453,12 +521,12 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                minHeight: '32px',
-                padding: '4px 10px',
-                borderRadius: '6px',
+                height: '28px',
+                padding: '0 10px',
+                borderRadius: '5px',
                 border: 'none',
                 fontSize: '12px',
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: 'pointer',
                 backgroundColor: labMode === 'entra-external-id' ? '#ffffff' : 'transparent',
                 color: labMode === 'entra-external-id' ? '#1d4ed8' : 'var(--text-muted)',
@@ -466,7 +534,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 fontFamily: 'inherit'
               }}
             >
-              <Cloud size={13} color="#2563eb" />
+              <Cloud size={12} color="#2563eb" />
               <span>Entra External ID</span>
             </button>
           </div>
@@ -475,36 +543,76 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
             type="button"
             className="btn"
             onClick={handleResetLab}
-            style={{ minHeight: '38px' }}
+            style={{ height: '32px', padding: '0 10px', fontSize: '12px' }}
           >
-            <RotateCcw size={14} />
+            <RotateCcw size={12} />
             <span>Reset</span>
           </button>
         </div>
       </header>
 
-      {/* Focused Single-Column Canvas */}
-      <main style={{ maxWidth: '680px', margin: '0 auto', padding: '28px 20px' }}>
-        {/* Subtle Progress Bar */}
-        <div style={{ marginBottom: '18px' }}>
+      {/* Compact Single-Column Workspace */}
+      <main style={{ maxWidth: '672px', margin: '0 auto', padding: '16px 16px 24px' }}>
+        {/* Unified Progress + Live Auth Strip + Token Passport */}
+        <section
+          aria-label="Live Auth Flow"
+          style={{
+            backgroundColor: '#ffffff',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: '12px',
+            padding: '10px 14px',
+            marginBottom: '10px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+        >
           <div
             style={{
               display: 'flex',
+              alignItems: 'center',
               justifyContent: 'space-between',
-              fontSize: '12px',
-              marginBottom: '6px'
+              gap: '8px',
+              flexWrap: 'wrap'
             }}
           >
-            <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-              Step {activeStep} of 3
-            </span>
-            <span style={{ color: 'var(--text-muted)' }}>
-              {labMode === 'entra-external-id' ? 'Entra External ID' : 'Edge Sandbox'}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+              <span style={nodeStyle('ready')}>
+                <User size={12} />
+                <span>User</span>
+              </span>
+              <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                {hop1State === 'error' ? '403' : hop1State === 'ok' ? 'ok' : ''}→
+              </span>
+              <span style={nodeStyle(hop1State)}>
+                <Lock size={12} />
+                <span>IdP / SoD</span>
+              </span>
+              <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                {hop2State === 'error' ? 'rev' : hop2State === 'ok' ? '15m' : ''}→
+              </span>
+              <span style={nodeStyle(hop2State)}>
+                <Clock size={12} />
+                <span>JIT PAM</span>
+              </span>
+              <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                {hop3State === 'error' ? 'blk' : hop3State === 'ok' ? '200' : ''}→
+              </span>
+              <span style={nodeStyle(hop3State)}>
+                <Shield size={12} />
+                <span>APIs</span>
+              </span>
+            </div>
+
+            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>
+              Step {activeStep} / 3
             </span>
           </div>
+
           <div
             style={{
-              height: '4px',
+              height: '3px',
               width: '100%',
               borderRadius: '999px',
               backgroundColor: 'var(--border-subtle)',
@@ -520,208 +628,96 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
               }}
             />
           </div>
-        </div>
 
-        {/* Live Auth Strip (4-Node Visual Flow + Morphing Token Passport) */}
-        {(() => {
-          const unlockedApiCount =
-            (selectedRoles.length > 0 ? 1 : 0) +
-            (selectedRoles.includes('Payment Creator') ? 1 : 0) +
-            (selectedRoles.includes('Audit Approver') ? 1 : 0);
-
-          const hop1State =
-            step1Status && !step1Status.ok
-              ? 'error'
-              : sessionJwt
-                ? 'ok'
-                : 'idle';
-          const hop2State = isRevoked
-            ? 'error'
-            : isFastForwarded
-              ? 'warn'
-              : jitJwt
-                ? 'ok'
-                : 'idle';
-          const any401 = Object.values(endpointResults).some((r) => r?.status === 401);
-          const any200 = Object.values(endpointResults).some((r) => r?.status === 200);
-          const hop3State =
-            isRevoked || any401 || (step2Status && !step2Status.ok && !jitJwt)
-              ? 'error'
-              : any200
-                ? 'ok'
-                : jitJwt && !isFastForwarded
-                  ? 'ready'
-                  : 'idle';
-
-          const chipStyle = (st: 'idle' | 'ok' | 'warn' | 'error' | 'ready'): React.CSSProperties => {
-            if (st === 'ok') return { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0', color: '#065f46' };
-            if (st === 'ready') return { backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1e40af' };
-            if (st === 'warn') return { backgroundColor: '#fef3c7', borderColor: '#fde68a', color: '#92400e' };
-            if (st === 'error') return { backgroundColor: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' };
-            return { backgroundColor: '#f8fafc', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' };
-          };
-
-          const passport = isRevoked
-            ? {
-                text: '🚫 Revoked · CAEP session-revoked · ⛔ 0/3 APIs',
-                ...chipStyle('error')
-              }
-            : isFastForwarded
-              ? {
-                  text: '⏳ Expired JIT · 00:00 · ⛔ 0/3 APIs',
-                  ...chipStyle('warn')
-                }
-              : jitJwt
-                ? {
-                    text: `⚡ JIT Pass · admin:temp · ⏱ ${formatCountdown(jitRemainingSec)} · 🔓 ${unlockedApiCount}/3 APIs`,
-                    ...chipStyle('ok')
-                  }
-                : sessionJwt
-                  ? {
-                      text: '🪪 Base Pass · session:base · 🔒 0/3 APIs unlocked',
-                      ...chipStyle('ready')
-                    }
-                  : {
-                      text: '🪪 No token yet · Create a base session to begin',
-                      ...chipStyle('idle')
-                    };
-
-          return (
-            <div
-              aria-label="Live Auth Flow Visualization"
-              style={{
-                backgroundColor: '#ffffff',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '14px',
-                padding: '12px 14px',
-                marginBottom: '14px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-                boxShadow: 'var(--shadow-sm)'
-              }}
-            >
-              {/* 4-Node Hop Strip */}
-              <div
+          <div
+            style={{
+              padding: '5px 10px',
+              borderRadius: '7px',
+              border: '1px solid var(--border-subtle)',
+              backgroundColor: '#f8fafc',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              flexWrap: 'wrap',
+              fontSize: '11.5px',
+              fontFamily: 'var(--font-mono)',
+              fontVariantNumeric: 'tabular-nums',
+              color: 'var(--text-secondary)'
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+              <span
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '6px',
-                  flexWrap: 'wrap',
-                  fontSize: '11.5px',
-                  fontWeight: 700
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '999px',
+                  backgroundColor: passport.dot,
+                  flexShrink: 0
+                }}
+              />
+              <span>{passport.text}</span>
+            </span>
+            {passport.scope && (
+              <span
+                style={{
+                  fontSize: '10.5px',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  color: 'var(--text-muted)'
                 }}
               >
-                <span
-                  style={{
-                    padding: '5px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid',
-                    ...chipStyle('ready')
-                  }}
-                >
-                  👤 User
-                </span>
-                <span style={{ fontSize: '11px', color: hop1State === 'error' ? '#dc2626' : hop1State === 'ok' ? '#059669' : '#94a3b8' }}>
-                  ──{hop1State === 'error' ? '✕ SoD' : hop1State === 'ok' ? '✓' : '·'}─►
-                </span>
-                <span
-                  style={{
-                    padding: '5px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid',
-                    ...chipStyle(hop1State)
-                  }}
-                >
-                  🪪 IdP / SoD
-                </span>
-                <span style={{ fontSize: '11px', color: hop2State === 'error' ? '#dc2626' : hop2State === 'ok' ? '#059669' : '#94a3b8' }}>
-                  ──{hop2State === 'error' ? '✕' : hop2State === 'ok' ? '✓' : '·'}─►
-                </span>
-                <span
-                  style={{
-                    padding: '5px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid',
-                    ...chipStyle(hop2State)
-                  }}
-                >
-                  ⏱ JIT PAM
-                </span>
-                <span style={{ fontSize: '11px', color: hop3State === 'error' ? '#dc2626' : hop3State === 'ok' ? '#059669' : '#94a3b8' }}>
-                  ──{hop3State === 'error' ? '✕' : hop3State === 'ok' ? '✓' : '·'}─►
-                </span>
-                <span
-                  style={{
-                    padding: '5px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid',
-                    ...chipStyle(hop3State)
-                  }}
-                >
-                  🛡 APIs
-                </span>
-              </div>
+                {passport.scope}
+              </span>
+            )}
+          </div>
+        </section>
 
-              {/* Morphing Token Passport */}
-              <div
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid',
-                  fontSize: '11.5px',
-                  fontFamily: 'var(--font-mono)',
-                  fontWeight: 600,
-                  backgroundColor: passport.backgroundColor,
-                  borderColor: passport.borderColor,
-                  color: passport.color
-                }}
-              >
-                {passport.text}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* Main Card */}
+        {/* Compact Main Card */}
         <section
           style={{
             backgroundColor: '#ffffff',
             border: '1px solid var(--border-subtle)',
-            borderRadius: '16px',
-            padding: '26px',
+            borderRadius: '12px',
+            padding: '18px 20px',
             boxShadow: 'var(--shadow-sm)',
             display: 'flex',
             flexDirection: 'column',
-            gap: '22px'
+            gap: '16px'
           }}
         >
-          {/* Clean 2-Line Screen Header */}
           <div>
-            <h1 style={{ fontSize: '19px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
+            <h1
+              style={{
+                fontSize: '16px',
+                fontWeight: 600,
+                letterSpacing: '-0.015em',
+                color: 'var(--text-primary)',
+                marginBottom: '2px'
+              }}
+            >
               {SCREEN_TITLES[activeStep].title}
             </h1>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+            <p style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
               {SCREEN_TITLES[activeStep].subtitle}
             </p>
           </div>
 
           {/* ==================== SCREEN 1 ==================== */}
           {activeStep === 1 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {labMode === 'entra-external-id' ? (
                 <div>
                   {entraError && (
                     <div
                       style={{
-                        marginBottom: '10px',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
+                        marginBottom: '8px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
                         backgroundColor: '#fef2f2',
                         border: '1px solid #fecaca',
                         color: '#991b1b',
-                        fontSize: '12.5px'
+                        fontSize: '12px'
                       }}
                     >
                       Entra OIDC Notice: <code>{entraError}</code>
@@ -730,36 +726,36 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   {entraIdentity ? (
                     <div
                       style={{
-                        padding: '12px 14px',
-                        borderRadius: '10px',
+                        padding: '8px 12px',
+                        borderRadius: '8px',
                         backgroundColor: '#ecfdf5',
                         border: '1px solid #a7f3d0',
                         color: '#065f46',
-                        fontSize: '12.5px',
+                        fontSize: '12px',
                         fontFamily: 'var(--font-mono)'
                       }}
                     >
-                      ✓ Verified · {entraIdentity.email} ({entraIdentity.oid.slice(0, 12)}…)
+                      Verified · {entraIdentity.email} ({entraIdentity.oid.slice(0, 12)}…)
                     </div>
                   ) : labConfig?.entra_external_id_configured ? (
                     <a
                       href="/api/lab1/entra/login"
                       className="btn btn-dark"
-                      style={{ minHeight: '42px' }}
+                      style={{ height: '36px', fontSize: '12.5px' }}
                     >
-                      <Mail size={15} />
+                      <Mail size={14} />
                       <span>Sign in with Email OTP</span>
                     </a>
                   ) : (
                     <div
                       style={{
-                        padding: '12px 14px',
-                        borderRadius: '10px',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
                         backgroundColor: '#eff6ff',
                         border: '1px solid #bfdbfe',
                         color: '#1e3a8a',
-                        fontSize: '12.5px',
-                        lineHeight: 1.5
+                        fontSize: '12px',
+                        lineHeight: 1.45
                       }}
                     >
                       <strong>Entra External ID not configured yet:</strong> Add{' '}
@@ -772,8 +768,8 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                    gap: '10px'
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                    gap: '8px'
                   }}
                 >
                   {PERSONAS.map((p) => {
@@ -785,21 +781,21 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                         onClick={() => setPersonaId(p.id)}
                         style={{
                           textAlign: 'left',
-                          minHeight: '52px',
-                          padding: '11px 13px',
-                          borderRadius: '10px',
+                          padding: '9px 11px',
+                          borderRadius: '8px',
                           border: active
                             ? '1.5px solid var(--accent-primary)'
                             : '1px solid var(--border-subtle)',
                           backgroundColor: active ? '#eff6ff' : '#f8fafc',
                           cursor: 'pointer',
-                          fontFamily: 'inherit'
+                          fontFamily: 'inherit',
+                          transition: 'all 0.15s ease'
                         }}
                       >
-                        <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
                           {p.name}
                         </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                           {p.department}
                         </div>
                       </button>
@@ -808,23 +804,22 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 </div>
               )}
 
-              {/* Role Toggles */}
               <div>
                 <div
                   style={{
-                    fontSize: '12px',
-                    fontWeight: 600,
+                    fontSize: '11.5px',
+                    fontWeight: 500,
                     color: 'var(--text-muted)',
-                    marginBottom: '8px'
+                    marginBottom: '6px'
                   }}
                 >
-                  Roles
+                  Eligible Roles
                 </div>
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                    gap: '10px'
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                    gap: '8px'
                   }}
                 >
                   {ALL_ROLES.map((role) => {
@@ -838,9 +833,9 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           gap: '8px',
-                          minHeight: '46px',
-                          padding: '10px 12px',
-                          borderRadius: '10px',
+                          height: '36px',
+                          padding: '0 10px',
+                          borderRadius: '8px',
                           border: isConflictRole
                             ? '1px solid #fecaca'
                             : checked
@@ -848,11 +843,11 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                               : '1px solid var(--border-subtle)',
                           backgroundColor: isConflictRole ? '#fef2f2' : '#f8fafc',
                           cursor: 'pointer',
-                          fontSize: '12.5px',
-                          fontWeight: 600
+                          fontSize: '12px',
+                          fontWeight: 500
                         }}
                       >
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
                           <input
                             type="checkbox"
                             checked={checked}
@@ -861,7 +856,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                           <span>{role}</span>
                         </span>
                         {isConflictRole && (
-                          <span style={{ fontSize: '11px', fontWeight: 700, color: '#dc2626' }}>
+                          <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#dc2626' }}>
                             SoD
                           </span>
                         )}
@@ -878,14 +873,16 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                     step1Loading || (labMode === 'entra-external-id' && !entraIdentity)
                   }
                   onClick={handleProvision}
-                  className={hasSodConflict ? 'btn' : 'btn btn-primary'}
+                  className="btn"
                   style={{
-                    minHeight: '42px',
-                    padding: '9px 18px',
-                    borderRadius: '10px',
+                    height: '36px',
+                    padding: '0 16px',
+                    borderRadius: '8px',
                     backgroundColor: hasSodConflict ? '#dc2626' : '#2563eb',
                     color: '#ffffff',
                     border: 'none',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
                     opacity:
                       step1Loading || (labMode === 'entra-external-id' && !entraIdentity)
                         ? 0.45
@@ -901,7 +898,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 {step1Status && (
                   <span
                     style={{
-                      fontSize: '12.5px',
+                      fontSize: '12px',
                       fontWeight: 600,
                       color: step1Status.ok ? '#059669' : '#dc2626'
                     }}
@@ -915,12 +912,15 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
           {/* ==================== SCREEN 2 ==================== */}
           {activeStep === 2 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div
                 style={{
-                  padding: '10px 14px',
-                  borderRadius: '10px',
-                  border: jitJwt && !isFastForwarded ? '1px solid #a7f3d0' : '1px solid var(--border-subtle)',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  border:
+                    jitJwt && !isFastForwarded
+                      ? '1px solid #a7f3d0'
+                      : '1px solid var(--border-subtle)',
                   backgroundColor: jitJwt && !isFastForwarded ? '#ecfdf5' : '#f8fafc',
                   display: 'flex',
                   alignItems: 'center',
@@ -933,6 +933,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 <span
                   style={{
                     fontFamily: 'var(--font-mono)',
+                    fontVariantNumeric: 'tabular-nums',
                     fontWeight: 600,
                     color: isStep2Tampered
                       ? '#92400e'
@@ -942,10 +943,10 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   }}
                 >
                   {isStep2Tampered
-                    ? '⚠ Modified token'
+                    ? 'Modified token'
                     : jitJwt && !isFastForwarded
-                      ? `🔓 Elevated (admin:temp · ${formatCountdown(jitRemainingSec)})`
-                      : '🔒 Standing Access: None (session:base)'}
+                      ? `Elevated (admin:temp · ${formatCountdown(jitRemainingSec)})`
+                      : 'Standing Access: None (session:base)'}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   {isStep2Tampered && (
@@ -985,17 +986,17 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
               {showRawStep2 && (
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={presentedSessionToken}
                   onChange={(e) => setPresentedSessionToken(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '10px',
-                    borderRadius: '10px',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
                     border: '1px solid var(--border-strong)',
                     backgroundColor: '#f8fafc',
                     fontFamily: 'var(--font-mono)',
-                    fontSize: '11.5px'
+                    fontSize: '11px'
                   }}
                 />
               )}
@@ -1005,12 +1006,12 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 onChange={(e) => setJustification(e.target.value)}
                 style={{
                   width: '100%',
-                  minHeight: '42px',
-                  padding: '9px 12px',
-                  borderRadius: '10px',
+                  height: '36px',
+                  padding: '0 10px',
+                  borderRadius: '8px',
                   border: '1px solid var(--border-strong)',
                   backgroundColor: '#ffffff',
-                  fontSize: '13px'
+                  fontSize: '12.5px'
                 }}
               >
                 {JUSTIFICATIONS.map((j) => (
@@ -1027,15 +1028,17 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   onClick={handleRequestJit}
                   className="btn"
                   style={{
-                    minHeight: '42px',
-                    padding: '9px 18px',
-                    borderRadius: '10px',
+                    height: '36px',
+                    padding: '0 16px',
+                    borderRadius: '8px',
                     backgroundColor: '#2563eb',
                     color: '#ffffff',
-                    border: 'none'
+                    border: 'none',
+                    fontSize: '12.5px',
+                    fontWeight: 600
                   }}
                 >
-                  <KeyRound size={15} />
+                  <KeyRound size={14} />
                   <span>{step2Loading ? 'Elevating…' : 'Elevate for 15 Minutes'}</span>
                 </button>
 
@@ -1048,7 +1051,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                     border: 'none',
                     padding: 0,
                     color: 'var(--text-secondary)',
-                    fontSize: '12.5px',
+                    fontSize: '12px',
                     fontWeight: 600,
                     textDecoration: 'underline',
                     cursor: 'pointer'
@@ -1061,16 +1064,17 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   <>
                     <span
                       style={{
-                        minHeight: '42px',
-                        padding: '0 14px',
-                        borderRadius: '10px',
+                        height: '36px',
+                        padding: '0 12px',
+                        borderRadius: '8px',
                         border: isFastForwarded ? '1px solid #fde68a' : '1px solid #a7f3d0',
                         backgroundColor: isFastForwarded ? '#fef3c7' : '#ecfdf5',
                         color: isFastForwarded ? '#92400e' : '#065f46',
                         display: 'inline-flex',
                         alignItems: 'center',
                         fontFamily: 'var(--font-mono)',
-                        fontSize: '13px',
+                        fontVariantNumeric: 'tabular-nums',
+                        fontSize: '12.5px',
                         fontWeight: 700
                       }}
                     >
@@ -1086,7 +1090,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                           border: 'none',
                           padding: 0,
                           color: '#92400e',
-                          fontSize: '12.5px',
+                          fontSize: '12px',
                           fontWeight: 600,
                           textDecoration: 'underline',
                           cursor: 'pointer'
@@ -1102,7 +1106,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
               {step2Status && (
                 <div
                   style={{
-                    fontSize: '12.5px',
+                    fontSize: '12px',
                     fontWeight: 600,
                     color: step2Status.ok ? '#059669' : '#dc2626'
                   }}
@@ -1115,7 +1119,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
           {/* ==================== SCREEN 3 ==================== */}
           {activeStep === 3 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div
                 style={{
                   display: 'flex',
@@ -1134,16 +1138,17 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   }}
                 >
                   {isStep3Tampered
-                    ? '⚠ Modified token'
+                    ? 'Modified token'
                     : `Roles: ${selectedRoles.join(', ')}`}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span
                     style={{
-                      padding: '4px 10px',
+                      padding: '2px 8px',
                       borderRadius: '999px',
-                      fontSize: '11.5px',
+                      fontSize: '11px',
                       fontFamily: 'var(--font-mono)',
+                      fontVariantNumeric: 'tabular-nums',
                       fontWeight: 700,
                       backgroundColor: step3Badge.bg,
                       color: step3Badge.color
@@ -1188,26 +1193,26 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
               {showRawStep3 && (
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={presentedJitToken}
                   onChange={(e) => setPresentedJitToken(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '10px',
-                    borderRadius: '10px',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
                     border: '1px solid var(--border-strong)',
                     backgroundColor: '#f8fafc',
                     fontFamily: 'var(--font-mono)',
-                    fontSize: '11.5px'
+                    fontSize: '11px'
                   }}
                 />
               )}
 
-              {/* 3-Endpoint Enforcement Matrix */}
+              {/* Compact 3-Endpoint Enforcement Matrix */}
               <div
                 style={{
                   border: '1px solid var(--border-subtle)',
-                  borderRadius: '12px',
+                  borderRadius: '10px',
                   overflow: 'hidden'
                 }}
               >
@@ -1219,46 +1224,49 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                       ? { text: '200 Allowed', bg: '#ecfdf5', color: '#065f46' }
                       : res.status === 403
                         ? { text: '403 Forbidden', bg: '#fef3c7', color: '#92400e' }
-                        : { text: `401 ${res.data.error === 'TOKEN_EXPIRED' ? 'Expired' : 'Revoked'}`, bg: '#fef2f2', color: '#991b1b' };
+                        : {
+                            text: `401 ${res.data.error === 'TOKEN_EXPIRED' ? 'Expired' : 'Revoked'}`,
+                            bg: '#fef2f2',
+                            color: '#991b1b'
+                          };
 
                   return (
                     <div
                       key={ep.key}
                       style={{
-                        padding: '12px 14px',
-                        backgroundColor: '#ffffff',
+                        padding: '8px 12px',
+                        backgroundColor: '#f8fafc',
                         borderTop: idx === 0 ? 'none' : '1px solid var(--border-subtle)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: '10px',
+                        gap: '8px',
                         flexWrap: 'wrap'
                       }}
                     >
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
                             {ep.label}
                           </span>
                           <span
                             style={{
-                              fontSize: '11px',
-                              padding: '1px 7px',
+                              fontSize: '10.5px',
+                              padding: '1px 6px',
                               borderRadius: '4px',
-                              backgroundColor: '#f1f5f9',
+                              backgroundColor: '#e2e8f0',
                               color: '#475569',
-                              fontWeight: 600
+                              fontWeight: 500
                             }}
                           >
-                            Requires {ep.requiredRole}
+                            {ep.requiredRole}
                           </span>
                         </div>
                         <div
                           style={{
-                            fontSize: '11.5px',
+                            fontSize: '11px',
                             fontFamily: 'var(--font-mono)',
-                            color: 'var(--text-muted)',
-                            marginTop: '2px'
+                            color: 'var(--text-muted)'
                           }}
                         >
                           {ep.method} {ep.path}
@@ -1268,11 +1276,12 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span
                           style={{
-                            padding: '4px 9px',
+                            padding: '2px 8px',
                             borderRadius: '999px',
-                            fontSize: '11.5px',
+                            fontSize: '11px',
                             fontFamily: 'var(--font-mono)',
-                            fontWeight: 700,
+                            fontVariantNumeric: 'tabular-nums',
+                            fontWeight: 600,
                             backgroundColor: pill.bg,
                             color: pill.color
                           }}
@@ -1284,7 +1293,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                           disabled={step3Loading}
                           onClick={() => handleTestEndpoint(ep.key)}
                           className="btn"
-                          style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }}
+                          style={{ height: '28px', padding: '0 10px', fontSize: '11.5px' }}
                         >
                           Test
                         </button>
@@ -1294,22 +1303,24 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 })}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   disabled={step3Loading}
                   onClick={handleTestAllEndpoints}
                   className="btn"
                   style={{
-                    minHeight: '42px',
-                    padding: '9px 18px',
-                    borderRadius: '10px',
+                    height: '36px',
+                    padding: '0 16px',
+                    borderRadius: '8px',
                     backgroundColor: '#2563eb',
                     color: '#ffffff',
-                    border: 'none'
+                    border: 'none',
+                    fontSize: '12.5px',
+                    fontWeight: 600
                   }}
                 >
-                  <Play size={14} />
+                  <Play size={13} />
                   <span>Test All Endpoints</span>
                 </button>
 
@@ -1319,15 +1330,17 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   onClick={handleUniversalLogout}
                   className="btn"
                   style={{
-                    minHeight: '42px',
-                    padding: '9px 16px',
-                    borderRadius: '10px',
+                    height: '36px',
+                    padding: '0 14px',
+                    borderRadius: '8px',
                     backgroundColor: '#fef2f2',
                     borderColor: '#fecaca',
-                    color: '#991b1b'
+                    color: '#991b1b',
+                    fontSize: '12.5px',
+                    fontWeight: 600
                   }}
                 >
-                  <LogOut size={14} />
+                  <LogOut size={13} />
                   <span>Universal Logout</span>
                 </button>
               </div>
@@ -1335,29 +1348,29 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
               {logoutResult && Object.keys(endpointResults).length === 0 && (
                 <div
                   style={{
-                    padding: '12px 14px',
-                    borderRadius: '10px',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
                     border: '1px solid #fde68a',
                     backgroundColor: '#fef3c7',
                     color: '#92400e',
-                    fontSize: '12.5px'
+                    fontSize: '12px'
                   }}
                 >
                   <strong>Session Revoked:</strong> Click <em>Test All Endpoints</em> again to verify
-                  every endpoint now rejects the token with HTTP 401.
+                  HTTP 401.
                 </div>
               )}
             </div>
           )}
 
           {/* Collapsible Glass-Box Inspector */}
-          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '14px' }}>
+          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
             <button
               type="button"
               onClick={() => setGlassBoxOpen((v) => !v)}
               style={{
                 width: '100%',
-                minHeight: '34px',
+                height: '28px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -1376,29 +1389,30 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
+                  fontSize: '11px',
                   fontFamily: 'var(--font-mono)'
                 }}
               >
                 <span>{directoryStatusLabel}</span>
-                {glassBoxOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                {glassBoxOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </span>
             </button>
 
             {glassBoxOpen && (
               <div
                 style={{
-                  marginTop: '12px',
+                  marginTop: '8px',
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                  gap: '12px'
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: '10px'
                 }}
               >
                 <pre
                   style={{
                     backgroundColor: '#0f172a',
                     color: '#e2e8f0',
-                    padding: '12px',
-                    borderRadius: '10px',
+                    padding: '10px',
+                    borderRadius: '8px',
                     fontSize: '11px',
                     overflowX: 'auto',
                     margin: 0
@@ -1410,8 +1424,8 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   style={{
                     backgroundColor: '#0f172a',
                     color: '#93c5fd',
-                    padding: '12px',
-                    borderRadius: '10px',
+                    padding: '10px',
+                    borderRadius: '8px',
                     fontSize: '11px',
                     overflowX: 'auto',
                     margin: 0
@@ -1423,11 +1437,11 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
             )}
           </div>
 
-          {/* Clean < Previous | Dots | Next > Footer */}
+          {/* Compact < Previous | Dots | Next > Footer */}
           <div
             style={{
               borderTop: '1px solid var(--border-subtle)',
-              paddingTop: '16px',
+              paddingTop: '12px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between'
@@ -1438,7 +1452,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
               className="btn"
               disabled={activeStep === 1}
               onClick={() => setActiveStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s))}
-              style={{ minHeight: '40px', opacity: activeStep === 1 ? 0.35 : 1 }}
+              style={{ height: '34px', padding: '0 14px', fontSize: '12px', opacity: activeStep === 1 ? 0.35 : 1 }}
             >
               ← Previous
             </button>
@@ -1448,8 +1462,8 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 <span
                   key={dot}
                   style={{
-                    width: activeStep === dot ? '9px' : '7px',
-                    height: activeStep === dot ? '9px' : '7px',
+                    width: activeStep === dot ? '8px' : '6px',
+                    height: activeStep === dot ? '8px' : '6px',
                     borderRadius: '999px',
                     backgroundColor:
                       activeStep === dot ? 'var(--accent-primary)' : 'var(--border-strong)'
@@ -1463,7 +1477,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
               className="btn btn-dark"
               disabled={!canGoNext}
               onClick={() => setActiveStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s))}
-              style={{ minHeight: '40px', opacity: canGoNext ? 1 : 0.35 }}
+              style={{ height: '34px', padding: '0 14px', fontSize: '12px', opacity: canGoNext ? 1 : 0.35 }}
             >
               Next →
             </button>
