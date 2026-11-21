@@ -522,6 +522,168 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
           </div>
         </div>
 
+        {/* Live Auth Strip (4-Node Visual Flow + Morphing Token Passport) */}
+        {(() => {
+          const unlockedApiCount =
+            (selectedRoles.length > 0 ? 1 : 0) +
+            (selectedRoles.includes('Payment Creator') ? 1 : 0) +
+            (selectedRoles.includes('Audit Approver') ? 1 : 0);
+
+          const hop1State =
+            step1Status && !step1Status.ok
+              ? 'error'
+              : sessionJwt
+                ? 'ok'
+                : 'idle';
+          const hop2State = isRevoked
+            ? 'error'
+            : isFastForwarded
+              ? 'warn'
+              : jitJwt
+                ? 'ok'
+                : 'idle';
+          const any401 = Object.values(endpointResults).some((r) => r?.status === 401);
+          const any200 = Object.values(endpointResults).some((r) => r?.status === 200);
+          const hop3State =
+            isRevoked || any401 || (step2Status && !step2Status.ok && !jitJwt)
+              ? 'error'
+              : any200
+                ? 'ok'
+                : jitJwt && !isFastForwarded
+                  ? 'ready'
+                  : 'idle';
+
+          const chipStyle = (st: 'idle' | 'ok' | 'warn' | 'error' | 'ready'): React.CSSProperties => {
+            if (st === 'ok') return { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0', color: '#065f46' };
+            if (st === 'ready') return { backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1e40af' };
+            if (st === 'warn') return { backgroundColor: '#fef3c7', borderColor: '#fde68a', color: '#92400e' };
+            if (st === 'error') return { backgroundColor: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' };
+            return { backgroundColor: '#f8fafc', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' };
+          };
+
+          const passport = isRevoked
+            ? {
+                text: '🚫 Revoked · CAEP session-revoked · ⛔ 0/3 APIs',
+                ...chipStyle('error')
+              }
+            : isFastForwarded
+              ? {
+                  text: '⏳ Expired JIT · 00:00 · ⛔ 0/3 APIs',
+                  ...chipStyle('warn')
+                }
+              : jitJwt
+                ? {
+                    text: `⚡ JIT Pass · admin:temp · ⏱ ${formatCountdown(jitRemainingSec)} · 🔓 ${unlockedApiCount}/3 APIs`,
+                    ...chipStyle('ok')
+                  }
+                : sessionJwt
+                  ? {
+                      text: '🪪 Base Pass · session:base · 🔒 0/3 APIs unlocked',
+                      ...chipStyle('ready')
+                    }
+                  : {
+                      text: '🪪 No token yet · Create a base session to begin',
+                      ...chipStyle('idle')
+                    };
+
+          return (
+            <div
+              aria-label="Live Auth Flow Visualization"
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '14px',
+                padding: '12px 14px',
+                marginBottom: '14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                boxShadow: 'var(--shadow-sm)'
+              }}
+            >
+              {/* 4-Node Hop Strip */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '6px',
+                  flexWrap: 'wrap',
+                  fontSize: '11.5px',
+                  fontWeight: 700
+                }}
+              >
+                <span
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid',
+                    ...chipStyle('ready')
+                  }}
+                >
+                  👤 User
+                </span>
+                <span style={{ fontSize: '11px', color: hop1State === 'error' ? '#dc2626' : hop1State === 'ok' ? '#059669' : '#94a3b8' }}>
+                  ──{hop1State === 'error' ? '✕ SoD' : hop1State === 'ok' ? '✓' : '·'}─►
+                </span>
+                <span
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid',
+                    ...chipStyle(hop1State)
+                  }}
+                >
+                  🪪 IdP / SoD
+                </span>
+                <span style={{ fontSize: '11px', color: hop2State === 'error' ? '#dc2626' : hop2State === 'ok' ? '#059669' : '#94a3b8' }}>
+                  ──{hop2State === 'error' ? '✕' : hop2State === 'ok' ? '✓' : '·'}─►
+                </span>
+                <span
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid',
+                    ...chipStyle(hop2State)
+                  }}
+                >
+                  ⏱ JIT PAM
+                </span>
+                <span style={{ fontSize: '11px', color: hop3State === 'error' ? '#dc2626' : hop3State === 'ok' ? '#059669' : '#94a3b8' }}>
+                  ──{hop3State === 'error' ? '✕' : hop3State === 'ok' ? '✓' : '·'}─►
+                </span>
+                <span
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid',
+                    ...chipStyle(hop3State)
+                  }}
+                >
+                  🛡 APIs
+                </span>
+              </div>
+
+              {/* Morphing Token Passport */}
+              <div
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid',
+                  fontSize: '11.5px',
+                  fontFamily: 'var(--font-mono)',
+                  fontWeight: 600,
+                  backgroundColor: passport.backgroundColor,
+                  borderColor: passport.borderColor,
+                  color: passport.color
+                }}
+              >
+                {passport.text}
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Main Card */}
         <section
           style={{
