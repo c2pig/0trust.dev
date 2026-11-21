@@ -245,7 +245,25 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setSessionClaims(res.data.decoded_claims || null);
     setPresentedSessionToken(res.data.session_jwt);
     if (res.data.scim_record) setScimRecord(res.data.scim_record);
-    setStep1Status({ ok: true, text: '✓ Session token minted' });
+    setStep1Status({
+      ok: true,
+      text: '✓ Base session created (scope: session:base · 0 APIs unlocked)'
+    });
+  };
+
+  const handleTestBaseToken = async () => {
+    setStep2Loading(true);
+    const res = await callLab1Api<Lab1ProtectedData>('/api/lab1/protected-call', {
+      sessionId,
+      bearerToken: presentedSessionToken,
+      body: { target_endpoint: 'ledger_read' }
+    });
+    recordSpan(res.span);
+    setStep2Loading(false);
+    setStep2Status({
+      ok: false,
+      text: `HTTP ${res.status} · ${res.data.message || 'Standing privilege denied (base session cannot access APIs).'}`
+    });
   };
 
   const handleRequestJit = async () => {
@@ -274,7 +292,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setJitRemainingSec(res.data.expires_in || 900);
     setPresentedJitToken(res.data.jit_jwt);
     if (res.data.scim_record) setScimRecord(res.data.scim_record);
-    setStep2Status({ ok: true, text: '✓ 15m JIT token granted' });
+    setStep2Status({ ok: true, text: '✓ Elevated for 15 minutes (scope: admin:temp)' });
   };
 
   const handleFastForward = () => {
@@ -716,7 +734,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                     ? 'Provisioning…'
                     : hasSodConflict
                       ? 'Test SoD Policy (Blocked)'
-                      : 'Provision Session'}
+                      : 'Create Base Session'}
                 </button>
                 {step1Status && (
                   <span
@@ -740,8 +758,8 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 style={{
                   padding: '10px 14px',
                   borderRadius: '10px',
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: '#f8fafc',
+                  border: jitJwt && !isFastForwarded ? '1px solid #a7f3d0' : '1px solid var(--border-subtle)',
+                  backgroundColor: jitJwt && !isFastForwarded ? '#ecfdf5' : '#f8fafc',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -754,10 +772,18 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   style={{
                     fontFamily: 'var(--font-mono)',
                     fontWeight: 600,
-                    color: isStep2Tampered ? '#92400e' : '#059669'
+                    color: isStep2Tampered
+                      ? '#92400e'
+                      : jitJwt && !isFastForwarded
+                        ? '#065f46'
+                        : '#475569'
                   }}
                 >
-                  {isStep2Tampered ? '⚠ Modified token' : '✓ Session active'}
+                  {isStep2Tampered
+                    ? '⚠ Modified token'
+                    : jitJwt && !isFastForwarded
+                      ? `🔓 Elevated (admin:temp · ${formatCountdown(jitRemainingSec)})`
+                      : '🔒 Standing Access: None (session:base)'}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   {isStep2Tampered && (
@@ -848,7 +874,25 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   }}
                 >
                   <KeyRound size={15} />
-                  <span>{step2Loading ? 'Granting…' : 'Grant 15m Admin Access'}</span>
+                  <span>{step2Loading ? 'Elevating…' : 'Elevate for 15 Minutes'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={step2Loading}
+                  onClick={handleTestBaseToken}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    color: 'var(--text-secondary)',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    textDecoration: 'underline',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Test Base Token (403)
                 </button>
 
                 {jitJwt && (
