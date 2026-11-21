@@ -219,11 +219,11 @@ export const ObservabilityBar: React.FC<ObservabilityBarProps> = ({ spans, onCle
         <div
           style={{
             borderTop: '1px solid #1e293b',
-            padding: '14px 24px 18px',
+            padding: '14px 20px 18px',
             maxHeight: '300px',
             overflowY: 'auto',
             display: 'grid',
-            gridTemplateColumns: 'minmax(320px, 1.15fr) minmax(320px, 1fr)',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
             gap: '16px'
           }}
         >

@@ -87,7 +87,7 @@ flowchart TD
 
 | Lab Route | Status | Deep-Dive Architecture |
 | :--- | :--- | :--- |
-| **`#/workforce-journey`** | **Live (Lab 1)** | [`docs/diagrams/lab1_blueprint_topdown.svg`](diagrams/lab1_blueprint_topdown.svg) · [`docs/diagrams/lab1_platform_capability_zoomin.svg`](diagrams/lab1_platform_capability_zoomin.svg) |
+| **`#/workforce-journey`** | **Live (Lab 1 · Focused Wizard)** | [`docs/diagrams/lab1_blueprint_topdown.svg`](diagrams/lab1_blueprint_topdown.svg) · [`docs/diagrams/lab1_platform_capability_zoomin.svg`](diagrams/lab1_platform_capability_zoomin.svg) |
 | **`#/agentic-transaction`** | **Live (Lab 2)** | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
 | **`#/secops-resilience`** | Case Study (Lab 3) | *Planned (`docs/labs/secops-resilience.md`)* |
 
