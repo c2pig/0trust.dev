@@ -54,6 +54,8 @@ export interface Lab1JitData {
   pam_api_status?: string;
 }
 
+export type Lab1TargetEndpoint = 'ledger_read' | 'payment_create' | 'payment_approve';
+
 export interface Lab1ProtectedData {
   status?: string;
   error?: string;
@@ -61,6 +63,7 @@ export interface Lab1ProtectedData {
   message?: string;
   http_status?: number;
   resource?: string;
+  required_role?: string;
   action?: string;
   actor?: string;
   roles?: string[];
@@ -326,10 +329,20 @@ async function runBrowserFallback(
   }
 
   if (path === '/api/lab1/protected-call') {
+    const endpointRules: Record<Lab1TargetEndpoint, { resource: string; requiredRoles: string[]; requiredLabel: string }> = {
+      ledger_read: { resource: 'GET /api/v1/ledger/read', requiredRoles: ['Viewer', 'Payment Creator', 'Audit Approver'], requiredLabel: 'Viewer' },
+      payment_create: { resource: 'POST /api/v1/payments/create', requiredRoles: ['Payment Creator'], requiredLabel: 'Payment Creator' },
+      payment_approve: { resource: 'POST /api/v1/payments/approve', requiredRoles: ['Audit Approver'], requiredLabel: 'Audit Approver' }
+    };
+    const ep = (body.target_endpoint as Lab1TargetEndpoint) in endpointRules
+      ? (body.target_endpoint as Lab1TargetEndpoint)
+      : 'ledger_read';
+    const rule = endpointRules[ep];
+
     const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
-    if (!token) return { status: 401, data: { error: 'MISSING_BEARER_TOKEN', message: 'Authorization Bearer token required.' } };
+    if (!token) return { status: 401, data: { error: 'MISSING_BEARER_TOKEN', resource: rule.resource, message: 'Authorization Bearer token required.' } };
     const v = await fallbackVerifyJwt(token);
-    if (!v.valid || !v.payload) return { status: 401, data: { error: 'INVALID_TOKEN', message: v.error } };
+    if (!v.valid || !v.payload) return { status: 401, data: { error: 'INVALID_TOKEN', resource: rule.resource, message: v.error } };
     const p = v.payload;
     if (
       fallbackRevokedSet.has(`${sessionId}:${p.jti}`) ||
@@ -340,8 +353,9 @@ async function runBrowserFallback(
         data: {
           error: 'TOKEN_REVOKED',
           code: 'CAEP_SESSION_REVOKED',
+          resource: rule.resource,
           jti: p.jti,
-          message: 'HTTP 401 Revoked: Token rejected because Universal Logout (OpenID CAEP) revoked this session.'
+          message: 'HTTP 401 Revoked: Session was terminated by Universal Logout (OpenID CAEP).'
         }
       };
     }
@@ -350,31 +364,47 @@ async function runBrowserFallback(
         status: 401,
         data: {
           error: 'TOKEN_EXPIRED',
+          resource: rule.resource,
           jti: p.jti,
           message: 'HTTP 401 Expired: 15-minute JIT elevation window has elapsed.'
         }
       };
     }
     if (p.scope !== 'admin:temp' || p.token_type !== 'jit_elevated') {
-      return { status: 403, data: { error: 'INSUFFICIENT_SCOPE', message: 'Standing privilege denied. Present 15m JIT token.' } };
+      return { status: 403, data: { error: 'INSUFFICIENT_SCOPE', resource: rule.resource, message: 'Standing privilege denied. Present 15m JIT token.' } };
+    }
+    const rolesArr = Array.isArray(p.roles) ? (p.roles as string[]) : [];
+    if (!rolesArr.some((r) => rule.requiredRoles.includes(r))) {
+      return {
+        status: 403,
+        data: {
+          error: 'ROLE_DENIED',
+          resource: rule.resource,
+          required_role: rule.requiredLabel,
+          token_roles: rolesArr,
+          message: `HTTP 403 Forbidden: Token lacks required role "${rule.requiredLabel}".`
+        }
+      };
     }
     return {
       status: 200,
       data: {
         status: 'AUTHORIZED',
         http_status: 200,
-        resource: '/api/v1/treasury/wire-approval',
-        action: body.action || 'READ_TREASURY_AUDIT_LEDGER',
+        resource: rule.resource,
+        required_role: rule.requiredLabel,
+        action: body.action || ep.toUpperCase(),
         actor: p.email,
-        roles: p.roles,
+        roles: rolesArr,
         scope: p.scope,
         jti: p.jti,
         remaining_seconds: Math.max(0, Number(p.exp) - nowSec),
         verified_checks: [
           'WebCrypto HMAC-SHA256 signature valid',
+          'Revocation check: NOT REVOKED',
           'Token exp > now (within 15m JIT window)',
           'Scope == admin:temp (JIT elevated)',
-          'Revocation check: NOT REVOKED'
+          `RBAC role check: "${rule.requiredLabel}" present`
         ]
       }
     };

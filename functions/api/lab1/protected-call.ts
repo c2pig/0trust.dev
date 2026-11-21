@@ -15,6 +15,29 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+type TargetEndpoint = 'ledger_read' | 'payment_create' | 'payment_approve';
+
+const ENDPOINT_RULES: Record<
+  TargetEndpoint,
+  { resource: string; requiredRoles: string[]; requiredLabel: string }
+> = {
+  ledger_read: {
+    resource: 'GET /api/v1/ledger/read',
+    requiredRoles: ['Viewer', 'Payment Creator', 'Audit Approver'],
+    requiredLabel: 'Viewer'
+  },
+  payment_create: {
+    resource: 'POST /api/v1/payments/create',
+    requiredRoles: ['Payment Creator'],
+    requiredLabel: 'Payment Creator'
+  },
+  payment_approve: {
+    resource: 'POST /api/v1/payments/approve',
+    requiredRoles: ['Audit Approver'],
+    requiredLabel: 'Audit Approver'
+  }
+};
+
 export async function onRequestPost(context: {
   request: Request;
   env: Lab1Env;
@@ -30,10 +53,16 @@ export async function onRequestPost(context: {
     );
   }
 
-  let body: { action?: string; simulate_expired?: boolean; sessionId?: string } = {};
+  let body: {
+    action?: string;
+    target_endpoint?: TargetEndpoint;
+    simulate_expired?: boolean;
+    sessionId?: string;
+  } = {};
   try {
     body = (await context.request.json()) as {
       action?: string;
+      target_endpoint?: TargetEndpoint;
       simulate_expired?: boolean;
       sessionId?: string;
     };
@@ -41,12 +70,19 @@ export async function onRequestPost(context: {
     // Optional JSON body
   }
 
+  const endpointKey: TargetEndpoint =
+    body.target_endpoint && body.target_endpoint in ENDPOINT_RULES
+      ? body.target_endpoint
+      : 'ledger_read';
+  const rule = ENDPOINT_RULES[endpointKey];
+
   // 1. Validate JWT signature
   const verified = await verifyLab1Jwt(token, context.env.LAB1_JWT_SECRET);
   if (!verified.valid || !verified.decoded) {
     return jsonResponse(
       {
         error: 'INVALID_TOKEN',
+        resource: rule.resource,
         message: verified.error || 'Token signature verification failed.'
       },
       401
@@ -71,9 +107,10 @@ export async function onRequestPost(context: {
       {
         error: 'TOKEN_REVOKED',
         code: 'CAEP_SESSION_REVOKED',
+        resource: rule.resource,
         jti: claims.jti,
         message:
-          'HTTP 401 Revoked: Token rejected by Protected API Gatekeeper because Universal Logout (OpenID CAEP) revoked this session.'
+          'HTTP 401 Revoked: Session was terminated by Universal Logout (OpenID CAEP).'
       },
       401
     );
@@ -84,9 +121,10 @@ export async function onRequestPost(context: {
     return jsonResponse(
       {
         error: 'TOKEN_EXPIRED',
+        resource: rule.resource,
         jti: claims.jti,
         message:
-          'HTTP 401 Expired: 15-minute JIT elevation window has elapsed. Standing privilege is zero; re-request JIT in Step 2.'
+          'HTTP 401 Expired: 15-minute JIT elevation window has elapsed.'
       },
       401
     );
@@ -97,8 +135,25 @@ export async function onRequestPost(context: {
     return jsonResponse(
       {
         error: 'INSUFFICIENT_SCOPE',
+        resource: rule.resource,
         message:
-          'HTTP 403 Standing Privilege Denied: Base Session Token cannot access privileged treasury APIs. Request a 15m JIT Token in Step 2.'
+          'HTTP 403 Standing Privilege Denied: Request a 15m JIT Token in Step 2.'
+      },
+      403
+    );
+  }
+
+  // 5. Enforce Endpoint RBAC Matrix against JWT roles claim
+  const tokenRoles = Array.isArray(claims.roles) ? claims.roles : [];
+  const hasRequiredRole = tokenRoles.some((r) => rule.requiredRoles.includes(r));
+  if (!hasRequiredRole) {
+    return jsonResponse(
+      {
+        error: 'ROLE_DENIED',
+        resource: rule.resource,
+        required_role: rule.requiredLabel,
+        token_roles: tokenRoles,
+        message: `HTTP 403 Forbidden: Token lacks required role "${rule.requiredLabel}".`
       },
       403
     );
@@ -107,18 +162,20 @@ export async function onRequestPost(context: {
   return jsonResponse({
     status: 'AUTHORIZED',
     http_status: 200,
-    resource: '/api/v1/treasury/wire-approval',
-    action: body.action || 'READ_TREASURY_AUDIT_LEDGER',
+    resource: rule.resource,
+    required_role: rule.requiredLabel,
+    action: body.action || endpointKey.toUpperCase(),
     actor: claims.email,
-    roles: claims.roles,
+    roles: tokenRoles,
     scope: claims.scope,
     jti: claims.jti,
     remaining_seconds: Math.max(0, claims.exp - nowSec),
     verified_checks: [
       'WebCrypto HMAC-SHA256 signature valid',
+      'STATE_KV revocation check: NOT REVOKED',
       'Token exp > now (within 15m JIT window)',
       'Scope == admin:temp (JIT elevated)',
-      'STATE_KV revocation check: NOT REVOKED'
+      `RBAC role check: "${rule.requiredLabel}" present`
     ]
   });
 }

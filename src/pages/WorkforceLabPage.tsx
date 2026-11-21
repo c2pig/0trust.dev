@@ -26,13 +26,44 @@ import {
   Lab1JitData,
   Lab1LogoutData,
   Lab1ProtectedData,
-  Lab1ProvisionData
+  Lab1ProvisionData,
+  Lab1TargetEndpoint
 } from '../engine/lab1Client';
 import { ObservabilityBar } from '../components/ObservabilityBar';
 
 export interface WorkforceLabPageProps {
   onBackHome: () => void;
 }
+
+const STEP3_ENDPOINTS: {
+  key: Lab1TargetEndpoint;
+  method: string;
+  path: string;
+  label: string;
+  requiredRole: string;
+}[] = [
+  {
+    key: 'ledger_read',
+    method: 'GET',
+    path: '/api/v1/ledger/read',
+    label: 'View Audit Ledger',
+    requiredRole: 'Viewer'
+  },
+  {
+    key: 'payment_create',
+    method: 'POST',
+    path: '/api/v1/payments/create',
+    label: 'Create Payment Batch',
+    requiredRole: 'Payment Creator'
+  },
+  {
+    key: 'payment_approve',
+    method: 'POST',
+    path: '/api/v1/payments/approve',
+    label: 'Approve Wire Release',
+    requiredRole: 'Audit Approver'
+  }
+];
 
 const PERSONAS: { id: Lab1PersonaId; name: string; department: string }[] = [
   { id: 'alex-chen', name: 'Alex Chen', department: 'Finance Ops' },
@@ -101,10 +132,9 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
   const [presentedJitToken, setPresentedJitToken] = useState<string>('');
   const [showRawStep3, setShowRawStep3] = useState(false);
   const [step3Loading, setStep3Loading] = useState(false);
-  const [protectedResult, setProtectedResult] = useState<{
-    status: number;
-    data: Lab1ProtectedData;
-  } | null>(null);
+  const [endpointResults, setEndpointResults] = useState<
+    Partial<Record<Lab1TargetEndpoint, { status: number; data: Lab1ProtectedData }>>
+  >({});
   const [logoutResult, setLogoutResult] = useState<Lab1LogoutData | null>(null);
 
   // Progressive Disclosure Glass-Box & Observability
@@ -168,7 +198,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setIsFastForwarded(false);
     setPresentedJitToken('');
     setShowRawStep3(false);
-    setProtectedResult(null);
+    setEndpointResults({});
     setLogoutResult(null);
     setScimRecord(null);
     setSpans([]);
@@ -253,19 +283,46 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setStep2Status({ ok: false, text: 'Expired · Step 3 will reject with HTTP 401' });
   };
 
-  const handleProtectedCall = async () => {
+  const handleTestEndpoint = async (endpointKey: Lab1TargetEndpoint) => {
     setStep3Loading(true);
     const res = await callLab1Api<Lab1ProtectedData>('/api/lab1/protected-call', {
       sessionId,
       bearerToken: presentedJitToken,
       body: {
-        action: 'APPROVE_TREASURY_LEDGER_READ',
+        target_endpoint: endpointKey,
         simulate_expired: isFastForwarded
       }
     });
     recordSpan(res.span);
     setStep3Loading(false);
-    setProtectedResult({ status: res.status, data: res.data });
+    setEndpointResults((prev) => ({
+      ...prev,
+      [endpointKey]: { status: res.status, data: res.data }
+    }));
+  };
+
+  const handleTestAllEndpoints = async () => {
+    setStep3Loading(true);
+    const results = await Promise.all(
+      STEP3_ENDPOINTS.map(async (ep) => {
+        const res = await callLab1Api<Lab1ProtectedData>('/api/lab1/protected-call', {
+          sessionId,
+          bearerToken: presentedJitToken,
+          body: {
+            target_endpoint: ep.key,
+            simulate_expired: isFastForwarded
+          }
+        });
+        return { key: ep.key, res };
+      })
+    );
+    results.forEach(({ res }) => recordSpan(res.span));
+    const nextMap: Partial<Record<Lab1TargetEndpoint, { status: number; data: Lab1ProtectedData }>> = {};
+    results.forEach(({ key, res }) => {
+      nextMap[key] = { status: res.status, data: res.data };
+    });
+    setEndpointResults(nextMap);
+    setStep3Loading(false);
   };
 
   const handleUniversalLogout = async () => {
@@ -283,7 +340,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     recordSpan(res.span);
     setStep3Loading(false);
     setLogoutResult(res.data);
-    setProtectedResult(null);
+    setEndpointResults({});
     if (res.data.scim_record) setScimRecord(res.data.scim_record);
   };
 
@@ -855,64 +912,39 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div
                 style={{
-                  padding: '14px 16px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: '#f8fafc',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '12px',
+                  gap: '10px',
                   flexWrap: 'wrap'
                 }}
               >
-                <div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    Treasury Wire Approval API
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '11.5px',
-                      fontFamily: 'var(--font-mono)',
-                      color: 'var(--text-muted)'
-                    }}
-                  >
-                    /api/v1/treasury/wire-approval
-                  </div>
-                </div>
                 <span
                   style={{
-                    padding: '4px 10px',
-                    borderRadius: '999px',
-                    fontSize: '11.5px',
-                    fontFamily: 'var(--font-mono)',
-                    fontWeight: 700,
-                    backgroundColor: step3Badge.bg,
-                    color: step3Badge.color
-                  }}
-                >
-                  {step3Badge.label}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  fontSize: '12px'
-                }}
-              >
-                <span
-                  style={{
+                    fontSize: '12px',
                     fontFamily: 'var(--font-mono)',
                     color: isStep3Tampered ? '#92400e' : 'var(--text-muted)',
                     fontWeight: isStep3Tampered ? 600 : 400
                   }}
                 >
-                  {isStep3Tampered ? '⚠ Modified token' : 'Using 15m JIT token'}
+                  {isStep3Tampered
+                    ? '⚠ Modified token'
+                    : `Roles: ${selectedRoles.join(', ')}`}
                 </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontFamily: 'var(--font-mono)',
+                      fontWeight: 700,
+                      backgroundColor: step3Badge.bg,
+                      color: step3Badge.color
+                    }}
+                  >
+                    {step3Badge.label}
+                  </span>
                   {isStep3Tampered && (
                     <button
                       type="button"
@@ -965,11 +997,102 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 />
               )}
 
+              {/* 3-Endpoint Enforcement Matrix */}
+              <div
+                style={{
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '12px',
+                  overflow: 'hidden'
+                }}
+              >
+                {STEP3_ENDPOINTS.map((ep, idx) => {
+                  const res = endpointResults[ep.key];
+                  const pill = !res
+                    ? { text: '—', bg: '#f1f5f9', color: '#64748b' }
+                    : res.status === 200
+                      ? { text: '200 Allowed', bg: '#ecfdf5', color: '#065f46' }
+                      : res.status === 403
+                        ? { text: '403 Forbidden', bg: '#fef3c7', color: '#92400e' }
+                        : { text: `401 ${res.data.error === 'TOKEN_EXPIRED' ? 'Expired' : 'Revoked'}`, bg: '#fef2f2', color: '#991b1b' };
+
+                  return (
+                    <div
+                      key={ep.key}
+                      style={{
+                        padding: '12px 14px',
+                        backgroundColor: '#ffffff',
+                        borderTop: idx === 0 ? 'none' : '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                            {ep.label}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              padding: '1px 7px',
+                              borderRadius: '4px',
+                              backgroundColor: '#f1f5f9',
+                              color: '#475569',
+                              fontWeight: 600
+                            }}
+                          >
+                            Requires {ep.requiredRole}
+                          </span>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '11.5px',
+                            fontFamily: 'var(--font-mono)',
+                            color: 'var(--text-muted)',
+                            marginTop: '2px'
+                          }}
+                        >
+                          {ep.method} {ep.path}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span
+                          style={{
+                            padding: '4px 9px',
+                            borderRadius: '999px',
+                            fontSize: '11.5px',
+                            fontFamily: 'var(--font-mono)',
+                            fontWeight: 700,
+                            backgroundColor: pill.bg,
+                            color: pill.color
+                          }}
+                        >
+                          {pill.text}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={step3Loading}
+                          onClick={() => handleTestEndpoint(ep.key)}
+                          className="btn"
+                          style={{ minHeight: '34px', padding: '4px 12px', fontSize: '12px' }}
+                        >
+                          Test
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   disabled={step3Loading}
-                  onClick={handleProtectedCall}
+                  onClick={handleTestAllEndpoints}
                   className="btn"
                   style={{
                     minHeight: '42px',
@@ -981,7 +1104,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   }}
                 >
                   <Play size={14} />
-                  <span>Test API Access</span>
+                  <span>Test All Endpoints</span>
                 </button>
 
                 <button
@@ -1003,28 +1126,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 </button>
               </div>
 
-              {protectedResult && (
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    border:
-                      protectedResult.status === 200
-                        ? '1px solid #a7f3d0'
-                        : '1px solid #fecaca',
-                    backgroundColor: protectedResult.status === 200 ? '#ecfdf5' : '#fef2f2',
-                    color: protectedResult.status === 200 ? '#065f46' : '#991b1b',
-                    fontSize: '12.5px'
-                  }}
-                >
-                  <strong>HTTP {protectedResult.status}</strong> ·{' '}
-                  {protectedResult.status === 200
-                    ? `Authorized (${protectedResult.data.resource})`
-                    : protectedResult.data.message || protectedResult.data.error}
-                </div>
-              )}
-
-              {logoutResult && !protectedResult && (
+              {logoutResult && Object.keys(endpointResults).length === 0 && (
                 <div
                   style={{
                     padding: '12px 14px',
@@ -1035,8 +1137,8 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                     fontSize: '12.5px'
                   }}
                 >
-                  <strong>Session Revoked:</strong> Click <em>Test API Access</em> again to verify
-                  the token is now blocked.
+                  <strong>Session Revoked:</strong> Click <em>Test All Endpoints</em> again to verify
+                  every endpoint now rejects the token with HTTP 401.
                 </div>
               )}
             </div>
