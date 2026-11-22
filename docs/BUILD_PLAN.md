@@ -22,9 +22,9 @@
 | **Sprint 12** | **Lab 4**: DevSecOps & Supply-Chain Gatekeeper (`/devsecops-gatekeeper`) | 📋 **Planned** | SBOM (Syft) + SAST/IaC scan + Sigstore Cosign + OPA/Rego admission gate (`$0`) |
 | **Sprint 13** | **Lab 5**: Zero-Trust SASE & Browser-to-Origin Tunnel (`/sase-tunnel`) | 📋 **Planned** | Cloudflare Access + Tunnel + Gateway DNS filtering (`$0` Free Tier) |
 | **Sprint 14** | **Lab 6**: Live SecOps Detection & Automated SOAR Playbook (`/secops-soar`) | 📋 **Planned** | Sigma detection + Workers Logs/D1 + CAEP/WAF containment webhook (`$0`) |
-| **Sprint 15** | **Lab 7**: Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`) | 📋 **Planned** | Edge DLP/Tokenization + WebCrypto envelope encryption + Tenant key revocation (`$0`) |
+| **Sprint 15** | **Lab 7**: Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`) | ✅ **Complete** | Edge DLP/Tokenization + WebCrypto envelope encryption + Tenant key revocation (`$0`) |
 | **Sprint 16** | **Lab 8**: Continuous Compliance & BNM RMiT / ISO 27001 Mapper (`/grc-compliance`) | 📋 **Planned** | Automated posture checks mapped to BNM RMiT, NIST CSF 2.0 & ISO 27001 (`$0`) |
-| **Sprint 17** | **Lab 9**: Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`) | 📋 **Planned** | Interactive ransomware/outage tabletop + R2 Object Lock + RTO/RPO scoring (`$0`) |
+| **Sprint 17** | **Lab 9**: Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`) | ✅ **Complete** | Interactive ransomware/outage tabletop + R2 Object Lock + RTO/RPO scoring (`$0`) |
 
 ---
 
@@ -102,10 +102,10 @@
 
 ---
 
-### 📋 Sprint 15: Lab 7 — Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`)
+### ✅ Sprint 15: Lab 7 — Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`)
 > *Domains: Data Security Architecture (#6) · Application Security (#5) — Cost: `$0` (or `~$1/mo` optional AWS KMS CMK)*
-- [ ] **Stage 1 (Edge DLP & Tokenization)**: Classify and mask/tokenize PII/PCI payloads (NRIC/SSN, credit cards, sensitive prompt data) in a Cloudflare Worker before storage or LLM inference.
-- [ ] **Stage 2 (Envelope Encryption & Crypto-Shredding)**: Encrypt records with **WebCrypto API** (DEK wrapped by tenant KEK in D1/KV); provide a **"Revoke Tenant Key"** action proving immediate cryptographic unreadable state.
+- [x] **Stage 1 (Edge DLP & Tokenization)**: Classify and mask/tokenize PII/PCI payloads (NRIC/SSN, credit cards, sensitive prompt data) in a Cloudflare Worker before storage or LLM inference.
+- [x] **Stage 2 (Envelope Encryption & Crypto-Shredding)**: Encrypt records with **WebCrypto API** (DEK wrapped by tenant KEK in D1/KV); provide a **"Revoke Tenant Key"** action proving immediate cryptographic unreadable state.
 
 ---
 
@@ -116,7 +116,7 @@
 
 ---
 
-### 📋 Sprint 17: Lab 9 — Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`)
+### ✅ Sprint 17: Lab 9 — Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`)
 > *Domains: Business Continuity & Resilience (#13) · Security Operations (#8) · Network Security Architecture (#3) — Cost: `$0`*
-- [ ] **Stage 1 (Crisis Scenario Runner)**: Interactive tabletop scenarios (*Ransomware encrypts primary DB*, *Primary Cloud Region / IdP outage*) on `0trust.dev`.
-- [ ] **Stage 2 (Immutability & RTO/RPO Scoring)**: Model **Cloudflare R2 Object Lock** immutable restore vs. warm standby failover and break-glass access without IdP, calculating live **RTO/RPO** outcomes.
+- [x] **Stage 1 (Crisis Scenario Runner)**: Interactive tabletop scenarios (*Ransomware encrypts primary DB*, *Primary Cloud Region / IdP outage*) on `0trust.dev`.
+- [x] **Stage 2 (Immutability & RTO/RPO Scoring)**: Model **Cloudflare R2 Object Lock** immutable restore vs. warm standby failover and break-glass access without IdP, calculating live **RTO/RPO** outcomes.
