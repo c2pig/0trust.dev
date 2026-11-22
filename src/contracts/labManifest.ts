@@ -37,7 +37,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Test SCIM 2.0 Joiner/SoD rules, mint a 15-minute JIT token, and prove instant Universal Logout (CAEP) revocation.',
     repo: 'c2pig/0trust-lab-workforce-journey',
     routePath: '/workforce-journey',
-    standaloneUrl: 'https://workforce-journey.lab.0trust.dev',
+    standaloneUrl: 'https://lab-workforce-journey.0trust.dev',
     localDevPort: 5174,
     archetype: 'A',
     seats: [
@@ -90,7 +90,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Let AI assistants help review high-value customer orders while ensuring they never bypass spending limits or human approval.',
     repo: 'c2pig/0trust-lab-agentic-transaction',
     routePath: '/agentic-transaction',
-    standaloneUrl: 'https://agentic-transaction.lab.0trust.dev',
+    standaloneUrl: 'https://lab-agentic-transaction.0trust.dev',
     localDevPort: 5175,
     archetype: 'A+C',
     seats: [
@@ -137,7 +137,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Tokenize PII/PCI at the edge, encrypt with real browser WebCrypto envelope keys, and prove irreversible tenant key revocation.',
     repo: 'c2pig/0trust-lab-data-byok',
     routePath: '/data-byok',
-    standaloneUrl: 'https://data-byok.lab.0trust.dev',
+    standaloneUrl: 'https://lab-data-byok.0trust.dev',
     localDevPort: 5176,
     archetype: 'A',
     seats: [
@@ -176,7 +176,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Simulate ransomware and primary IdP outages with immutable R2 Object Lock, 2-of-2 break-glass quorum, and live RTO/RPO scoring.',
     repo: 'c2pig/0trust-lab-resilience-tabletop',
     routePath: '/resilience-tabletop',
-    standaloneUrl: 'https://resilience-tabletop.lab.0trust.dev',
+    standaloneUrl: 'https://lab-resilience-tabletop.0trust.dev',
     localDevPort: 5177,
     archetype: 'B',
     seats: [
