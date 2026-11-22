@@ -19,6 +19,12 @@
 | **Sprint 9** | **Value Stream 2** (`/workforce-journey`) | 📋 **Planned** | JML/SCIM/JIT + Cloudflare CASB/SASE + Okta ITP/SSF/CAEP |
 | **Sprint 10** | **Value Stream 3** (`/secops-resilience`) | 📋 **Planned** | SLSA L3 / Cosign / AI-BOM + Canary Tripwires + 3-Tier Kill Switch |
 | **Sprint 11** | Live Cloud Mode (`☁️ Live Cloud`) & Cross-Repo Contract Sync | 📋 **Planned** | Cloudflare Turnstile + Edge KV 100/day circuit breaker + `repository_dispatch` |
+| **Sprint 12** | **Lab 4**: DevSecOps & Supply-Chain Gatekeeper (`/devsecops-gatekeeper`) | 📋 **Planned** | SBOM (Syft) + SAST/IaC scan + Sigstore Cosign + OPA/Rego admission gate (`$0`) |
+| **Sprint 13** | **Lab 5**: Zero-Trust SASE & Browser-to-Origin Tunnel (`/sase-tunnel`) | 📋 **Planned** | Cloudflare Access + Tunnel + Gateway DNS filtering (`$0` Free Tier) |
+| **Sprint 14** | **Lab 6**: Live SecOps Detection & Automated SOAR Playbook (`/secops-soar`) | 📋 **Planned** | Sigma detection + Workers Logs/D1 + CAEP/WAF containment webhook (`$0`) |
+| **Sprint 15** | **Lab 7**: Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`) | 📋 **Planned** | Edge DLP/Tokenization + WebCrypto envelope encryption + Tenant key revocation (`$0`) |
+| **Sprint 16** | **Lab 8**: Continuous Compliance & BNM RMiT / ISO 27001 Mapper (`/grc-compliance`) | 📋 **Planned** | Automated posture checks mapped to BNM RMiT, NIST CSF 2.0 & ISO 27001 (`$0`) |
+| **Sprint 17** | **Lab 9**: Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`) | 📋 **Planned** | Interactive ransomware/outage tabletop + R2 Object Lock + RTO/RPO scoring (`$0`) |
 
 ---
 
@@ -70,3 +76,47 @@
 - [ ] Implement **Cloudflare Turnstile** + Edge KV daily circuit breaker (`100 live calls/day` cap, falling back gracefully to `$0` Guided Sandbox).
 - [ ] Add `repository_dispatch` triggers in `managed-infrastructure`, `agent-governance`, `iam-demo`, and `now-erp-overlay-app` so policy/schema updates automatically sync contracts into `0trust.dev`.
 - [ ] Add **GitHub Profile Pinning** across the top 6 repositories (`0trust.dev`, `cross-cloud-agent-identity`, `agent-governance`, `now-erp-overlay-app`, `managed-infrastructure`, `attack-vector-navigator`).
+
+---
+
+### 📋 Sprint 12: Lab 4 — DevSecOps & Supply-Chain Gatekeeper (`/devsecops-gatekeeper`)
+> *Domains: DevSecOps & Pipeline Security (#11) · Application Security (#5) · Security Architecture Governance (#14) — Cost: `$0`*
+- [ ] **Stage 1 (PR Security Gate Simulation)**: Interactive "Deploy PR" runner comparing clean vs. poisoned dependency, leaked secret, and unpinned GitHub Action scenarios.
+- [ ] **Stage 2 (SBOM & Keyless Attestation)**: Generate CycloneDX/SPDX SBOM via **Syft**, scan via **Gitleaks / Semgrep / Trivy / Checkov**, and sign artifacts keyless via **Sigstore Cosign** (OIDC).
+- [ ] **Stage 3 (Policy-as-Code Admission)**: Evaluate **OPA/Rego** admission gate before deploy, persisting attestation & gate results in Cloudflare Worker + D1 (free tier).
+
+---
+
+### 📋 Sprint 13: Lab 5 — Zero-Trust SASE & Browser-to-Origin Tunnel (`/sase-tunnel`)
+> *Domains: Network Security Architecture (#3) · Zero Trust Architecture (#2) · Infrastructure & Endpoint Security (#7) — Cost: `$0`*
+- [ ] **Stage 1 (Identity-Aware Access)**: Route private internal app access through **Cloudflare Access + Cloudflare Tunnel** (free tier up to 50 users), contrasting compliant Okta/Auth0 + managed posture vs. unmanaged device blocks.
+- [ ] **Stage 2 (DNS Security & Egress Filtering)**: Interactive **Cloudflare Gateway DNS** policy toggle blocking simulated C2 and data-exfiltration domains at the edge with live policy-evaluation trace.
+
+---
+
+### 📋 Sprint 14: Lab 6 — Live SecOps Detection & Automated SOAR Playbook (`/secops-soar`)
+> *Domains: Security Operations (#8) · Vulnerability & Threat Management (#9) · Business Continuity & Resilience (#13) — Cost: `$0`*
+- [ ] **Stage 1 (Attack Telemetry)**: One-click attack simulations (credential stuffing, impossible travel, public bucket misconfig + canary token trigger) streaming into **Workers Logs / D1 / Queues**.
+- [ ] **Stage 2 (Detection & SOAR Containment)**: Match **Sigma-style** detection rules, auto-create an incident, and fire containment webhooks (Auth0/Okta session revocation, Cloudflare WAF IP/ASN block, and Lab 3 Kill Switch integration).
+- [ ] **Stage 3 (Post-Incident Timeline)**: Auto-generate a structured incident timeline for tabletop and resilience review.
+
+---
+
+### 📋 Sprint 15: Lab 7 — Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`)
+> *Domains: Data Security Architecture (#6) · Application Security (#5) — Cost: `$0` (or `~$1/mo` optional AWS KMS CMK)*
+- [ ] **Stage 1 (Edge DLP & Tokenization)**: Classify and mask/tokenize PII/PCI payloads (NRIC/SSN, credit cards, sensitive prompt data) in a Cloudflare Worker before storage or LLM inference.
+- [ ] **Stage 2 (Envelope Encryption & Crypto-Shredding)**: Encrypt records with **WebCrypto API** (DEK wrapped by tenant KEK in D1/KV); provide a **"Revoke Tenant Key"** action proving immediate cryptographic unreadable state.
+
+---
+
+### 📋 Sprint 16: Lab 8 — Continuous Compliance & BNM RMiT / ISO 27001 Mapper (`/grc-compliance`)
+> *Domains: Governance, Risk & Compliance (#10) · Cloud Security Architecture (#4) · Security Architecture Governance (#14) — Cost: `$0`*
+- [ ] **Stage 1 (Live Posture Ingestion)**: Collect automated checks from GitHub Actions (`Prowler` / `Steampipe` / `diagram-check` / IAM & DLP states across Labs 1–7) into Cloudflare Worker + D1.
+- [ ] **Stage 2 (Regulatory Control Mapping)**: Map posture signals to **BNM RMiT**, **NIST CSF 2.0**, and **ISO 27001** clauses with live **Pass / Drift / Evidence Link** status and an interactive drift-injection toggle.
+
+---
+
+### 📋 Sprint 17: Lab 9 — Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`)
+> *Domains: Business Continuity & Resilience (#13) · Security Operations (#8) · Network Security Architecture (#3) — Cost: `$0`*
+- [ ] **Stage 1 (Crisis Scenario Runner)**: Interactive tabletop scenarios (*Ransomware encrypts primary DB*, *Primary Cloud Region / IdP outage*) on `0trust.dev`.
+- [ ] **Stage 2 (Immutability & RTO/RPO Scoring)**: Model **Cloudflare R2 Object Lock** immutable restore vs. warm standby failover and break-glass access without IdP, calculating live **RTO/RPO** outcomes.
