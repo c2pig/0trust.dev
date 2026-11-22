@@ -1,23 +1,36 @@
 # 0trust.dev Ecosystem Map (Two-Way Global ↔ Local Diagram Registry)
 
-This file is the **single source of truth** linking `0trust.dev` (Global Portfolio & Labs) to all **5 distributed pillar repositories** (Local Architectures).
+This file is the **single source of truth** linking `0trust.dev` (Global Master Hub & Shared Shell) to all **4 Model 1 Standalone Lab Repositories** and **5 Upstream Pillar Repositories**.
 
 ---
 
-## 1. Repository Ownership & Diagram Sync Matrix
+## 1. Model 1 Standalone Lab Repositories (`0trust-lab-*`)
 
-| Repository | Local Role | Labs Powered on `0trust.dev` | Global Diagrams to Sync (`0trust.dev`) | Local Architecture Target |
+Each Model 1 lab repository owns its full vertical slice: Seat UI, browser fallback engine, Edge Pages Functions (`/api/<slug>/*`), lab-scoped `infra/terraform/` (consuming `managed-infrastructure` modules & shared `STATE_KV`), `lab.manifest.json`, and local `docs/ARCHITECTURE.md`.
+
+| Repository | Standalone URL | Archetype | `STATE_KV` Prefixes | Local Architecture Target |
+| :--- | :--- | :---: | :--- | :--- |
+| **`c2pig/0trust-lab-workforce-journey`** | `https://workforce-journey.lab.0trust.dev` | **A** (3-Seat) | `lab1:dir:`, `lab1:jit-req:`, `lab1:revoked:` | `0trust-lab-workforce-journey/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-agentic-transaction`** | `https://agentic-transaction.lab.0trust.dev` | **A + C** (3-Seat + POE) | `lab2:agentic:`, `lab2:cap:`, `playground:v1:` | `0trust-lab-agentic-transaction/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-data-byok`** | `https://data-byok.lab.0trust.dev` | **A** (3-Seat) | `lab7:byok:` | `0trust-lab-data-byok/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-resilience-tabletop`** | `https://resilience-tabletop.lab.0trust.dev` | **B** (2-Seat War Room) | `lab9:resilience:` | `0trust-lab-resilience-tabletop/docs/ARCHITECTURE.md` |
+
+---
+
+## 2. Master Hub, Common Platform & Upstream Pillar Repositories
+
+| Repository | Local Role | Labs Powered | Global Diagrams to Sync (`0trust.dev`) | Local Architecture Target |
 | :--- | :--- | :--- | :--- | :--- |
-| **`c2pig/0trust.dev`** *(Master Hub)* | Portfolio Hub, Setup-Wizard UI, Cloudflare Edge APIs, `_middleware.ts` | **All Labs (1–3)** | `docs/diagrams/platform_capability_zoomin.svg`<br/>`docs/diagrams/lab*_topdown.svg` | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) |
-| **`c2pig/iam-demo`** | Workforce IAM (SCIM 2.0, JML, SoD, 15m JIT PIM) | **Lab 1** (`Workforce Identity Lifecycle`) | `docs/diagrams/workforce_journey_blueprint_topdown.svg`<br/>`docs/diagrams/workforce_journey_platform_capability_zoomin.svg` | `iam-demo/docs/ARCHITECTURE.md` |
-| **`c2pig/cross-cloud-agent-identity`** | Delegated Agent Identity (Auth0 strip, Okta ID-JAG, GCP↔AWS OBO) | **Lab 2** (`AI Agent ERP Overlay`) | `docs/diagrams/platform_capability_zoomin.svg`<br/>`docs/labs/agentic-transaction.md` | `cross-cloud-agent-identity/docs/ARCHITECTURE.md` |
-| **`c2pig/agent-governance`** | MCP Policy Proxy (RBAC, DLP, Prompt-Injection Canary, Kill Switch) | **Lab 2** & **Lab 3** | `docs/diagrams/platform_capability_zoomin.svg`<br/>`docs/labs/agentic-transaction.md` | `agent-governance/docs/ARCHITECTURE.md` |
-| **`c2pig/now-erp-overlay-app`** | ServiceNow Fluent ERP Overlay (Bedrock SigV4 Advisory + HITL Gate) | **Lab 2** (`AI Agent ERP Overlay`) | `docs/labs/agentic-transaction.md`<br/>`docs/diagrams/platform_capability_zoomin.svg` | `now-erp-overlay-app/docs/ARCHITECTURE.md` |
-| **`c2pig/managed-infrastructure`** | Multi-Cloud Terraform IaC (`cross-cloud-trust`, `agent-runtime`, `iam-zero-trust`) | **All Labs (1–3)** | `docs/diagrams/platform_capability_zoomin.svg`<br/>`docs/diagrams/lab*_platform_capability_zoomin.svg` | `managed-infrastructure/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust.dev`** *(Master Hub)* | Portfolio Hub (`HomePage.tsx`), Shared Shell (`src/shell/`), `labManifest.ts`, `_middleware.ts`, Weekly Reset (`/api/admin/reset`) | **All Labs** | `docs/diagrams/platform_capability_zoomin.svg`<br/>`docs/ARCHITECTURE.md` | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) |
+| **`c2pig/managed-infrastructure`** | Common Platform IaC (`STATE_KV`, Zones, `modules/cloudflare-pages-lab`, `modules/entra-external-ciam`, `aws-gcp-oidc-trust`) | **All Labs** | `docs/diagrams/platform_capability_zoomin.svg` | `managed-infrastructure/docs/ARCHITECTURE.md` |
+| **`c2pig/iam-demo`** | Upstream Workforce IAM & PAM API (SCIM 2.0, JML, SoD, 15m JIT PIM) | `0trust-lab-workforce-journey` | `docs/diagrams/workforce_journey_blueprint_topdown.svg`<br/>`docs/diagrams/workforce_journey_platform_capability_zoomin.svg` | `iam-demo/docs/ARCHITECTURE.md` |
+| **`c2pig/cross-cloud-agent-identity`** | Upstream Delegated Agent Identity (Auth0 strip, Okta ID-JAG `900s`, GCP↔AWS OBO) | `0trust-lab-agentic-transaction` | `docs/diagrams/platform_capability_zoomin.svg` | `cross-cloud-agent-identity/docs/ARCHITECTURE.md` |
+| **`c2pig/agent-governance`** | Upstream MCP Policy Proxy & DLP Rules (`DLP-001..004`, RBAC, HITL, Kill Switch) | `0trust-lab-agentic-transaction`, `0trust-lab-data-byok` | `docs/diagrams/platform_capability_zoomin.svg` | `agent-governance/docs/ARCHITECTURE.md` |
+| **`c2pig/now-erp-overlay-app`** | Upstream ServiceNow Fluent ERP Overlay (Bedrock SigV4 Advisory + HITL Gate) | `0trust-lab-agentic-transaction` | `docs/diagrams/platform_capability_zoomin.svg` | `now-erp-overlay-app/docs/ARCHITECTURE.md` |
 
 ---
 
-## 2. Two-Way Sync Protocol
+## 3. Two-Way Sync Protocol
 
-1. **Local → Global**: When a pillar repo changes a public contract, API, role model, or Terraform output, update `<pillar-repo>/docs/ARCHITECTURE.md` **and** update the matching Global SVG(s) in `0trust.dev/docs/diagrams/`.
-2. **Global → Local**: When `0trust.dev` introduces a new lab capability or backend contract, update `0trust.dev/docs/diagrams/` **and** update the affected pillar repo's `docs/ARCHITECTURE.md`.
+1. **Local → Global**: When a `0trust-lab-*` or pillar repo changes an internal UI/helper, it updates only its local `docs/ARCHITECTURE.md` and `docs/diagrams/*.svg`. When it changes a public boundary (`lab.manifest.json`, Edge API routes, KV prefixes, or Terraform outputs), it also updates `0trust.dev/docs/diagrams/platform_capability_zoomin.svg` and `0trust.dev/src/contracts/labManifest.ts`.
+2. **Global → Local**: When `0trust.dev` or `managed-infrastructure` updates the shared Lab Shell (`src/shell/`), `_middleware.ts`, or common Terraform modules, affected `0trust-lab-*` repos sync the update and update their local `docs/ARCHITECTURE.md`.
