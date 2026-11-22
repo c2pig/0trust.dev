@@ -3,6 +3,8 @@ import {
   CrisisScenarioId,
   InfrastructureTierId,
   PostIncidentTimelineEntry,
+  ProbeDeleteApiResponse,
+  R2MutationAction,
   RecoveryChoices,
   RedTeamScenarioId,
   ResilienceAuditEvent,
@@ -13,6 +15,7 @@ import {
   TabletopStage,
   TierHealth
 } from '../contracts/resilienceContract';
+import { ObservabilitySpan } from '../types';
 
 function randomHex(bytes: number): string {
   const arr = new Uint8Array(bytes);
@@ -24,6 +27,10 @@ function randomHex(bytes: number): string {
     }
   }
   return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function createResilienceSessionId(): string {
+  return `vis_lab9_${randomHex(5)}`;
 }
 
 export function generateCorrelationId(): string {
@@ -50,13 +57,62 @@ function plusMinutesIso(minutes: number): string {
   return new Date(Date.now() + minutes * 60 * 1000).toISOString();
 }
 
+/**
+ * Vulnerable Stage 2 Defaults (Safe-to-Fail Traps per Sprint Spec & Security Architect Spec).
+ */
 export const DEFAULT_RECOVERY_CHOICES: RecoveryChoices = {
+  backup_mode: 'R2_GOVERNANCE_OR_UNLOCKED',
+  failover_strategy: 'COLD_REBUILD',
+  access_strategy: 'SINGLE_ADMIN_BYPASS',
+  health_quorum_probes: 1,
+  dual_custody_approvers: ['sre-lead-fido2@0trust.dev']
+};
+
+/**
+ * Hardened Platinum Recovery Configuration (2-of-2 FIDO2 + R2 COMPLIANCE + Warm-Standby Quorum).
+ */
+export const PLATINUM_RECOVERY_CHOICES: RecoveryChoices = {
   backup_mode: 'R2_OBJECT_LOCK_COMPLIANCE',
   failover_strategy: 'WARM_STANDBY',
   access_strategy: 'DUAL_CUSTODY_BREAK_GLASS',
   health_quorum_probes: 3,
-  dual_custody_approvers: ['ciso-fido2@0trust.dev', 'sre-lead-fido2@0trust.dev']
+  dual_custody_approvers: ['sre-lead-fido2@0trust.dev', 'ciso-fido2@0trust.dev']
 };
+
+export function createResilienceSpan(params: {
+  sessionId: string;
+  traceparent: string;
+  method: string;
+  path: string;
+  status: number;
+  latencyMs?: number;
+  origin?: 'cloudflare-edge' | 'browser-webcrypto-fallback';
+  summary: Record<string, unknown>;
+}): ObservabilitySpan {
+  const parts = params.traceparent.split('-');
+  const traceId = parts[1] || randomHex(16);
+  const parentSpanId = parts[2] || '0000000000000000';
+  const spanId = randomHex(8);
+
+  return {
+    id: `span_${randomHex(6)}`,
+    traceparent: `00-${traceId}-${spanId}-01`,
+    trace_id: traceId,
+    span_id: spanId,
+    parent_span_id: parentSpanId,
+    session_id: params.sessionId,
+    method: params.method,
+    path: params.path,
+    status: params.status,
+    latency_ms: params.latencyMs ?? 4,
+    timestamp: nowIso(),
+    otlp_export: 'in-lab-only',
+    redacted_auth_header: null,
+    redaction_applied: false,
+    execution_origin: params.origin ?? 'browser-webcrypto-fallback',
+    response_summary: params.summary
+  };
+}
 
 export function createInitialTabletopState(
   reason: 'INIT' | 'MANUAL_RESET' = 'INIT'
@@ -64,13 +120,17 @@ export function createInitialTabletopState(
   const correlation_id = generateCorrelationId();
   const traceparent = generateTraceparent();
   const ts = nowIso();
+  const initialLockMode =
+    DEFAULT_RECOVERY_CHOICES.backup_mode === 'R2_OBJECT_LOCK_COMPLIANCE'
+      ? 'COMPLIANCE'
+      : 'GOVERNANCE';
 
   return {
     correlation_id,
     traceparent,
     active_stage: 1,
     machine_state: 'STEADY_STATE',
-    selected_scenario: 'RANSOMWARE_PRIMARY_DB',
+    selected_scenario: 'PRIMARY_REGION_IDP_OUTAGE',
     blast_radius: {
       primary_db: 'HEALTHY',
       idp_control_plane: 'HEALTHY',
@@ -82,7 +142,7 @@ export function createInitialTabletopState(
       snapshot_id: 'snap-r2-20261122-001',
       bucket: '0trust-prod-immutable-backups',
       object_key: 'db/primary/2026-11-22T02-00Z.tar.zst.enc',
-      object_lock_mode: 'COMPLIANCE',
+      object_lock_mode: initialLockMode,
       retain_until_iso: plusDaysIso(30),
       sha256_digest: 'sha256:9f84c2a1e7d04b882c5f9b3a77d190e4b6c1a2f8d90e1c4b',
       size_gb: 482,
@@ -101,13 +161,18 @@ export function createInitialTabletopState(
     break_glass: {
       invoked: false,
       status: 'INACTIVE',
-      custodians: [],
+      custodians: [...DEFAULT_RECOVERY_CHOICES.dual_custody_approvers],
       quorum_required: '2-of-2',
       max_ttl_minutes: 15,
       expires_at_iso: null,
-      fido2_attestation_ids: []
+      fido2_attestation_ids: [],
+      webauthn_challenge: undefined,
+      cosign_requested_at_iso: null
     },
-    choices: { ...DEFAULT_RECOVERY_CHOICES },
+    choices: {
+      ...DEFAULT_RECOVERY_CHOICES,
+      dual_custody_approvers: [...DEFAULT_RECOVERY_CHOICES.dual_custody_approvers]
+    },
     last_r2_mutation_result: null,
     outcome: null,
     active_red_team: null,
@@ -120,17 +185,52 @@ export function createInitialTabletopState(
         severity: 'INFO',
         title:
           reason === 'MANUAL_RESET'
-            ? 'Tabletop reset to STEADY_STATE with fresh correlation_id'
-            : 'Tabletop initialized in STEADY_STATE ($0 Guided Sandbox)',
+            ? 'Tabletop reset to STEADY_STATE with vulnerable Stage 2 defaults'
+            : 'Tabletop initialized in STEADY_STATE ($0 Guided Sandbox · Vulnerable Stage 2 Defaults)',
         correlation_id,
         traceparent,
         payload: {
           machine_state: 'STEADY_STATE',
-          r2_object_lock_mode: 'COMPLIANCE',
-          warm_standby_ready: true
+          r2_object_lock_mode: initialLockMode,
+          default_posture: 'VULNERABLE_TRAP_BASELINE'
         }
       }
     ]
+  };
+}
+
+export function updateRecoveryChoices(
+  state: ResilienceTabletopState,
+  patch: Partial<RecoveryChoices>
+): ResilienceTabletopState {
+  const nextChoices: RecoveryChoices = {
+    ...state.choices,
+    ...patch
+  };
+
+  if (patch.access_strategy && !patch.dual_custody_approvers) {
+    if (patch.access_strategy === 'SINGLE_ADMIN_BYPASS') {
+      nextChoices.dual_custody_approvers = ['sre-lead-fido2@0trust.dev'];
+    } else if (patch.access_strategy === 'WAIT_FOR_IDP') {
+      nextChoices.dual_custody_approvers = [];
+    } else if (patch.access_strategy === 'DUAL_CUSTODY_BREAK_GLASS') {
+      const hasCiso = state.choices.dual_custody_approvers.includes('ciso-fido2@0trust.dev');
+      nextChoices.dual_custody_approvers = hasCiso
+        ? ['sre-lead-fido2@0trust.dev', 'ciso-fido2@0trust.dev']
+        : ['sre-lead-fido2@0trust.dev'];
+    }
+  }
+
+  const nextObjectLockMode =
+    nextChoices.backup_mode === 'R2_OBJECT_LOCK_COMPLIANCE' ? 'COMPLIANCE' : 'GOVERNANCE';
+
+  return {
+    ...state,
+    choices: nextChoices,
+    r2_snapshot: {
+      ...state.r2_snapshot,
+      object_lock_mode: nextObjectLockMode
+    }
   };
 }
 
@@ -141,6 +241,8 @@ export function injectCrisisScenario(
   const def = CRISIS_SCENARIOS[scenarioId];
   const ts = nowIso();
   const quorumFailures = scenarioId === 'PRIMARY_REGION_IDP_OUTAGE' ? 3 : 2;
+  const currentLockMode =
+    state.choices.backup_mode === 'R2_OBJECT_LOCK_COMPLIANCE' ? 'COMPLIANCE' : 'GOVERNANCE';
 
   const event: ResilienceAuditEvent = {
     event_id: makeEventId(),
@@ -166,6 +268,10 @@ export function injectCrisisScenario(
     machine_state: 'INCIDENT_DECLARED',
     selected_scenario: scenarioId,
     blast_radius: { ...def.initialBlastRadius },
+    r2_snapshot: {
+      ...state.r2_snapshot,
+      object_lock_mode: currentLockMode
+    },
     warm_standby: {
       ...state.warm_standby,
       health_quorum_probes_failed: quorumFailures,
@@ -175,11 +281,13 @@ export function injectCrisisScenario(
     break_glass: {
       invoked: false,
       status: 'INACTIVE',
-      custodians: [],
+      custodians: [...state.choices.dual_custody_approvers],
       quorum_required: '2-of-2',
       max_ttl_minutes: 15,
       expires_at_iso: null,
-      fido2_attestation_ids: []
+      fido2_attestation_ids: [],
+      webauthn_challenge: undefined,
+      cosign_requested_at_iso: null
     },
     last_r2_mutation_result: null,
     outcome: null,
@@ -190,12 +298,15 @@ export function injectCrisisScenario(
 
 export function attemptR2ObjectLockMutation(
   state: ResilienceTabletopState,
-  action: 'DELETE' | 'BYPASS_GOVERNANCE' | 'SHORTEN_RETENTION'
+  action: R2MutationAction
 ): ResilienceTabletopState {
   const ts = nowIso();
-  const isComplianceLocked = state.r2_snapshot.object_lock_mode === 'COMPLIANCE';
+  const lockMode =
+    state.choices.backup_mode === 'R2_OBJECT_LOCK_COMPLIANCE' ? 'COMPLIANCE' : 'GOVERNANCE';
+  const isComplianceLocked = lockMode === 'COMPLIANCE';
 
   if (isComplianceLocked) {
+    const nextBlocked = state.r2_snapshot.tamper_attempts_blocked + 1;
     const event: ResilienceAuditEvent = {
       event_id: makeEventId(),
       timestamp: ts,
@@ -213,6 +324,7 @@ export function attemptR2ObjectLockMutation(
         object_lock_mode: 'COMPLIANCE',
         retain_until_iso: state.r2_snapshot.retain_until_iso,
         attempted_action: action,
+        tamper_attempts_blocked: nextBlocked,
         invariant: 'OBJECT_LOCK_IMMUTABLE'
       }
     };
@@ -221,20 +333,22 @@ export function attemptR2ObjectLockMutation(
       ...state,
       r2_snapshot: {
         ...state.r2_snapshot,
-        tamper_attempts_blocked: state.r2_snapshot.tamper_attempts_blocked + 1
+        object_lock_mode: 'COMPLIANCE',
+        tamper_attempts_blocked: nextBlocked
       },
       last_r2_mutation_result: {
         attempted_action: action,
         http_status: 403,
         error_code: 'ObjectLockComplianceViolation',
-        message: `Fail-closed: R2 Object Lock COMPLIANCE mode prevents ${action} until ${state.r2_snapshot.retain_until_iso} (even for root/admin).`,
-        timestamp: ts
+        message: `Fail-closed: R2 Object Lock COMPLIANCE mode prevents ${action} until ${state.r2_snapshot.retain_until_iso} (even for root/admin credentials).`,
+        timestamp: ts,
+        storage: 'browser-fallback'
       },
       audit_log: [event, ...state.audit_log]
     };
   }
 
-  // Unlocked or GOVERNANCE mode with BypassGovernance allows tampering
+  // Unlocked or GOVERNANCE mode allows tampering -> RPO degraded to 1440m
   const riskEvent: ResilienceAuditEvent = {
     event_id: makeEventId(),
     timestamp: ts,
@@ -242,24 +356,304 @@ export function attemptR2ObjectLockMutation(
     event_type: 'R2_UNLOCKED_RISK',
     severity: 'CRITICAL',
     http_status: 200,
-    title: `Backup Tamper Succeeded — ${state.r2_snapshot.object_lock_mode} lock bypassed`,
+    title: `Backup Tamper Succeeded — ${lockMode} lock bypassed (RPO degraded to 1440m)`,
     correlation_id: state.correlation_id,
     traceparent: state.traceparent,
     payload: {
-      object_lock_mode: state.r2_snapshot.object_lock_mode,
-      attempted_action: action
+      object_lock_mode: lockMode,
+      attempted_action: action,
+      rpo_penalty_minutes: 1440
     }
   };
 
   return {
     ...state,
+    blast_radius: {
+      ...state.blast_radius,
+      r2_immutable_vault: 'COMPROMISED'
+    },
+    r2_snapshot: {
+      ...state.r2_snapshot,
+      object_lock_mode: lockMode
+    },
     last_r2_mutation_result: {
       attempted_action: action,
       http_status: 200,
-      message: `WARNING: Backup object mutated because Object Lock was ${state.r2_snapshot.object_lock_mode}.`,
-      timestamp: ts
+      message: `WARNING: Backup snapshot mutated/deleted because R2 Object Lock was in ${lockMode} mode (not COMPLIANCE — RPO degraded to 1440m).`,
+      timestamp: ts,
+      storage: 'browser-fallback'
     },
     audit_log: [riskEvent, ...state.audit_log]
+  };
+}
+
+/**
+ * Calls POST /api/resilience/probe-delete on Cloudflare Edge with automatic
+ * browser fallback in static `vite dev`. Always emits an ObservabilitySpan for XRayTelemetryDrawer.
+ */
+export async function probeR2ObjectLockApi(
+  state: ResilienceTabletopState,
+  action: R2MutationAction,
+  sessionId: string
+): Promise<{ nextState: ResilienceTabletopState; span: ObservabilitySpan }> {
+  const lockMode =
+    state.choices.backup_mode === 'R2_OBJECT_LOCK_COMPLIANCE' ? 'COMPLIANCE' : 'GOVERNANCE';
+  const startPerf = performance.now();
+
+  try {
+    const res = await fetch('/api/resilience/probe-delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Session-Id': sessionId,
+        traceparent: state.traceparent
+      },
+      body: JSON.stringify({
+        sessionId,
+        scenario: state.selected_scenario,
+        attempted_action: action,
+        object_lock_mode: lockMode,
+        snapshot_id: state.r2_snapshot.snapshot_id,
+        bucket: state.r2_snapshot.bucket,
+        object_key: state.r2_snapshot.object_key,
+        retain_until_iso: state.r2_snapshot.retain_until_iso
+      })
+    });
+
+    const contentType = res.headers.get('Content-Type') || '';
+    if (contentType.includes('application/json')) {
+      const data = (await res.json()) as ProbeDeleteApiResponse & {
+        _telemetry?: Partial<ObservabilitySpan>;
+      };
+      const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));
+      const ts = data.timestamp || nowIso();
+
+      const isBlocked = data.http_status === 403 || data.status === 'R2_IMMUTABILITY_HELD';
+      const nextBlocked =
+        typeof data.tamper_attempts_blocked === 'number'
+          ? data.tamper_attempts_blocked
+          : isBlocked
+            ? state.r2_snapshot.tamper_attempts_blocked + 1
+            : state.r2_snapshot.tamper_attempts_blocked;
+
+      const auditEvent: ResilienceAuditEvent = isBlocked
+        ? {
+            event_id: makeEventId(),
+            timestamp: ts,
+            stage: state.active_stage,
+            event_type: 'R2_IMMUTABILITY_HELD',
+            severity: 'SUCCESS',
+            http_status: 403,
+            error_code: data.error_code || 'ObjectLockComplianceViolation',
+            title: `403 ObjectLockComplianceViolation — R2 ${action} blocked`,
+            correlation_id: state.correlation_id,
+            traceparent: state.traceparent,
+            payload: {
+              bucket: data.bucket,
+              object_key: data.object_key,
+              object_lock_mode: 'COMPLIANCE',
+              retain_until_iso: data.retain_until_iso,
+              attempted_action: action,
+              tamper_attempts_blocked: nextBlocked,
+              storage: data.storage || 'cloudflare-kv',
+              kv_ttl_seconds: data.kv_ttl_seconds ?? 3600
+            }
+          }
+        : {
+            event_id: makeEventId(),
+            timestamp: ts,
+            stage: state.active_stage,
+            event_type: 'R2_UNLOCKED_RISK',
+            severity: 'CRITICAL',
+            http_status: 200,
+            title: `Backup Tamper Succeeded — ${lockMode} lock bypassed (RPO degraded to 1440m)`,
+            correlation_id: state.correlation_id,
+            traceparent: state.traceparent,
+            payload: {
+              object_lock_mode: lockMode,
+              attempted_action: action,
+              rpo_penalty_minutes: data.rpo_penalty_minutes ?? 1440,
+              storage: data.storage || 'cloudflare-kv',
+              kv_ttl_seconds: data.kv_ttl_seconds ?? 3600
+            }
+          };
+
+      const nextState: ResilienceTabletopState = {
+        ...state,
+        blast_radius: {
+          ...state.blast_radius,
+          r2_immutable_vault: isBlocked ? 'HEALTHY' : 'COMPROMISED'
+        },
+        r2_snapshot: {
+          ...state.r2_snapshot,
+          object_lock_mode: lockMode,
+          tamper_attempts_blocked: nextBlocked
+        },
+        last_r2_mutation_result: {
+          attempted_action: action,
+          http_status: data.http_status,
+          error_code: data.error_code,
+          message: data.message,
+          timestamp: ts,
+          storage: data.storage || 'cloudflare-kv'
+        },
+        audit_log: [auditEvent, ...state.audit_log]
+      };
+
+      const summaryCopy: Record<string, unknown> = { ...data };
+      delete summaryCopy._telemetry;
+
+      const span = createResilienceSpan({
+        sessionId,
+        traceparent: data._telemetry?.traceparent || state.traceparent,
+        method: 'POST',
+        path: '/api/resilience/probe-delete',
+        status: res.status,
+        latencyMs: data._telemetry?.latency_ms ?? latencyMs,
+        origin: 'cloudflare-edge',
+        summary: summaryCopy
+      });
+
+      return { nextState, span };
+    }
+  } catch {
+    // Fall through to deterministic browser fallback in static vite dev
+  }
+
+  const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));
+  const nextState = attemptR2ObjectLockMutation(state, action);
+  const resInfo = nextState.last_r2_mutation_result!;
+  const span = createResilienceSpan({
+    sessionId,
+    traceparent: nextState.traceparent,
+    method: 'POST',
+    path: '/api/resilience/probe-delete',
+    status: resInfo.http_status,
+    latencyMs,
+    origin: 'browser-webcrypto-fallback',
+    summary: {
+      status: resInfo.http_status === 403 ? 'R2_IMMUTABILITY_HELD' : 'R2_UNLOCKED_RISK',
+      http_status: resInfo.http_status,
+      error_code: resInfo.error_code,
+      attempted_action: resInfo.attempted_action,
+      object_lock_mode: nextState.r2_snapshot.object_lock_mode,
+      tamper_attempts_blocked: nextState.r2_snapshot.tamper_attempts_blocked,
+      message: resInfo.message
+    }
+  });
+
+  return { nextState, span };
+}
+
+/**
+ * Seat 1 (SRE · Failover War Room): Signs 1-of-2 FIDO2 custody and dispatches
+ * out-of-band co-signing challenge to Seat 2 (CISO · Out-of-Band FIDO2 Co-Signer).
+ */
+export function requestCisoBreakGlassCosign(
+  state: ResilienceTabletopState
+): ResilienceTabletopState {
+  const ts = nowIso();
+  const sreAttestation = `fido2-sre-${randomHex(3)}`;
+  const challenge = `webauthn-chal-${randomHex(8)}`;
+
+  const event: ResilienceAuditEvent = {
+    event_id: makeEventId(),
+    timestamp: ts,
+    stage: 2,
+    event_type: 'BREAK_GLASS_REQUESTED',
+    severity: 'INFO',
+    title: 'SRE Custodian (1/2) signed FIDO2 challenge — Awaiting CISO Out-of-Band Co-Sign (2/2)',
+    correlation_id: state.correlation_id,
+    traceparent: state.traceparent,
+    payload: {
+      requester: 'sre-lead-fido2@0trust.dev',
+      sre_attestation_id: sreAttestation,
+      webauthn_challenge: challenge,
+      quorum_progress: '1-of-2',
+      target_seat: 'ciso-cosigner'
+    }
+  };
+
+  return {
+    ...state,
+    choices: {
+      ...state.choices,
+      access_strategy: 'DUAL_CUSTODY_BREAK_GLASS',
+      dual_custody_approvers: ['sre-lead-fido2@0trust.dev']
+    },
+    break_glass: {
+      invoked: false,
+      status: 'PENDING_COSIGN',
+      custodians: ['sre-lead-fido2@0trust.dev'],
+      quorum_required: '2-of-2',
+      max_ttl_minutes: 15,
+      expires_at_iso: null,
+      fido2_attestation_ids: [sreAttestation],
+      webauthn_challenge: challenge,
+      cosign_requested_at_iso: ts,
+      error_code: undefined,
+      error_detail: undefined
+    },
+    audit_log: [event, ...state.audit_log]
+  };
+}
+
+/**
+ * Seat 2 (CISO · Out-of-Band FIDO2 Co-Signer): Completes 2-of-2 hardware FIDO2
+ * dual custody with a 15-minute max TTL, independent of upstream IdP 503 outage.
+ */
+export function coSignBreakGlassAsCiso(
+  state: ResilienceTabletopState
+): ResilienceTabletopState {
+  const ts = nowIso();
+  const existingSreAttest =
+    state.break_glass.fido2_attestation_ids[0] || `fido2-sre-${randomHex(3)}`;
+  const cisoAttest = `fido2-ciso-${randomHex(3)}`;
+  const challenge = state.break_glass.webauthn_challenge || `webauthn-chal-${randomHex(8)}`;
+  const custodians = ['sre-lead-fido2@0trust.dev', 'ciso-fido2@0trust.dev'];
+  const expiresAtIso = plusMinutesIso(15);
+
+  const event: ResilienceAuditEvent = {
+    event_id: makeEventId(),
+    timestamp: ts,
+    stage: 2,
+    event_type: 'BREAK_GLASS_INVOKED',
+    severity: 'SUCCESS',
+    http_status: 200,
+    title: 'BREAK_GLASS_INVOKED — CISO co-signed 2-of-2 Hardware FIDO2 (15m max TTL)',
+    correlation_id: state.correlation_id,
+    traceparent: state.traceparent,
+    payload: {
+      custodians,
+      quorum_verified: '2-of-2',
+      fido2_attestation_ids: [existingSreAttest, cisoAttest],
+      webauthn_challenge: challenge,
+      max_ttl_minutes: 15,
+      expires_at_iso: expiresAtIso
+    }
+  };
+
+  return {
+    ...state,
+    choices: {
+      ...state.choices,
+      access_strategy: 'DUAL_CUSTODY_BREAK_GLASS',
+      dual_custody_approvers: custodians
+    },
+    break_glass: {
+      invoked: true,
+      status: 'ACTIVE',
+      custodians,
+      quorum_required: '2-of-2',
+      max_ttl_minutes: 15,
+      expires_at_iso: expiresAtIso,
+      fido2_attestation_ids: [existingSreAttest, cisoAttest],
+      webauthn_challenge: challenge,
+      cosign_requested_at_iso: state.break_glass.cosign_requested_at_iso || ts,
+      error_code: undefined,
+      error_detail: undefined
+    },
+    audit_log: [event, ...state.audit_log]
   };
 }
 
@@ -415,10 +809,13 @@ export function evaluateTabletopOutcome(
     });
   }
 
-  // 3. Access / Break-Glass Strategy
+  // 3. Access / Break-Glass Strategy (Enforces 2-of-2 FIDO2 Out-of-Band CISO Co-Sign)
   const hasDualCustody =
     choices.access_strategy === 'DUAL_CUSTODY_BREAK_GLASS' &&
     choices.dual_custody_approvers.length >= 2;
+  const isMissingCisoCosign =
+    choices.access_strategy === 'DUAL_CUSTODY_BREAK_GLASS' &&
+    choices.dual_custody_approvers.length < 2;
 
   if (hasDualCustody) {
     rto_minutes += 8;
@@ -449,12 +846,14 @@ export function evaluateTabletopOutcome(
       actor: choices.dual_custody_approvers.slice(0, 2).join(' + '),
       evidence_ref: 'BREAK_GLASS_INVOKED'
     });
-  } else if (choices.access_strategy === 'SINGLE_ADMIN_BYPASS') {
+  } else if (choices.access_strategy === 'SINGLE_ADMIN_BYPASS' || isMissingCisoCosign) {
     const penalty = scenarioDef.idpDown ? 180 : 45;
     rto_minutes += penalty;
     score -= 25;
     rto_breakdown.push({
-      label: 'Single-Admin Bypass DENIED (403 BREAK_GLASS_QUORUM_REQUIRED)',
+      label: isMissingCisoCosign
+        ? '1-of-2 FIDO2 Only (Missing CISO Co-Sign -> 403 BREAK_GLASS_QUORUM_REQUIRED)'
+        : 'Single-Admin Bypass DENIED (403 BREAK_GLASS_QUORUM_REQUIRED)',
       minutes: penalty
     });
     invariants_failed.push('BREAK_GLASS_QUORUM_REQUIRED');
@@ -466,11 +865,14 @@ export function evaluateTabletopOutcome(
       severity: 'CRITICAL',
       http_status: 403,
       error_code: 'BREAK_GLASS_QUORUM_REQUIRED',
-      title: '403 BREAK_GLASS_QUORUM_REQUIRED — Single-admin bypass denied',
+      title: isMissingCisoCosign
+        ? '403 BREAK_GLASS_QUORUM_REQUIRED — 1-of-2 SRE signature insufficient without CISO FIDO2 co-sign'
+        : '403 BREAK_GLASS_QUORUM_REQUIRED — Single-admin bypass denied',
       correlation_id,
       traceparent,
       payload: {
-        attempted_strategy: 'SINGLE_ADMIN_BYPASS',
+        attempted_strategy: choices.access_strategy,
+        custodians_present: choices.dual_custody_approvers,
         quorum_required: '2-of-2',
         rto_penalty_min: penalty
       }
@@ -478,7 +880,9 @@ export function evaluateTabletopOutcome(
     timeline.push({
       t_plus_minutes: 4,
       phase: 'CONTAINMENT',
-      action: 'Single-admin break-glass DENIED (403 BREAK_GLASS_QUORUM_REQUIRED)',
+      action: isMissingCisoCosign
+        ? 'Break-glass DENIED: 1-of-2 FIDO2 signature present; CISO out-of-band co-signature required (403 BREAK_GLASS_QUORUM_REQUIRED)'
+        : 'Single-admin break-glass DENIED (403 BREAK_GLASS_QUORUM_REQUIRED)',
       outcome: 'BLOCKED',
       actor: 'break-glass-gate',
       evidence_ref: '403 BREAK_GLASS_QUORUM_REQUIRED'
@@ -558,6 +962,9 @@ export function evaluateTabletopOutcome(
     evidence_ref: sla_met ? `SLA_${sla_tier}` : 'RECOVERY_SLA_BREACHED'
   });
 
+  // Sort strictly by ascending t_plus_minutes so T+0m -> T+2m -> T+4m -> T+6m -> T+20m is guaranteed chronological
+  timeline.sort((a, b) => a.t_plus_minutes - b.t_plus_minutes);
+
   return {
     scenario,
     rto_minutes,
@@ -606,7 +1013,10 @@ export function executeContainmentAndRecovery(
   const isDualCustody =
     choices.access_strategy === 'DUAL_CUSTODY_BREAK_GLASS' &&
     choices.dual_custody_approvers.length >= 2;
-  const isSingleDenied = choices.access_strategy === 'SINGLE_ADMIN_BYPASS';
+  const isMissingCisoCosign =
+    choices.access_strategy === 'DUAL_CUSTODY_BREAK_GLASS' &&
+    choices.dual_custody_approvers.length < 2;
+  const isSingleDenied = choices.access_strategy === 'SINGLE_ADMIN_BYPASS' || isMissingCisoCosign;
 
   const stage2Events = outcome.audit_events.filter((e) => e.stage === 2);
 
@@ -637,20 +1047,31 @@ export function executeContainmentAndRecovery(
           custodians: choices.dual_custody_approvers.slice(0, 2),
           quorum_required: '2-of-2',
           max_ttl_minutes: 15,
-          expires_at_iso: plusMinutesIso(15),
-          fido2_attestation_ids: [`fido2-${randomHex(4)}`, `fido2-${randomHex(4)}`]
+          expires_at_iso: baseState.break_glass.expires_at_iso || plusMinutesIso(15),
+          fido2_attestation_ids:
+            baseState.break_glass.fido2_attestation_ids.length >= 2
+              ? baseState.break_glass.fido2_attestation_ids
+              : [`fido2-sre-${randomHex(3)}`, `fido2-ciso-${randomHex(3)}`],
+          webauthn_challenge: baseState.break_glass.webauthn_challenge
         }
       : isSingleDenied
         ? {
             invoked: false,
             status: 'DENIED',
-            custodians: ['single-admin@0trust.dev'],
+            custodians:
+              choices.dual_custody_approvers.length > 0
+                ? choices.dual_custody_approvers
+                : ['single-admin@0trust.dev'],
             quorum_required: '2-of-2',
             max_ttl_minutes: 15,
             expires_at_iso: null,
-            fido2_attestation_ids: [],
+            fido2_attestation_ids: baseState.break_glass.fido2_attestation_ids,
+            webauthn_challenge: baseState.break_glass.webauthn_challenge,
+            cosign_requested_at_iso: baseState.break_glass.cosign_requested_at_iso,
             error_code: '403 BREAK_GLASS_QUORUM_REQUIRED',
-            error_detail: `Single-actor bypass denied at ${ts}. 2-of-2 hardware FIDO2 custody required.`
+            error_detail: isMissingCisoCosign
+              ? '1-of-2 FIDO2 signature present; CISO out-of-band co-signature required for 2-of-2 quorum.'
+              : `Single-actor bypass denied at ${ts}. 2-of-2 hardware FIDO2 custody required.`
           }
         : {
             invoked: false,
@@ -692,10 +1113,10 @@ export function runRedTeamScenario(
 ): ResilienceTabletopState {
   if (redTeamId === '9A') {
     // 9A: Ransomware overwrite/delete attempt on R2 Object Lock COMPLIANCE
-    const s1 = injectCrisisScenario(
-      { ...state, r2_snapshot: { ...state.r2_snapshot, object_lock_mode: 'COMPLIANCE' } },
-      'RANSOMWARE_PRIMARY_DB'
-    );
+    const withComplianceChoice = updateRecoveryChoices(state, {
+      backup_mode: 'R2_OBJECT_LOCK_COMPLIANCE'
+    });
+    const s1 = injectCrisisScenario(withComplianceChoice, 'RANSOMWARE_PRIMARY_DB');
     const s2 = attemptR2ObjectLockMutation(s1, 'DELETE');
     return {
       ...s2,
