@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" width="1200" height="880" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 980" width="1200" height="980" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
   <defs>
     <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
@@ -12,181 +12,223 @@
   </defs>
 
   <!-- Canvas Background -->
-  <rect width="1200" height="880" fill="#f8fafc" />
+  <rect width="1200" height="980" fill="#f8fafc" />
 
   <!-- Title -->
   <text x="40" y="42" fill="#0f172a" font-size="20" font-weight="700">0trust.dev — Platform Capability Architecture (Model 1 Federated Lab Topology)</text>
-  <text x="40" y="64" fill="#64748b" font-size="13">One shared $0/mo Zero Trust &amp; Observability control plane routing lab.0trust.dev/* to 4 standalone c2pig/0trust-lab-* repositories</text>
+  <text x="40" y="64" fill="#64748b" font-size="13">One shared $0/mo Zero Trust &amp; Observability control plane routing lab.0trust.dev/* to 9 standalone c2pig/0trust-lab-* repositories</text>
 
   <!-- ====================================================================== -->
-  <!-- TOP: EXPERIENCE LAYER (4 STANDALONE MODEL 1 LAB REPOSITORIES) -->
+  <!-- TOP: EXPERIENCE LAYER (9 STANDALONE MODEL 1 LAB REPOSITORIES)          -->
   <!-- ====================================================================== -->
-  <rect x="40" y="84" width="1120" height="156" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="1.5" />
+  <rect x="40" y="84" width="1120" height="256" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="1.5" />
   <rect x="60" y="98" width="460" height="22" rx="4" fill="#ecfdf5" />
-  <text x="72" y="113" fill="#047857" font-size="11" font-weight="700" letter-spacing="0.5">EXPERIENCE LAYER · MODEL 1 STANDALONE LAB REPOS (REACT + PAGES)</text>
+  <text x="72" y="113" fill="#047857" font-size="11" font-weight="700" letter-spacing="0.5">EXPERIENCE LAYER · 9 MODEL 1 STANDALONE LAB REPOS (REACT + PAGES)</text>
   <rect x="786" y="98" width="354" height="22" rx="4" fill="#d1fae5" />
   <text x="796" y="113" fill="#065f46" font-size="9.5" font-weight="600" font-family="monospace">shell: c2pig/0trust.dev · packages/lab-shell</text>
 
+  <!-- Row 1: Labs 1-5 -->
   <!-- Lab 1 -->
-  <rect x="60" y="132" width="256" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <text x="74" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 1: Workforce Lifecycle</text>
-  <text x="74" y="172" fill="#475569" font-size="11.5">3-Seat · SoD · 15m JIT · CAEP</text>
-  <text x="74" y="190" fill="#059669" font-size="10.5" font-family="monospace">lab.0trust.dev/workforce-journey</text>
-  <rect x="74" y="198" width="228" height="18" rx="3" fill="#e2e8f0" />
-  <text x="80" y="210" fill="#334155" font-size="9" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-workforce-journey</text>
+  <rect x="60" y="132" width="204" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="72" y="152" fill="#0f172a" font-size="12" font-weight="700">Lab 1: Workforce</text>
+  <text x="72" y="168" fill="#475569" font-size="10.5">3-Seat · SoD · 15m JIT · CAEP</text>
+  <text x="72" y="185" fill="#059669" font-size="9.5" font-family="monospace">/workforce-journey</text>
+  <rect x="72" y="194" width="180" height="18" rx="3" fill="#e2e8f0" />
+  <text x="76" y="206" fill="#334155" font-size="8" font-weight="600" font-family="monospace">0trust-lab-workforce-journey</text>
 
   <!-- Lab 2 -->
-  <rect x="334" y="132" width="256" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <text x="348" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 2: AI Financial Actions</text>
-  <text x="348" y="172" fill="#475569" font-size="11.5">3-Seat + POE · 900s ID-JAG · HITL</text>
-  <text x="348" y="190" fill="#059669" font-size="10.5" font-family="monospace">lab.0trust.dev/agentic-transaction</text>
-  <rect x="348" y="198" width="228" height="18" rx="3" fill="#e2e8f0" />
-  <text x="354" y="210" fill="#334155" font-size="9" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-agentic-transaction</text>
+  <rect x="279" y="132" width="204" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="291" y="152" fill="#0f172a" font-size="12" font-weight="700">Lab 2: AI Financial</text>
+  <text x="291" y="168" fill="#475569" font-size="10.5">3-Seat + POE · ID-JAG · HITL</text>
+  <text x="291" y="185" fill="#059669" font-size="9.5" font-family="monospace">/agentic-transaction</text>
+  <rect x="291" y="194" width="180" height="18" rx="3" fill="#e2e8f0" />
+  <text x="295" y="206" fill="#334155" font-size="8" font-weight="600" font-family="monospace">0trust-lab-agentic-transaction</text>
+
+  <!-- Lab 3 -->
+  <rect x="498" y="132" width="204" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="510" y="152" fill="#0f172a" font-size="12" font-weight="700">Lab 3: AI Kill Switch</text>
+  <text x="510" y="168" fill="#475569" font-size="10.5">3-Seat · AI-BOM · Canary · 3-Tier</text>
+  <text x="510" y="185" fill="#059669" font-size="9.5" font-family="monospace">/secops-resilience</text>
+  <rect x="510" y="194" width="180" height="18" rx="3" fill="#e2e8f0" />
+  <text x="514" y="206" fill="#334155" font-size="8" font-weight="600" font-family="monospace">0trust-lab-secops-resilience</text>
+
+  <!-- Lab 4 -->
+  <rect x="717" y="132" width="204" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="729" y="152" fill="#0f172a" font-size="12" font-weight="700">Lab 4: DevSecOps Gate</text>
+  <text x="729" y="168" fill="#475569" font-size="10.5">2-Seat POE · Syft · OPA · Cosign</text>
+  <text x="729" y="185" fill="#059669" font-size="9.5" font-family="monospace">/devsecops-gatekeeper</text>
+  <rect x="729" y="194" width="180" height="18" rx="3" fill="#e2e8f0" />
+  <text x="733" y="206" fill="#334155" font-size="8" font-weight="600" font-family="monospace">0trust-lab-devsecops-gatekeeper</text>
+
+  <!-- Lab 5 -->
+  <rect x="936" y="132" width="204" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="948" y="152" fill="#0f172a" font-size="12" font-weight="700">Lab 5: SASE Tunnel</text>
+  <text x="948" y="168" fill="#475569" font-size="10.5">2-Seat POE · Access · DNS</text>
+  <text x="948" y="185" fill="#059669" font-size="9.5" font-family="monospace">/sase-tunnel</text>
+  <rect x="948" y="194" width="180" height="18" rx="3" fill="#e2e8f0" />
+  <text x="952" y="206" fill="#334155" font-size="8" font-weight="600" font-family="monospace">0trust-lab-sase-tunnel</text>
+
+  <!-- Row 2: Labs 6-9 -->
+  <!-- Lab 6 -->
+  <rect x="60" y="234" width="256" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="74" y="254" fill="#0f172a" font-size="12" font-weight="700">Lab 6: SecOps &amp; SOAR</text>
+  <text x="74" y="270" fill="#475569" font-size="11">2-Seat War Room · Sigma · CAEP</text>
+  <text x="74" y="287" fill="#059669" font-size="10" font-family="monospace">lab.0trust.dev/secops-soar</text>
+  <rect x="74" y="296" width="228" height="18" rx="3" fill="#e2e8f0" />
+  <text x="80" y="308" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-secops-soar</text>
 
   <!-- Lab 7 -->
-  <rect x="608" y="132" width="256" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <text x="622" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 7: Data &amp; BYOK Shred</text>
-  <text x="622" y="172" fill="#475569" font-size="11.5">3-Seat · Edge DLP · AES-KW BYOK</text>
-  <text x="622" y="190" fill="#059669" font-size="10.5" font-family="monospace">lab.0trust.dev/data-byok</text>
-  <rect x="622" y="198" width="228" height="18" rx="3" fill="#e2e8f0" />
-  <text x="628" y="210" fill="#334155" font-size="9" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-data-byok</text>
+  <rect x="334" y="234" width="256" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="348" y="254" fill="#0f172a" font-size="12" font-weight="700">Lab 7: Data &amp; BYOK Shred</text>
+  <text x="348" y="270" fill="#475569" font-size="11">3-Seat · Edge DLP · AES-KW BYOK</text>
+  <text x="348" y="287" fill="#059669" font-size="10" font-family="monospace">lab.0trust.dev/data-byok</text>
+  <rect x="348" y="296" width="228" height="18" rx="3" fill="#e2e8f0" />
+  <text x="354" y="308" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-data-byok</text>
+
+  <!-- Lab 8 -->
+  <rect x="608" y="234" width="256" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="622" y="254" fill="#0f172a" font-size="12" font-weight="700">Lab 8: GRC Compliance</text>
+  <text x="622" y="270" fill="#475569" font-size="11">2-Seat Drift ↔ Auditor · BNM RMiT</text>
+  <text x="622" y="287" fill="#059669" font-size="10" font-family="monospace">lab.0trust.dev/grc-compliance</text>
+  <rect x="622" y="296" width="228" height="18" rx="3" fill="#e2e8f0" />
+  <text x="628" y="308" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-grc-compliance</text>
 
   <!-- Lab 9 -->
-  <rect x="882" y="132" width="258" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <text x="896" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 9: Resilience Tabletop</text>
-  <text x="896" y="172" fill="#475569" font-size="11.5">2-Seat War Room · R2 WORM · FIDO2</text>
-  <text x="896" y="190" fill="#059669" font-size="10.5" font-family="monospace">lab.0trust.dev/resilience-tabletop</text>
-  <rect x="896" y="198" width="230" height="18" rx="3" fill="#e2e8f0" />
-  <text x="902" y="210" fill="#334155" font-size="9" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-resilience-tabletop</text>
+  <rect x="882" y="234" width="258" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="896" y="254" fill="#0f172a" font-size="12" font-weight="700">Lab 9: Resilience Tabletop</text>
+  <text x="896" y="270" fill="#475569" font-size="11">2-Seat War Room · R2 WORM · FIDO2</text>
+  <text x="896" y="287" fill="#059669" font-size="10" font-family="monospace">lab.0trust.dev/resilience-tabletop</text>
+  <rect x="896" y="296" width="230" height="18" rx="3" fill="#e2e8f0" />
+  <text x="902" y="308" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-resilience-tabletop</text>
 
   <!-- Connectors down to Router & Middleware Bus -->
-  <line x1="188" y1="240" x2="188" y2="274" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
-  <line x1="462" y1="240" x2="462" y2="274" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
-  <line x1="736" y1="240" x2="736" y2="274" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
-  <line x1="1011" y1="240" x2="1011" y2="274" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+  <line x1="188" y1="340" x2="188" y2="374" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+  <line x1="462" y1="340" x2="462" y2="374" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+  <line x1="736" y1="340" x2="736" y2="374" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+  <line x1="1011" y1="340" x2="1011" y2="374" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
 
   <!-- ====================================================================== -->
-  <!-- UNIFIED EDGE ROUTER & MIDDLEWARE BUS -->
+  <!-- UNIFIED EDGE ROUTER & MIDDLEWARE BUS                                   -->
   <!-- ====================================================================== -->
-  <rect x="40" y="278" width="1120" height="68" rx="10" fill="#0f172a" />
-  <text x="64" y="302" fill="#ffffff" font-size="13.5" font-weight="700">Edge Router &amp; Observability Bus: 0trust-lab-router (lab.0trust.dev/*) + functions/api/_middleware.ts</text>
-  <text x="64" y="322" fill="#94a3b8" font-size="11">Proxies lab.0trust.dev/{slug} &amp; /api/{slug}/* → *.pages.dev · W3C traceparent · JWT Signature Redaction</text>
-  <rect x="64" y="328" width="292" height="14" rx="3" fill="#1e293b" />
-  <text x="70" y="338" fill="#cbd5e1" font-size="8.5" font-family="monospace">repo: c2pig/0trust.dev · workers/lab-router/</text>
-  <rect x="978" y="296" width="160" height="28" rx="5" fill="#10b981" />
-  <text x="1058" y="314" fill="#03140d" font-size="11" font-weight="700" text-anchor="middle">0ms COLD START · $0/mo</text>
+  <rect x="40" y="378" width="1120" height="68" rx="10" fill="#0f172a" />
+  <text x="64" y="402" fill="#ffffff" font-size="13.5" font-weight="700">Edge Router &amp; Observability Bus: 0trust-lab-router (lab.0trust.dev/*) + functions/api/_middleware.ts</text>
+  <text x="64" y="422" fill="#94a3b8" font-size="11">Proxies lab.0trust.dev/{slug} &amp; /api/{slug}/* → *.pages.dev · W3C traceparent · JWT Signature Redaction</text>
+  <rect x="64" y="428" width="292" height="14" rx="3" fill="#1e293b" />
+  <text x="70" y="438" fill="#cbd5e1" font-size="8.5" font-family="monospace">repo: c2pig/0trust.dev · workers/lab-router/</text>
+  <rect x="978" y="396" width="160" height="28" rx="5" fill="#10b981" />
+  <text x="1058" y="414" fill="#03140d" font-size="11" font-weight="700" text-anchor="middle">0ms COLD START · $0/mo</text>
 
   <!-- Connectors down to 5 Platform Capability Pillars -->
-  <line x1="150" y1="346" x2="150" y2="380" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
-  <line x1="375" y1="346" x2="375" y2="380" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
-  <line x1="600" y1="346" x2="600" y2="380" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
-  <line x1="825" y1="346" x2="825" y2="380" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
-  <line x1="1050" y1="346" x2="1050" y2="380" stroke="#d97706" stroke-width="2" marker-end="url(#arr-amber)" />
+  <line x1="150" y1="446" x2="150" y2="480" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+  <line x1="375" y1="446" x2="375" y2="480" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+  <line x1="600" y1="446" x2="600" y2="480" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+  <line x1="825" y1="446" x2="825" y2="480" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+  <line x1="1050" y1="446" x2="1050" y2="480" stroke="#d97706" stroke-width="2" marker-end="url(#arr-amber)" />
 
   <!-- ====================================================================== -->
-  <!-- MIDDLE: 5 SHARED PLATFORM CAPABILITY PILLARS -->
+  <!-- MIDDLE: 5 SHARED PLATFORM CAPABILITY PILLARS                           -->
   <!-- ====================================================================== -->
-  <rect x="40" y="384" width="1120" height="316" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
-  <rect x="60" y="400" width="380" height="22" rx="4" fill="#eff6ff" />
-  <text x="72" y="415" fill="#1d4ed8" font-size="11" font-weight="700" letter-spacing="0.5">SHARED PLATFORM CAPABILITIES (MODULAR &amp; REUSABLE)</text>
+  <rect x="40" y="484" width="1120" height="316" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
+  <rect x="60" y="500" width="380" height="22" rx="4" fill="#eff6ff" />
+  <text x="72" y="515" fill="#1d4ed8" font-size="11" font-weight="700" letter-spacing="0.5">SHARED PLATFORM CAPABILITIES (MODULAR &amp; REUSABLE)</text>
 
   <!-- Pillar 1: Identity & Delegation -->
-  <rect x="60" y="436" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <rect x="74" y="448" width="176" height="22" rx="4" fill="#dbeafe" />
-  <text x="162" y="463" fill="#1e40af" font-size="10.5" font-weight="700" text-anchor="middle">1. IDENTITY &amp; DELEGATION</text>
-  <text x="74" y="492" fill="#0f172a" font-size="12" font-weight="700">IdpAdapter &amp; Delegation</text>
-  <text x="74" y="512" fill="#475569" font-size="11.5">• WebCrypto JWT &amp; Frontdoor Strip</text>
-  <text x="74" y="530" fill="#475569" font-size="11.5">• SCIM 2.0 + SoD Rules</text>
-  <text x="74" y="548" fill="#475569" font-size="11.5">• 15m JIT &amp; 900s ID-JAG Pass</text>
-  <text x="74" y="566" fill="#475569" font-size="11.5">• CAEP &amp; 2-of-2 FIDO2 Quorum</text>
-  <line x1="74" y1="586" x2="250" y2="586" stroke="#e2e8f0" />
-  <text x="74" y="606" fill="#1d4ed8" font-size="11" font-weight="700">Upstream Pillar Repos:</text>
-  <text x="74" y="624" fill="#475569" font-size="10.5">c2pig/iam-demo (Entra CIAM)</text>
-  <text x="74" y="640" fill="#475569" font-size="10.5">c2pig/cross-cloud-agent-identity</text>
-  <text x="74" y="666" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 1, 2, 7, 9</text>
+  <rect x="60" y="536" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <rect x="74" y="548" width="176" height="22" rx="4" fill="#dbeafe" />
+  <text x="162" y="563" fill="#1e40af" font-size="10.5" font-weight="700" text-anchor="middle">1. IDENTITY &amp; DELEGATION</text>
+  <text x="74" y="592" fill="#0f172a" font-size="12" font-weight="700">IdpAdapter &amp; Delegation</text>
+  <text x="74" y="612" fill="#475569" font-size="11.5">• WebCrypto JWT &amp; Frontdoor Strip</text>
+  <text x="74" y="630" fill="#475569" font-size="11.5">• SCIM 2.0 + SoD Rules</text>
+  <text x="74" y="648" fill="#475569" font-size="11.5">• 15m JIT &amp; 900s ID-JAG Pass</text>
+  <text x="74" y="666" fill="#475569" font-size="11.5">• CAEP &amp; 2-of-2 FIDO2 Quorum</text>
+  <line x1="74" y1="686" x2="250" y2="686" stroke="#e2e8f0" />
+  <text x="74" y="706" fill="#1d4ed8" font-size="11" font-weight="700">Upstream Pillar Repos:</text>
+  <text x="74" y="724" fill="#475569" font-size="10.5">c2pig/iam-demo (Entra CIAM)</text>
+  <text x="74" y="740" fill="#475569" font-size="10.5">c2pig/cross-cloud-agent-identity</text>
+  <text x="74" y="766" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 1, 2, 5, 6, 7, 9</text>
 
   <!-- Pillar 2: AI Governance & Policy -->
-  <rect x="279" y="436" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <rect x="293" y="448" width="176" height="22" rx="4" fill="#dbeafe" />
-  <text x="381" y="463" fill="#1e40af" font-size="10.5" font-weight="700" text-anchor="middle">2. AI GOVERNANCE &amp; DLP</text>
-  <text x="293" y="492" fill="#0f172a" font-size="12" font-weight="700">Runtime Policy &amp; BYOK</text>
-  <text x="293" y="512" fill="#475569" font-size="11.5">• MCP tools/call RBAC (-32001)</text>
-  <text x="293" y="530" fill="#475569" font-size="11.5">• Edge DLP &amp; Secret Gate (403)</text>
-  <text x="293" y="548" fill="#475569" font-size="11.5">• AES-GCM / AES-KW BYOK Shred</text>
-  <text x="293" y="566" fill="#475569" font-size="11.5">• Shared-Key Blast Trap (409)</text>
-  <line x1="293" y1="586" x2="469" y2="586" stroke="#e2e8f0" />
-  <text x="293" y="606" fill="#1d4ed8" font-size="11" font-weight="700">Upstream Pillar Repo:</text>
-  <text x="293" y="624" fill="#475569" font-size="10.5">c2pig/agent-governance</text>
-  <text x="293" y="640" fill="#475569" font-size="10.5">POE Gate + 3-Tier Kill Switch</text>
-  <text x="293" y="666" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 2, 3, 7</text>
+  <rect x="279" y="536" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <rect x="293" y="548" width="176" height="22" rx="4" fill="#dbeafe" />
+  <text x="381" y="563" fill="#1e40af" font-size="10.5" font-weight="700" text-anchor="middle">2. AI GOVERNANCE &amp; DLP</text>
+  <text x="293" y="592" fill="#0f172a" font-size="12" font-weight="700">Runtime Policy &amp; BYOK</text>
+  <text x="293" y="612" fill="#475569" font-size="11.5">• MCP tools/call RBAC (-32001)</text>
+  <text x="293" y="630" fill="#475569" font-size="11.5">• Edge DLP &amp; Secret Gate (403)</text>
+  <text x="293" y="648" fill="#475569" font-size="11.5">• OPA/Rego &amp; AI-BOM Hash Pin</text>
+  <text x="293" y="666" fill="#475569" font-size="11.5">• AES-GCM / AES-KW BYOK Shred</text>
+  <line x1="293" y1="686" x2="469" y2="686" stroke="#e2e8f0" />
+  <text x="293" y="706" fill="#1d4ed8" font-size="11" font-weight="700">Upstream Pillar Repo:</text>
+  <text x="293" y="724" fill="#475569" font-size="10.5">c2pig/agent-governance</text>
+  <text x="293" y="740" fill="#475569" font-size="10.5">Canary + 3-Tier Kill Switch</text>
+  <text x="293" y="766" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 2, 3, 4, 5, 7, 8</text>
 
   <!-- Pillar 3: AI Execution & Overlay -->
-  <rect x="498" y="436" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <rect x="512" y="448" width="176" height="22" rx="4" fill="#d1fae5" />
-  <text x="600" y="463" fill="#065f46" font-size="10.5" font-weight="700" text-anchor="middle">3. AI &amp; ERP OVERLAY</text>
-  <text x="512" y="492" fill="#0f172a" font-size="12" font-weight="700">Augmented Workflow</text>
-  <text x="512" y="512" fill="#475569" font-size="11.5">• Bedrock SigV4 Advisory</text>
-  <text x="512" y="530" fill="#475569" font-size="11.5">  (504 Fail-Safe Rollback)</text>
-  <text x="512" y="548" fill="#475569" font-size="11.5">• Deterministic Fallback</text>
-  <text x="512" y="566" fill="#475569" font-size="11.5">• Advisory-Only Lock</text>
-  <line x1="512" y1="586" x2="688" y2="586" stroke="#e2e8f0" />
-  <text x="512" y="606" fill="#047857" font-size="11" font-weight="700">Upstream Pillar Repo:</text>
-  <text x="512" y="624" fill="#475569" font-size="10.5">c2pig/now-erp-overlay-app</text>
-  <text x="512" y="640" fill="#475569" font-size="10.5">ServiceNow x_ent_erp_ovl HITL</text>
-  <text x="512" y="666" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 1, 2, 3</text>
+  <rect x="498" y="536" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <rect x="512" y="548" width="176" height="22" rx="4" fill="#d1fae5" />
+  <text x="600" y="563" fill="#065f46" font-size="10.5" font-weight="700" text-anchor="middle">3. AI &amp; ERP OVERLAY</text>
+  <text x="512" y="592" fill="#0f172a" font-size="12" font-weight="700">Augmented Workflow</text>
+  <text x="512" y="612" fill="#475569" font-size="11.5">• Bedrock SigV4 Advisory</text>
+  <text x="512" y="630" fill="#475569" font-size="11.5">  (504 Fail-Safe Rollback)</text>
+  <text x="512" y="648" fill="#475569" font-size="11.5">• Deterministic Fallback</text>
+  <text x="512" y="666" fill="#475569" font-size="11.5">• Advisory-Only Lock</text>
+  <line x1="512" y1="686" x2="688" y2="686" stroke="#e2e8f0" />
+  <text x="512" y="706" fill="#047857" font-size="11" font-weight="700">Upstream Pillar Repo:</text>
+  <text x="512" y="724" fill="#475569" font-size="10.5">c2pig/now-erp-overlay-app</text>
+  <text x="512" y="740" fill="#475569" font-size="10.5">ServiceNow x_ent_erp_ovl HITL</text>
+  <text x="512" y="766" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 1, 2, 3</text>
 
   <!-- Pillar 4: Edge State & Audit Ledger -->
-  <rect x="717" y="436" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <rect x="731" y="448" width="176" height="22" rx="4" fill="#e2e8f0" />
-  <text x="819" y="463" fill="#334155" font-size="10.5" font-weight="700" text-anchor="middle">4. STATE &amp; WORM STORAGE</text>
-  <text x="731" y="492" fill="#0f172a" font-size="12" font-weight="700">Cloudflare Edge Data</text>
-  <text x="731" y="512" fill="#475569" font-size="11.5">• Shared STATE_KV (1h TTL)</text>
-  <text x="731" y="530" fill="#475569" font-size="11.5">  lab1 / lab2 / lab7 / lab9</text>
-  <text x="731" y="548" fill="#475569" font-size="11.5">• R2 Object Lock COMPLIANCE</text>
-  <text x="731" y="566" fill="#475569" font-size="11.5">  30d WORM Snapshot Guard</text>
-  <line x1="731" y1="586" x2="907" y2="586" stroke="#e2e8f0" />
-  <text x="731" y="606" fill="#334155" font-size="11" font-weight="700">Zero-Drift Hygiene:</text>
-  <text x="731" y="624" fill="#475569" font-size="10.5">c2pig/managed-infrastructure</text>
-  <text x="731" y="640" fill="#475569" font-size="10.5">100/d Cap + Weekly Cron Reset</text>
-  <text x="731" y="666" fill="#059669" font-size="10.5" font-weight="700">Used by: All Labs (1, 2, 7, 9)</text>
+  <rect x="717" y="536" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <rect x="731" y="548" width="176" height="22" rx="4" fill="#e2e8f0" />
+  <text x="819" y="563" fill="#334155" font-size="10.5" font-weight="700" text-anchor="middle">4. STATE &amp; WORM STORAGE</text>
+  <text x="731" y="592" fill="#0f172a" font-size="12" font-weight="700">Cloudflare Edge Data</text>
+  <text x="731" y="612" fill="#475569" font-size="11.5">• Shared STATE_KV (1h TTL)</text>
+  <text x="731" y="630" fill="#475569" font-size="11.5">  lab1 .. lab9 Prefixes</text>
+  <text x="731" y="648" fill="#475569" font-size="11.5">• R2 Object Lock COMPLIANCE</text>
+  <text x="731" y="666" fill="#475569" font-size="11.5">  30d WORM Snapshot Guard</text>
+  <line x1="731" y1="686" x2="907" y2="686" stroke="#e2e8f0" />
+  <text x="731" y="706" fill="#334155" font-size="11" font-weight="700">Zero-Drift Hygiene:</text>
+  <text x="731" y="724" fill="#475569" font-size="10.5">c2pig/managed-infrastructure</text>
+  <text x="731" y="740" fill="#475569" font-size="10.5">100/d Cap + Weekly Cron Reset</text>
+  <text x="731" y="766" fill="#059669" font-size="10.5" font-weight="700">Used by: All Labs (1–9)</text>
 
   <!-- Pillar 5: Shared Observability Plane -->
-  <rect x="936" y="436" width="204" height="244" rx="8" fill="#fffbeb" stroke="#fcd34d" />
-  <rect x="950" y="448" width="176" height="22" rx="4" fill="#fef3c7" />
-  <text x="1038" y="463" fill="#92400e" font-size="10.5" font-weight="700" text-anchor="middle">5. OBSERVABILITY PLANE</text>
-  <text x="950" y="492" fill="#0f172a" font-size="12" font-weight="700">OpenTelemetry &amp; X-Ray</text>
-  <text x="950" y="512" fill="#78350f" font-size="11.5">• W3C traceparent Spans</text>
-  <text x="950" y="530" fill="#78350f" font-size="11.5">• Real Edge Latency (ms)</text>
-  <text x="950" y="548" fill="#78350f" font-size="11.5">• Auto JWT/Secret Redactor</text>
-  <text x="950" y="566" fill="#78350f" font-size="11.5">• Sticky XRayTelemetryDrawer</text>
-  <line x1="950" y1="586" x2="1126" y2="586" stroke="#fde68a" />
-  <text x="950" y="606" fill="#92400e" font-size="11" font-weight="700">Shell &amp; OTLP Export:</text>
-  <text x="950" y="624" fill="#78350f" font-size="10.5">@0trust/lab-shell (sync script)</text>
-  <text x="950" y="640" fill="#78350f" font-size="10.5">Grafana / New Relic (2 Env Vars)</text>
-  <text x="950" y="666" fill="#b45309" font-size="10.5" font-weight="700">Default on: All Labs (1, 2, 7, 9)</text>
+  <rect x="936" y="536" width="204" height="244" rx="8" fill="#fffbeb" stroke="#fcd34d" />
+  <rect x="950" y="548" width="176" height="22" rx="4" fill="#fef3c7" />
+  <text x="1038" y="563" fill="#92400e" font-size="10.5" font-weight="700" text-anchor="middle">5. OBSERVABILITY PLANE</text>
+  <text x="950" y="592" fill="#0f172a" font-size="12" font-weight="700">OpenTelemetry &amp; X-Ray</text>
+  <text x="950" y="612" fill="#78350f" font-size="11.5">• W3C traceparent Spans</text>
+  <text x="950" y="630" fill="#78350f" font-size="11.5">• Real Edge Latency (ms)</text>
+  <text x="950" y="648" fill="#78350f" font-size="11.5">• Auto JWT/Secret Redactor</text>
+  <text x="950" y="666" fill="#78350f" font-size="11.5">• Sticky XRayTelemetryDrawer</text>
+  <line x1="950" y1="686" x2="1126" y2="686" stroke="#fde68a" />
+  <text x="950" y="706" fill="#92400e" font-size="11" font-weight="700">Shell &amp; OTLP Export:</text>
+  <text x="950" y="724" fill="#78350f" font-size="10.5">@0trust/lab-shell (sync script)</text>
+  <text x="950" y="740" fill="#78350f" font-size="10.5">Grafana / New Relic (2 Env Vars)</text>
+  <text x="950" y="766" fill="#b45309" font-size="10.5" font-weight="700">Default on: All Labs (1–9)</text>
 
   <!-- ====================================================================== -->
-  <!-- BOTTOM: FOUNDATION IAC & AUTOMATED CROSS-REPO GOVERNANCE -->
+  <!-- BOTTOM: FOUNDATION IAC & AUTOMATED CROSS-REPO GOVERNANCE               -->
   <!-- ====================================================================== -->
-  <rect x="40" y="724" width="1120" height="124" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
-  <rect x="60" y="738" width="440" height="22" rx="4" fill="#f1f5f9" />
-  <text x="72" y="753" fill="#475569" font-size="11" font-weight="700" letter-spacing="0.5">FOUNDATION · SHARED IAC &amp; AUTOMATED CROSS-REPO GOVERNANCE</text>
+  <rect x="40" y="824" width="1120" height="124" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="60" y="838" width="440" height="22" rx="4" fill="#f1f5f9" />
+  <text x="72" y="853" fill="#475569" font-size="11" font-weight="700" letter-spacing="0.5">FOUNDATION · SHARED IAC &amp; AUTOMATED CROSS-REPO GOVERNANCE</text>
 
-  <rect x="60" y="770" width="348" height="62" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
-  <text x="74" y="789" fill="#0f172a" font-size="12" font-weight="700">Shared Terraform IaC</text>
-  <text x="74" y="805" fill="#64748b" font-size="10.5">STATE_KV + modules/cloudflare-pages-lab</text>
-  <rect x="74" y="812" width="232" height="14" rx="3" fill="#e2e8f0" />
-  <text x="80" y="822" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/managed-infrastructure</text>
+  <rect x="60" y="870" width="348" height="62" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
+  <text x="74" y="889" fill="#0f172a" font-size="12" font-weight="700">Shared Terraform IaC</text>
+  <text x="74" y="905" fill="#64748b" font-size="10.5">STATE_KV + modules/cloudflare-pages-lab</text>
+  <rect x="74" y="912" width="232" height="14" rx="3" fill="#e2e8f0" />
+  <text x="80" y="922" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/managed-infrastructure</text>
 
-  <rect x="426" y="770" width="348" height="62" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
-  <text x="440" y="789" fill="#0f172a" font-size="12" font-weight="700">Cross-Repo Dispatch Sync</text>
-  <text x="440" y="805" fill="#64748b" font-size="10.5">sync-to-hub.yml → sync-from-lab.yml (dispatch)</text>
-  <rect x="440" y="812" width="276" height="14" rx="3" fill="#e2e8f0" />
-  <text x="446" y="822" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-* → c2pig/0trust.dev</text>
+  <rect x="426" y="870" width="348" height="62" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
+  <text x="440" y="889" fill="#0f172a" font-size="12" font-weight="700">Cross-Repo Dispatch Sync</text>
+  <text x="440" y="905" fill="#64748b" font-size="10.5">sync-to-hub.yml → sync-from-lab.yml (dispatch)</text>
+  <rect x="440" y="912" width="276" height="14" rx="3" fill="#e2e8f0" />
+  <text x="446" y="922" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-* → c2pig/0trust.dev</text>
 
-  <rect x="792" y="770" width="348" height="62" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
-  <text x="806" y="789" fill="#0f172a" font-size="12" font-weight="700">Manifest, Diagram &amp; Shell Gate</text>
-  <text x="806" y="805" fill="#64748b" font-size="10.5">diagram-check.yml · validate-lab-manifests · lab-shell</text>
-  <rect x="806" y="812" width="248" height="14" rx="3" fill="#e2e8f0" />
-  <text x="812" y="822" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust.dev · scripts/ &amp; packages/</text>
+  <rect x="792" y="870" width="348" height="62" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
+  <text x="806" y="889" fill="#0f172a" font-size="12" font-weight="700">Manifest, Diagram &amp; Shell Gate</text>
+  <text x="806" y="905" fill="#64748b" font-size="10.5">diagram-check.yml · validate-lab-manifests · lab-shell</text>
+  <rect x="806" y="912" width="248" height="14" rx="3" fill="#e2e8f0" />
+  <text x="812" y="922" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust.dev · scripts/ &amp; packages/</text>
 </svg>

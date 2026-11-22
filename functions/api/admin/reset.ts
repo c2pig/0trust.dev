@@ -60,7 +60,7 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     next_weekly_reset_utc: getNextSundayUtcIso(now),
     reset_reason: 'SCHEDULED_WEEKLY_CANONICAL_RESET',
     selected_order_id: 'ORD-1042',
-    covered_kv_prefixes: ['playground:v1:', 'lab1:', 'lab2:', 'lab7:', 'lab9:'],
+    covered_kv_prefixes: ['playground:v1:', 'lab1:', 'lab2:', 'lab3:', 'lab4:', 'lab5:', 'lab6:', 'lab7:', 'lab8:', 'lab9:'],
     erp_records_status: {
       'ORD-1042': 'BLOCKED',
       'ORD-1049': 'BLOCKED',

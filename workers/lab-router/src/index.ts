@@ -24,6 +24,31 @@ const LAB_ROUTES: LabRouteTarget[] = [
     slug: 'resilience-tabletop',
     apiPrefix: '/api/resilience',
     origin: 'https://0trust-lab-resilience-tabletop.pages.dev'
+  },
+  {
+    slug: 'secops-resilience',
+    apiPrefix: '/api/secops-resilience',
+    origin: 'https://0trust-lab-secops-resilience.pages.dev'
+  },
+  {
+    slug: 'devsecops-gatekeeper',
+    apiPrefix: '/api/devsecops-gatekeeper',
+    origin: 'https://0trust-lab-devsecops-gatekeeper.pages.dev'
+  },
+  {
+    slug: 'sase-tunnel',
+    apiPrefix: '/api/sase-tunnel',
+    origin: 'https://0trust-lab-sase-tunnel.pages.dev'
+  },
+  {
+    slug: 'secops-soar',
+    apiPrefix: '/api/secops-soar',
+    origin: 'https://0trust-lab-secops-soar.pages.dev'
+  },
+  {
+    slug: 'grc-compliance',
+    apiPrefix: '/api/grc-compliance',
+    origin: 'https://0trust-lab-grc-compliance.pages.dev'
   }
 ];
 

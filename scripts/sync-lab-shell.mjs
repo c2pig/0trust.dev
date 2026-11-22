@@ -20,7 +20,12 @@ const LAB_REPOS = [
   '0trust-lab-workforce-journey',
   '0trust-lab-agentic-transaction',
   '0trust-lab-data-byok',
-  '0trust-lab-resilience-tabletop'
+  '0trust-lab-resilience-tabletop',
+  '0trust-lab-secops-resilience',
+  '0trust-lab-devsecops-gatekeeper',
+  '0trust-lab-sase-tunnel',
+  '0trust-lab-secops-soar',
+  '0trust-lab-grc-compliance'
 ];
 
 const SHELL_FILES = [

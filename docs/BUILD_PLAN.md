@@ -16,14 +16,14 @@
 | **Sprint 6** | Pillar 4: System of Action (`now-erp-overlay-app`) | ✅ **Complete** | [PR #1](https://github.com/c2pig/now-erp-overlay-app/pull/1) & [PR #2](https://github.com/c2pig/now-erp-overlay-app/pull/2) · `now-sdk build` verified |
 | **Sprint 7** | `0trust.dev` Web App + **Value Stream 1** (`/agentic-transaction`) | ✅ **Complete** | [PR #1](https://github.com/c2pig/0trust.dev/pull/1) · Tag `backup/post-sprint-7` |
 | **Sprint 8** | Production Hosting, `0trust.dev` DNS Cutover & Edge Reset API | ✅ **Complete** | Cloudflare Pages + KV + DNS ([Terraform Run](https://github.com/c2pig/0trust.dev/actions/runs/44339578916) · [Deploy Run](https://github.com/c2pig/0trust.dev/actions/runs/44339636621)) |
-| **Sprint 9** | **Value Stream 2** (`/workforce-journey`) | 📋 **Planned** | JML/SCIM/JIT + Cloudflare CASB/SASE + Okta ITP/SSF/CAEP |
-| **Sprint 10** | **Value Stream 3** (`/secops-resilience`) | 📋 **Planned** | SLSA L3 / Cosign / AI-BOM + Canary Tripwires + 3-Tier Kill Switch |
+| **Sprint 9** | **Value Stream 2** (`/workforce-journey`) | ✅ **Complete** | JML/SCIM/JIT + Cloudflare CASB/SASE + Okta ITP/SSF/CAEP (`0trust-lab-workforce-journey`) |
+| **Sprint 10** | **Value Stream 3** (`/secops-resilience`) | ✅ **Complete** | SLSA L3 / Cosign / AI-BOM + Canary Tripwires + 3-Tier Kill Switch (`0trust-lab-secops-resilience`) |
 | **Sprint 11** | Live Cloud Mode (`☁️ Live Cloud`) & Cross-Repo Contract Sync | 📋 **Planned** | Cloudflare Turnstile + Edge KV 100/day circuit breaker + `repository_dispatch` |
-| **Sprint 12** | **Lab 4**: DevSecOps & Supply-Chain Gatekeeper (`/devsecops-gatekeeper`) | 📋 **Planned** | SBOM (Syft) + SAST/IaC scan + Sigstore Cosign + OPA/Rego admission gate (`$0`) |
-| **Sprint 13** | **Lab 5**: Zero-Trust SASE & Browser-to-Origin Tunnel (`/sase-tunnel`) | 📋 **Planned** | Cloudflare Access + Tunnel + Gateway DNS filtering (`$0` Free Tier) |
-| **Sprint 14** | **Lab 6**: Live SecOps Detection & Automated SOAR Playbook (`/secops-soar`) | 📋 **Planned** | Sigma detection + Workers Logs/D1 + CAEP/WAF containment webhook (`$0`) |
+| **Sprint 12** | **Lab 4**: DevSecOps & Supply-Chain Gatekeeper (`/devsecops-gatekeeper`) | ✅ **Complete** | SBOM (Syft) + SAST/IaC scan + Sigstore Cosign + OPA/Rego admission gate (`0trust-lab-devsecops-gatekeeper`) |
+| **Sprint 13** | **Lab 5**: Zero-Trust SASE & Browser-to-Origin Tunnel (`/sase-tunnel`) | ✅ **Complete** | Cloudflare Access + Tunnel + Gateway DNS filtering (`0trust-lab-sase-tunnel`) |
+| **Sprint 14** | **Lab 6**: Live SecOps Detection & Automated SOAR Playbook (`/secops-soar`) | ✅ **Complete** | Sigma detection + Workers Logs/KV + CAEP/WAF containment (`0trust-lab-secops-soar`) |
 | **Sprint 15** | **Lab 7**: Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`) | ✅ **Complete** | Edge DLP/Tokenization + WebCrypto envelope encryption + Tenant key revocation (`$0`) |
-| **Sprint 16** | **Lab 8**: Continuous Compliance & BNM RMiT / ISO 27001 Mapper (`/grc-compliance`) | 📋 **Planned** | Automated posture checks mapped to BNM RMiT, NIST CSF 2.0 & ISO 27001 (`$0`) |
+| **Sprint 16** | **Lab 8**: Continuous Compliance & BNM RMiT / ISO 27001 Mapper (`/grc-compliance`) | ✅ **Complete** | Automated posture checks mapped to BNM RMiT, NIST CSF 2.0 & ISO 27001 (`0trust-lab-grc-compliance`) |
 | **Sprint 17** | **Lab 9**: Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`) | ✅ **Complete** | Interactive ransomware/outage tabletop + R2 Object Lock + RTO/RPO scoring (`$0`) |
 
 ---

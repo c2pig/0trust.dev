@@ -3,7 +3,12 @@ export type AppRoute =
   | 'workforce-journey'
   | 'agentic-transaction'
   | 'data-byok'
-  | 'resilience-tabletop';
+  | 'resilience-tabletop'
+  | 'secops-resilience'
+  | 'devsecops-gatekeeper'
+  | 'sase-tunnel'
+  | 'secops-soar'
+  | 'grc-compliance';
 
 export type ExecutionMode = 'sandbox' | 'live-contract';
 
