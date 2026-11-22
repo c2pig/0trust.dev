@@ -10,6 +10,23 @@ import { HomePage } from './pages/HomePage';
 import { AgenticTransactionPage } from './pages/AgenticTransactionPage';
 import { WorkforceLabPage } from './pages/WorkforceLabPage';
 
+const PORTFOLIO_HOSTS = new Set(['0trust.dev', 'www.0trust.dev']);
+const LAB_HOST = 'lab.0trust.dev';
+
+function isPortfolioHost(): boolean {
+  return PORTFOLIO_HOSTS.has(window.location.hostname);
+}
+
+function isLabHost(): boolean {
+  return window.location.hostname === LAB_HOST;
+}
+
+function routePath(route: AppRoute): string {
+  if (route === 'agentic-transaction') return '/agentic-transaction';
+  if (route === 'workforce-journey') return '/workforce-journey';
+  return '/';
+}
+
 function detectInitialRoute(): AppRoute {
   const hash = window.location.hash.replace('#', '');
   const path = window.location.pathname;
@@ -35,6 +52,12 @@ export default function App() {
   );
 
   useEffect(() => {
+    if (isPortfolioHost() && route !== 'home') {
+      const search = window.location.search || (window.location.hash.includes('?') ? `?${window.location.hash.split('?')[1]}` : '');
+      window.location.replace(`https://${LAB_HOST}${routePath(route)}${search}`);
+      return;
+    }
+
     const handlePopState = () => {
       setRoute(detectInitialRoute());
     };
@@ -44,18 +67,22 @@ export default function App() {
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('hashchange', handlePopState);
     };
-  }, []);
+  }, [route]);
 
   const navigate = (nextRoute: AppRoute) => {
+    if (isPortfolioHost() && nextRoute !== 'home') {
+      window.location.href = `https://${LAB_HOST}${routePath(nextRoute)}`;
+      return;
+    }
+    if (isLabHost() && nextRoute === 'home') {
+      window.location.href = 'https://0trust.dev/';
+      return;
+    }
+
     setRoute(nextRoute);
-    const nextHash =
-      nextRoute === 'agentic-transaction'
-        ? '#/agentic-transaction'
-        : nextRoute === 'workforce-journey'
-          ? '#/workforce-journey'
-          : '#/';
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+    const nextPath = routePath(nextRoute);
+    if (window.location.pathname !== nextPath || window.location.hash) {
+      window.history.pushState(null, '', nextPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

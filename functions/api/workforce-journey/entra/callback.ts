@@ -23,7 +23,7 @@ export async function onRequestGet(context: {
   const error = url.searchParams.get('error');
   if (error) {
     return Response.redirect(
-      `${origin}/#/workforce-journey?entra_error=${encodeURIComponent(error)}`,
+      `${origin}/workforce-journey?entra_error=${encodeURIComponent(error)}`,
       302
     );
   }
@@ -32,7 +32,7 @@ export async function onRequestGet(context: {
   const state = url.searchParams.get('state');
   if (!code || !state || !isEntraExternalConfigured(context.env)) {
     return Response.redirect(
-      `${origin}/#/workforce-journey?entra_error=INVALID_CALLBACK`,
+      `${origin}/workforce-journey?entra_error=INVALID_CALLBACK`,
       302
     );
   }
@@ -43,7 +43,7 @@ export async function onRequestGet(context: {
     const raw = await context.env.STATE_KV.get(`lab1:pkce:${state}`);
     if (!raw) {
       return Response.redirect(
-        `${origin}/#/workforce-journey?entra_error=PKCE_STATE_EXPIRED`,
+        `${origin}/workforce-journey?entra_error=PKCE_STATE_EXPIRED`,
         302
       );
     }
@@ -75,7 +75,7 @@ export async function onRequestGet(context: {
 
   if (!tokenRes.ok) {
     return Response.redirect(
-      `${origin}/#/workforce-journey?entra_error=TOKEN_EXCHANGE_FAILED`,
+      `${origin}/workforce-journey?entra_error=TOKEN_EXCHANGE_FAILED`,
       302
     );
   }
@@ -90,7 +90,7 @@ export async function onRequestGet(context: {
 
   if (!oid) {
     return Response.redirect(
-      `${origin}/#/workforce-journey?entra_error=MISSING_OID_CLAIM`,
+      `${origin}/workforce-journey?entra_error=MISSING_OID_CLAIM`,
       302
     );
   }
@@ -113,7 +113,7 @@ export async function onRequestGet(context: {
     email
   });
   return Response.redirect(
-    `${origin}/#/workforce-journey?${returnParams.toString()}`,
+    `${origin}/workforce-journey?${returnParams.toString()}`,
     302
   );
 }

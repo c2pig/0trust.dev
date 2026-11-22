@@ -87,6 +87,12 @@ resource "cloudflare_pages_domain" "www" {
   name         = "www.${var.domain_name}"
 }
 
+resource "cloudflare_pages_domain" "lab" {
+  account_id   = var.cloudflare_account_id
+  project_name = cloudflare_pages_project.portfolio.name
+  name         = "lab.${var.domain_name}"
+}
+
 # 4. Proxied DNS Records on 0trust.dev Zone (Zone owned by managed-infrastructure)
 resource "cloudflare_dns_record" "apex" {
   zone_id = var.cloudflare_zone_id
@@ -106,4 +112,14 @@ resource "cloudflare_dns_record" "www" {
   proxied = true
   ttl     = 1
   comment = "www.0trust.dev origin (Cloudflare Pages)"
+}
+
+resource "cloudflare_dns_record" "lab" {
+  zone_id = var.cloudflare_zone_id
+  name    = "lab"
+  type    = "CNAME"
+  content = "${var.pages_project_name}.pages.dev"
+  proxied = true
+  ttl     = 1
+  comment = "lab.0trust.dev interactive labs origin (Cloudflare Pages)"
 }
