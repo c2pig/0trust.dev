@@ -175,11 +175,11 @@ export interface ObservabilitySpan {
   response_summary: Record<string, unknown>;
 }
 
-export type Lab1PersonaId = 'alex-chen' | 'sarah-lin' | 'jordan-patel';
+export type WorkforceJourneyPersonaId = 'alex-chen' | 'sarah-lin' | 'jordan-patel';
 
-export type Lab1Role = 'Viewer' | 'Payment Creator' | 'Audit Approver';
+export type WorkforceJourneyRole = 'Viewer' | 'Payment Creator' | 'Audit Approver';
 
-export interface Lab1ScimRecord {
+export interface WorkforceJourneyScimRecord {
   schemas: string[];
   id: string;
   userName: string;
@@ -194,7 +194,7 @@ export interface Lab1ScimRecord {
   idp_adapter: string;
 }
 
-export interface Lab1DecodedJwt {
+export interface WorkforceJourneyDecodedJwt {
   header: Record<string, unknown>;
   payload: Record<string, unknown>;
 }

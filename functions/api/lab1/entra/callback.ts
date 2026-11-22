@@ -1,4 +1,4 @@
-import { isEntraExternalConfigured, type Lab1Env } from '../../lib/idpAdapter';
+import { isEntraExternalConfigured, type WorkforceJourneyEnv } from '../../lib/idpAdapter';
 
 function decodeJwtPayload(jwt: string): Record<string, unknown> | null {
   const parts = jwt.split('.');
@@ -15,7 +15,7 @@ function decodeJwtPayload(jwt: string): Record<string, unknown> | null {
 
 export async function onRequestGet(context: {
   request: Request;
-  env: Lab1Env;
+  env: WorkforceJourneyEnv;
 }): Promise<Response> {
   const url = new URL(context.request.url);
   const origin = url.origin;

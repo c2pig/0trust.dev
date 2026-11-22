@@ -1,5 +1,5 @@
-import type { Lab1Env } from './lib/idpAdapter';
-import { sanitizeSessionId } from './lib/lab1Crypto';
+import type { WorkforceJourneyEnv } from './lib/idpAdapter';
+import { sanitizeSessionId } from './lib/workforceJourneyCrypto';
 
 export interface TelemetrySpanMetadata {
   traceparent: string;
@@ -65,7 +65,7 @@ export function redactJwtSignatures(input: string): { redacted: string; changed:
 }
 
 async function exportOtlpTrace(
-  env: Lab1Env,
+  env: WorkforceJourneyEnv,
   telemetry: TelemetrySpanMetadata,
   startUnixNano: string,
   endUnixNano: string
@@ -132,7 +132,7 @@ async function exportOtlpTrace(
 
 export async function onRequest(context: {
   request: Request;
-  env: Lab1Env;
+  env: WorkforceJourneyEnv;
   next: () => Promise<Response>;
   waitUntil?: (promise: Promise<unknown>) => void;
 }): Promise<Response> {

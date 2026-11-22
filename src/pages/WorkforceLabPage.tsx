@@ -16,23 +16,23 @@ import {
   Zap
 } from 'lucide-react';
 import {
-  Lab1DecodedJwt,
-  Lab1PersonaId,
-  Lab1Role,
-  Lab1ScimRecord,
+  WorkforceJourneyDecodedJwt,
+  WorkforceJourneyPersonaId,
+  WorkforceJourneyRole,
+  WorkforceJourneyScimRecord,
   ObservabilitySpan
 } from '../types';
 import {
-  callLab1Api,
+  callWorkforceJourneyApi,
   createVisitorSessionId,
-  fetchLab1Config,
-  Lab1Config,
-  Lab1JitData,
-  Lab1LogoutData,
-  Lab1ProtectedData,
-  Lab1ProvisionData,
-  Lab1TargetEndpoint
-} from '../engine/lab1Client';
+  fetchWorkforceJourneyConfig,
+  WorkforceJourneyConfig,
+  WorkforceJourneyJitData,
+  WorkforceJourneyLogoutData,
+  WorkforceJourneyProtectedData,
+  WorkforceJourneyProvisionData,
+  WorkforceJourneyTargetEndpoint
+} from '../engine/workforceJourneyClient';
 import { ObservabilityBar } from '../components/ObservabilityBar';
 
 export interface WorkforceLabPageProps {
@@ -40,7 +40,7 @@ export interface WorkforceLabPageProps {
 }
 
 const STEP3_ENDPOINTS: {
-  key: Lab1TargetEndpoint;
+  key: WorkforceJourneyTargetEndpoint;
   method: string;
   path: string;
   label: string;
@@ -69,13 +69,13 @@ const STEP3_ENDPOINTS: {
   }
 ];
 
-const PERSONAS: { id: Lab1PersonaId; name: string; department: string }[] = [
+const PERSONAS: { id: WorkforceJourneyPersonaId; name: string; department: string }[] = [
   { id: 'alex-chen', name: 'Alex Chen', department: 'Finance Ops' },
   { id: 'sarah-lin', name: 'Sarah Lin', department: 'Payments Eng' },
   { id: 'jordan-patel', name: 'Jordan Patel', department: 'Security Audit' }
 ];
 
-const ALL_ROLES: Lab1Role[] = ['Viewer', 'Payment Creator', 'Audit Approver'];
+const ALL_ROLES: WorkforceJourneyRole[] = ['Viewer', 'Payment Creator', 'Audit Approver'];
 
 const JUSTIFICATIONS = [
   'Emergency Q4 treasury wire audit (INC-4821)',
@@ -108,18 +108,18 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
   const [sessionId, setSessionId] = useState<string>(() => createVisitorSessionId());
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [labMode, setLabMode] = useState<'sandbox' | 'entra-external-id'>('sandbox');
-  const [labConfig, setLabConfig] = useState<Lab1Config | null>(null);
+  const [labConfig, setLabConfig] = useState<WorkforceJourneyConfig | null>(null);
   const [entraTicket, setEntraTicket] = useState<string>('');
   const [entraIdentity, setEntraIdentity] = useState<{ oid: string; email: string } | null>(null);
   const [entraError, setEntraError] = useState<string | null>(null);
 
   // Step 1 state
-  const [personaId, setPersonaId] = useState<Lab1PersonaId>('alex-chen');
-  const [selectedRoles, setSelectedRoles] = useState<Lab1Role[]>(['Viewer', 'Payment Creator']);
+  const [personaId, setPersonaId] = useState<WorkforceJourneyPersonaId>('alex-chen');
+  const [selectedRoles, setSelectedRoles] = useState<WorkforceJourneyRole[]>(['Viewer', 'Payment Creator']);
   const [step1Loading, setStep1Loading] = useState(false);
   const [step1Status, setStep1Status] = useState<{ ok: boolean; text: string } | null>(null);
   const [sessionJwt, setSessionJwt] = useState<string>('');
-  const [sessionClaims, setSessionClaims] = useState<Lab1DecodedJwt | null>(null);
+  const [sessionClaims, setSessionClaims] = useState<WorkforceJourneyDecodedJwt | null>(null);
 
   // Step 2 state
   const [presentedSessionToken, setPresentedSessionToken] = useState<string>('');
@@ -128,7 +128,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
   const [step2Loading, setStep2Loading] = useState(false);
   const [step2Status, setStep2Status] = useState<{ ok: boolean; text: string } | null>(null);
   const [jitJwt, setJitJwt] = useState<string>('');
-  const [jitClaims, setJitClaims] = useState<Lab1DecodedJwt | null>(null);
+  const [jitClaims, setJitClaims] = useState<WorkforceJourneyDecodedJwt | null>(null);
   const [jitRemainingSec, setJitRemainingSec] = useState<number>(0);
   const [isFastForwarded, setIsFastForwarded] = useState<boolean>(false);
 
@@ -137,20 +137,20 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
   const [showRawStep3, setShowRawStep3] = useState(false);
   const [step3Loading, setStep3Loading] = useState(false);
   const [endpointResults, setEndpointResults] = useState<
-    Partial<Record<Lab1TargetEndpoint, { status: number; data: Lab1ProtectedData }>>
+    Partial<Record<WorkforceJourneyTargetEndpoint, { status: number; data: WorkforceJourneyProtectedData }>>
   >({});
-  const [logoutResult, setLogoutResult] = useState<Lab1LogoutData | null>(null);
+  const [logoutResult, setLogoutResult] = useState<WorkforceJourneyLogoutData | null>(null);
 
   // Progressive Disclosure Glass-Box & Observability
   const [glassBoxOpen, setGlassBoxOpen] = useState(false);
-  const [scimRecord, setScimRecord] = useState<Lab1ScimRecord | null>(null);
+  const [scimRecord, setScimRecord] = useState<WorkforceJourneyScimRecord | null>(null);
   const [spans, setSpans] = useState<ObservabilitySpan[]>([]);
 
   const hasSodConflict =
     selectedRoles.includes('Payment Creator') && selectedRoles.includes('Audit Approver');
 
   useEffect(() => {
-    fetchLab1Config().then(setLabConfig);
+    fetchWorkforceJourneyConfig().then(setLabConfig);
 
     const hashQuery = window.location.hash.includes('?')
       ? window.location.hash.split('?')[1]
@@ -214,7 +214,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     handleResetLab();
   };
 
-  const toggleRole = (role: Lab1Role) => {
+  const toggleRole = (role: WorkforceJourneyRole) => {
     setStep1Status(null);
     setSelectedRoles((prev) =>
       prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
@@ -225,7 +225,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setStep1Loading(true);
     setStep1Status(null);
 
-    const res = await callLab1Api<Lab1ProvisionData>('/api/lab1/login-provision', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyProvisionData>('/api/lab1/login-provision', {
       sessionId,
       body: {
         personaId,
@@ -257,7 +257,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
   const handleTestBaseToken = async () => {
     setStep2Loading(true);
-    const res = await callLab1Api<Lab1ProtectedData>('/api/lab1/protected-call', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/lab1/protected-call', {
       sessionId,
       bearerToken: presentedSessionToken,
       body: { target_endpoint: 'ledger_read' }
@@ -275,7 +275,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setStep2Status(null);
     setIsFastForwarded(false);
 
-    const res = await callLab1Api<Lab1JitData>('/api/lab1/request-jit', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyJitData>('/api/lab1/request-jit', {
       sessionId,
       bearerToken: presentedSessionToken,
       body: { justification, ttl_seconds: 900, mode: labMode }
@@ -305,9 +305,9 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setStep2Status({ ok: false, text: 'Expired · Step 3 will reject with HTTP 401' });
   };
 
-  const handleTestEndpoint = async (endpointKey: Lab1TargetEndpoint) => {
+  const handleTestEndpoint = async (endpointKey: WorkforceJourneyTargetEndpoint) => {
     setStep3Loading(true);
-    const res = await callLab1Api<Lab1ProtectedData>('/api/lab1/protected-call', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/lab1/protected-call', {
       sessionId,
       bearerToken: presentedJitToken,
       body: {
@@ -327,7 +327,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setStep3Loading(true);
     const results = await Promise.all(
       STEP3_ENDPOINTS.map(async (ep) => {
-        const res = await callLab1Api<Lab1ProtectedData>('/api/lab1/protected-call', {
+        const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/lab1/protected-call', {
           sessionId,
           bearerToken: presentedJitToken,
           body: {
@@ -339,7 +339,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
       })
     );
     results.forEach(({ res }) => recordSpan(res.span));
-    const nextMap: Partial<Record<Lab1TargetEndpoint, { status: number; data: Lab1ProtectedData }>> = {};
+    const nextMap: Partial<Record<WorkforceJourneyTargetEndpoint, { status: number; data: WorkforceJourneyProtectedData }>> = {};
     results.forEach(({ key, res }) => {
       nextMap[key] = { status: res.status, data: res.data };
     });
@@ -349,7 +349,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
   const handleUniversalLogout = async () => {
     setStep3Loading(true);
-    const res = await callLab1Api<Lab1LogoutData>('/api/lab1/logout', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyLogoutData>('/api/lab1/logout', {
       sessionId,
       bearerToken: presentedJitToken || sessionJwt,
       body: {

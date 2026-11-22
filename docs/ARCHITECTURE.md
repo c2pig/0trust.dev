@@ -87,7 +87,7 @@ flowchart TD
 
 | Lab Route | Status | Deep-Dive Architecture |
 | :--- | :--- | :--- |
-| **`#/workforce-journey`** | **Live (Lab 1 · Focused Wizard)** | [`docs/diagrams/lab1_blueprint_topdown.svg`](diagrams/lab1_blueprint_topdown.svg) · [`docs/diagrams/lab1_platform_capability_zoomin.svg`](diagrams/lab1_platform_capability_zoomin.svg) |
+| **`#/workforce-journey`** | **Live (Lab 1 · Focused Wizard)** | [`docs/diagrams/workforce_journey_blueprint_topdown.svg`](diagrams/workforce_journey_blueprint_topdown.svg) · [`docs/diagrams/workforce_journey_platform_capability_zoomin.svg`](diagrams/workforce_journey_platform_capability_zoomin.svg) |
 | **`#/agentic-transaction`** | **Live (Lab 2)** | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
 | **`#/secops-resilience`** | Case Study (Lab 3) | *Planned (`docs/labs/secops-resilience.md`)* |
 
@@ -101,7 +101,7 @@ Maintained automatically per [`.gemini/skills/architecture-diagram-sync/SKILL.md
    ![Overall Platform Capability Zoom-In](diagrams/platform_capability_zoomin.svg)
 
 2. **Lab 1 Top-Down Blueprint (Experience → Platform → Shared Observability)**  
-   ![Lab 1 Top-Down Blueprint](diagrams/lab1_blueprint_topdown.svg)
+   ![Lab 1 Top-Down Blueprint](diagrams/workforce_journey_blueprint_topdown.svg)
 
 3. **Lab 1 Platform Capability Zoom-In (with Repo Metadata)**  
-   ![Lab 1 Platform Capability Zoom-In](diagrams/lab1_platform_capability_zoomin.svg)
+   ![Lab 1 Platform Capability Zoom-In](diagrams/workforce_journey_platform_capability_zoomin.svg)

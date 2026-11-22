@@ -4,7 +4,7 @@ export interface KVNamespace {
   delete(key: string): Promise<void>;
 }
 
-export interface Lab1Env {
+export interface WorkforceJourneyEnv {
   STATE_KV?: KVNamespace;
   ENVIRONMENT?: string;
   LAB1_JWT_SECRET?: string;
@@ -20,7 +20,7 @@ export interface Lab1Env {
   PAM_API_TOKEN?: string;
 }
 
-export type Lab1IdpMode = 'edge-webcrypto' | 'entra-external-id';
+export type WorkforceJourneyIdpMode = 'edge-webcrypto' | 'entra-external-id';
 
 export interface ScimUserRecord {
   schemas: string[];
@@ -34,7 +34,7 @@ export interface ScimUserRecord {
   active_jtis: string[];
   provisioned_at: string;
   revoked_at?: string;
-  idp_adapter: Lab1IdpMode;
+  idp_adapter: WorkforceJourneyIdpMode;
   entra_oid?: string;
   privileged_group_active?: boolean;
   graph_request_id?: string;
@@ -67,7 +67,7 @@ export interface RevokeSessionsInput {
 }
 
 export interface IdpAdapter {
-  readonly mode: Lab1IdpMode;
+  readonly mode: WorkforceJourneyIdpMode;
   provisionUser(input: ProvisionUserInput): Promise<{
     scim_record: ScimUserRecord;
     storage: 'cloudflare-kv' | 'ephemeral-edge';
@@ -100,13 +100,13 @@ export function revokedKey(sessionId: string, jti: string): string {
   return `lab1:revoked:${sessionId}:${jti}`;
 }
 
-export function isEntraExternalConfigured(env: Lab1Env): boolean {
+export function isEntraExternalConfigured(env: WorkforceJourneyEnv): boolean {
   return Boolean(
     env.ENTRA_EXT_TENANT_ID && env.ENTRA_EXT_CLIENT_ID && env.ENTRA_EXT_CLIENT_SECRET
   );
 }
 
-async function getGraphAppToken(env: Lab1Env): Promise<string | null> {
+async function getGraphAppToken(env: WorkforceJourneyEnv): Promise<string | null> {
   if (!env.ENTRA_EXT_TENANT_ID || !env.ENTRA_EXT_CLIENT_ID || !env.ENTRA_EXT_CLIENT_SECRET) {
     return null;
   }
@@ -153,11 +153,11 @@ async function callGraph(
 }
 
 export function createIdpAdapter(
-  env: Lab1Env,
+  env: WorkforceJourneyEnv,
   requestedMode?: 'sandbox' | 'entra-external-id'
 ): IdpAdapter {
   const useEntra = requestedMode === 'entra-external-id' && isEntraExternalConfigured(env);
-  const mode: Lab1IdpMode = useEntra ? 'entra-external-id' : 'edge-webcrypto';
+  const mode: WorkforceJourneyIdpMode = useEntra ? 'entra-external-id' : 'edge-webcrypto';
 
   return {
     mode,

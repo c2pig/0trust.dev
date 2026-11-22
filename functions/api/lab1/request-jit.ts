@@ -1,11 +1,11 @@
-import { createIdpAdapter, type Lab1Env } from '../lib/idpAdapter';
+import { createIdpAdapter, type WorkforceJourneyEnv } from '../lib/idpAdapter';
 import {
   extractBearerToken,
   sanitizeSessionId,
-  signLab1Jwt,
-  verifyLab1Jwt,
-  type Lab1JwtPayload
-} from '../lib/lab1Crypto';
+  signWorkforceJourneyJwt,
+  verifyWorkforceJourneyJwt,
+  type WorkforceJourneyJwtPayload
+} from '../lib/workforceJourneyCrypto';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -19,7 +19,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 export async function onRequestPost(context: {
   request: Request;
-  env: Lab1Env;
+  env: WorkforceJourneyEnv;
 }): Promise<Response> {
   const token = extractBearerToken(context.request);
   if (!token) {
@@ -50,7 +50,7 @@ export async function onRequestPost(context: {
   }
 
   // 1. Verify Presented Session JWT
-  const verified = await verifyLab1Jwt(token, context.env.LAB1_JWT_SECRET);
+  const verified = await verifyWorkforceJourneyJwt(token, context.env.LAB1_JWT_SECRET);
   if (!verified.valid || !verified.decoded) {
     return jsonResponse(
       {
@@ -117,7 +117,7 @@ export async function onRequestPost(context: {
   });
 
   // 3. Mint Short-Lived JIT Token (scope: admin:temp, exp: +15m)
-  const jitPayload: Lab1JwtPayload = {
+  const jitPayload: WorkforceJourneyJwtPayload = {
     iss: 'https://pam.0trust.dev',
     sub: claims.sub,
     email: claims.email,
@@ -133,7 +133,7 @@ export async function onRequestPost(context: {
     exp: nowSec + clampedTtl
   };
 
-  const signedJit = await signLab1Jwt(jitPayload, context.env.LAB1_JWT_SECRET);
+  const signedJit = await signWorkforceJourneyJwt(jitPayload, context.env.LAB1_JWT_SECRET);
 
   return jsonResponse({
     status: 'JIT_GRANTED',

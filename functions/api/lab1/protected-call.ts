@@ -1,9 +1,9 @@
-import { createIdpAdapter, type Lab1Env } from '../lib/idpAdapter';
+import { createIdpAdapter, type WorkforceJourneyEnv } from '../lib/idpAdapter';
 import {
   extractBearerToken,
   sanitizeSessionId,
-  verifyLab1Jwt
-} from '../lib/lab1Crypto';
+  verifyWorkforceJourneyJwt
+} from '../lib/workforceJourneyCrypto';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -40,7 +40,7 @@ const ENDPOINT_RULES: Record<
 
 export async function onRequestPost(context: {
   request: Request;
-  env: Lab1Env;
+  env: WorkforceJourneyEnv;
 }): Promise<Response> {
   const token = extractBearerToken(context.request);
   if (!token) {
@@ -77,7 +77,7 @@ export async function onRequestPost(context: {
   const rule = ENDPOINT_RULES[endpointKey];
 
   // 1. Validate JWT signature
-  const verified = await verifyLab1Jwt(token, context.env.LAB1_JWT_SECRET);
+  const verified = await verifyWorkforceJourneyJwt(token, context.env.LAB1_JWT_SECRET);
   if (!verified.valid || !verified.decoded) {
     return jsonResponse(
       {
