@@ -7,20 +7,13 @@ resource "cloudflare_workers_kv_namespace" "state" {
 locals {
   optional_plain_env = {
     for k, v in {
-      ENTRA_EXT_TENANT_ID = var.entra_ext_tenant_id
-      ENTRA_EXT_CLIENT_ID = var.entra_ext_client_id
-      ENTRA_EXT_AUTHORITY = var.entra_ext_authority
-      PRIVILEGED_GROUP_ID = var.privileged_group_id
-      PAM_API_URL         = var.pam_api_url
-      OTLP_ENDPOINT       = var.otlp_endpoint
+      OTLP_ENDPOINT = var.otlp_endpoint
     } : k => { type = "plain_text", value = v } if v != ""
   }
 
   optional_secret_env = {
     for k, v in {
-      ENTRA_EXT_CLIENT_SECRET = var.entra_ext_client_secret
-      PAM_API_TOKEN           = var.pam_api_token
-      OTLP_AUTH_HEADER        = var.otlp_auth_header
+      OTLP_AUTH_HEADER = var.otlp_auth_header
     } : k => { type = "secret_text", value = v } if v != ""
   }
 }

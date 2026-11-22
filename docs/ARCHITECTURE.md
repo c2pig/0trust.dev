@@ -10,16 +10,16 @@ Clean light-mode portfolio hub leading into title-only adaptive labs governed by
 
 ```mermaid
 flowchart LR
-    subgraph Hub ["Portfolio Hub (HomePage.tsx — Title-Only Cards)"]
+    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage.tsx + labManifest.ts)"]
         Hero["Hero: Safe AI Agents for Enterprise Business"]
-        Agentic["Controlled AI Financial Actions (/agentic-transaction)"]
-        Workforce["Workforce Identity Lifecycle (/workforce-journey)"]
-        DataByok["Data Classification, Masking & BYOK Crypto-Shredding (/data-byok)"]
-        Resilience["Chaos & Cyber Resilience Tabletop Simulator (/resilience-tabletop)"]
+        Agentic["Controlled AI Financial Actions (agentic-transaction.lab.0trust.dev)"]
+        Workforce["Workforce Identity Lifecycle (workforce-journey.lab.0trust.dev)"]
+        DataByok["Data Classification, Masking & BYOK Crypto-Shredding (data-byok.lab.0trust.dev)"]
+        Resilience["Chaos & Cyber Resilience Tabletop Simulator (resilience-tabletop.lab.0trust.dev)"]
         CaseStudy["AI Supply Chain & Emergency Kill Switch (Case Study Modal)"]
     end
 
-    subgraph Lab ["Adaptive Lab Shell (EXPERIENCE_BLUEPRINT.md)"]
+    subgraph Lab ["Model 1 Standalone Lab Repos (c2pig/0trust-lab-* + @0trust/lab-shell)"]
         Header["Title-Only Header + Adaptive Nav (Role Switcher / War Room / POE)"]
         Canvas["Adaptive Workplace Canvas (Archetypes A–D · Normal Document Scroll)"]
         Telemetry["Sticky Bottom X-Ray Telemetry Drawer (Audit Feed + Live Decoded Proof)"]
@@ -46,18 +46,16 @@ flowchart TD
     InfraPR["Terraform Changes (infra/terraform/)"] -->|"Push / Dispatch"| TF["terraform.yml (Cloudflare Provider v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml"]
 
-    subgraph Cloudflare ["Cloudflare Edge (0trust.dev)"]
-        DNS["Cloudflare DNS (0trust.dev & www)"]
-        Pages["Cloudflare Pages (React Static Bundle + src/shell/ + src/contracts/labManifest.ts + ObservabilityBar.tsx)"]
-        MW["Middleware: functions/api/_middleware.ts (Portable W3C traceparent + JWT Redactor + OTLP)"]
-        FnLab1["Lab 1 APIs: /api/workforce-journey/{config, login-provision, jit-submit, jit-decision, request-jit (compat), protected-call, logout, entra/login, entra/callback}"]
-        FnLab2["Lab 2 APIs: /api/agentic-transaction/{exchange, execute, approve}"]
-        FnLab7["Lab 7 API: /api/data-byok/tokenize (Edge DLP + WebCrypto Envelope + BYOK KEK Revoke)"]
-        FnLab9["Lab 9 API: /api/resilience/probe-delete (R2 Object Lock COMPLIANCE WORM Probe)"]
-        FnState["Pages Function: /api/state"]
-        FnReset["Pages Function: /api/admin/reset"]
-        IdP["Pluggable IdpAdapter (Edge WebCrypto / Entra External ID + Graph + pam-api)"]
-        KV["Workers KV (STATE_KV: playground + lab1:dir + lab1:jit-req + lab1:revoked + lab2:agentic + lab2:cap + lab7:byok + lab9:resilience)"]
+    subgraph Cloudflare ["Cloudflare Edge (Model 1 Master Hub + 4 Lab Pages Projects)"]
+        DNS["Cloudflare DNS (0trust.dev, www, lab, *.lab.0trust.dev)"]
+        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + src/shell/ + labManifest.ts)"]
+        MW["Portable Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
+        FnLab1["0trust-lab-workforce-journey: /api/workforce-journey/* (workforce-journey.lab.0trust.dev)"]
+        FnLab2["0trust-lab-agentic-transaction: /api/agentic-transaction/* (agentic-transaction.lab.0trust.dev)"]
+        FnLab7["0trust-lab-data-byok: /api/data-byok/tokenize (data-byok.lab.0trust.dev)"]
+        FnLab9["0trust-lab-resilience-tabletop: /api/resilience/probe-delete (resilience-tabletop.lab.0trust.dev)"]
+        FnReset["Master Hub Function: /api/admin/reset"]
+        KV["Shared Workers KV (managed-infrastructure STATE_KV: playground + lab1:* + lab2:* + lab7:* + lab9:*)"]
     end
 
     Deploy --> Pages
@@ -66,18 +64,11 @@ flowchart TD
     TF --> KV
     DNS --> Pages
     Pages --> MW
-    MW --> FnLab1
-    MW --> FnLab2
-    MW --> FnLab7
-    MW --> FnLab9
-    MW --> FnState
     MW --> FnReset
-    FnLab1 --> IdP
-    IdP <--> KV
+    FnLab1 <--> KV
     FnLab2 <--> KV
     FnLab7 <--> KV
     FnLab9 <--> KV
-    FnState <--> KV
     FnReset --> KV
     ResetWF --> FnReset
 ```
