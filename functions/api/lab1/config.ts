@@ -1,6 +1,6 @@
-import { isEntraExternalConfigured, type Lab1Env } from '../lib/idpAdapter';
+import { isEntraExternalConfigured, type WorkforceJourneyEnv } from '../lib/idpAdapter';
 
-export async function onRequestGet(context: { env: Lab1Env }): Promise<Response> {
+export async function onRequestGet(context: { env: WorkforceJourneyEnv }): Promise<Response> {
   return new Response(
     JSON.stringify({
       sandbox_available: true,

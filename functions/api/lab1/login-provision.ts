@@ -1,5 +1,5 @@
-import { createIdpAdapter, type Lab1Env } from '../lib/idpAdapter';
-import { sanitizeSessionId, signLab1Jwt, type Lab1JwtPayload } from '../lib/lab1Crypto';
+import { createIdpAdapter, type WorkforceJourneyEnv } from '../lib/idpAdapter';
+import { sanitizeSessionId, signWorkforceJourneyJwt, type WorkforceJourneyJwtPayload } from '../lib/workforceJourneyCrypto';
 
 interface PersonaConfig {
   id: string;
@@ -43,7 +43,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 export async function onRequestPost(context: {
   request: Request;
-  env: Lab1Env;
+  env: WorkforceJourneyEnv;
 }): Promise<Response> {
   let body: {
     personaId?: string;
@@ -151,7 +151,7 @@ export async function onRequestPost(context: {
   });
 
   // 3. WebCrypto Session JWT Minting (HMAC-SHA256, exp: +1h)
-  const payload: Lab1JwtPayload = {
+  const payload: WorkforceJourneyJwtPayload = {
     iss: idp.mode === 'entra-external-id' ? 'https://ciam.0trust.dev' : 'https://iam.0trust.dev',
     sub: persona.id,
     email: persona.email,
@@ -166,7 +166,7 @@ export async function onRequestPost(context: {
     exp: nowSec + 3600
   };
 
-  const signed = await signLab1Jwt(payload, context.env.LAB1_JWT_SECRET);
+  const signed = await signWorkforceJourneyJwt(payload, context.env.LAB1_JWT_SECRET);
 
   return jsonResponse({
     status: 'PROVISIONED',

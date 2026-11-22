@@ -1,26 +1,26 @@
 import {
-  Lab1DecodedJwt,
-  Lab1PersonaId,
-  Lab1Role,
-  Lab1ScimRecord,
+  WorkforceJourneyDecodedJwt,
+  WorkforceJourneyPersonaId,
+  WorkforceJourneyRole,
+  WorkforceJourneyScimRecord,
   ObservabilitySpan
 } from '../types';
 
-export interface Lab1ApiCallResult<T = Record<string, unknown>> {
+export interface WorkforceJourneyApiCallResult<T = Record<string, unknown>> {
   ok: boolean;
   status: number;
   data: T;
   span: ObservabilitySpan;
 }
 
-export interface Lab1Config {
+export interface WorkforceJourneyConfig {
   sandbox_available: boolean;
   entra_external_id_configured: boolean;
   pam_api_configured: boolean;
   privileged_group_configured: boolean;
 }
 
-export interface Lab1ProvisionData {
+export interface WorkforceJourneyProvisionData {
   status?: string;
   error?: string;
   rule_id?: string;
@@ -29,15 +29,15 @@ export interface Lab1ProvisionData {
   persona?: { id: string; name: string; email: string; department: string };
   roles?: string[];
   session_jwt?: string;
-  decoded_claims?: Lab1DecodedJwt;
-  scim_record?: Lab1ScimRecord;
+  decoded_claims?: WorkforceJourneyDecodedJwt;
+  scim_record?: WorkforceJourneyScimRecord;
   idp_mode?: string;
   storage?: string;
   external_sync?: string;
   graph_request_id?: string;
 }
 
-export interface Lab1JitData {
+export interface WorkforceJourneyJitData {
   status?: string;
   error?: string;
   code?: string;
@@ -46,17 +46,17 @@ export interface Lab1JitData {
   justification?: string;
   expires_in?: number;
   jit_jwt?: string;
-  decoded_claims?: Lab1DecodedJwt;
-  scim_record?: Lab1ScimRecord;
+  decoded_claims?: WorkforceJourneyDecodedJwt;
+  scim_record?: WorkforceJourneyScimRecord;
   idp_mode?: string;
   external_sync?: string;
   graph_request_id?: string;
   pam_api_status?: string;
 }
 
-export type Lab1TargetEndpoint = 'ledger_read' | 'payment_create' | 'payment_approve';
+export type WorkforceJourneyTargetEndpoint = 'ledger_read' | 'payment_create' | 'payment_approve';
 
-export interface Lab1ProtectedData {
+export interface WorkforceJourneyProtectedData {
   status?: string;
   error?: string;
   code?: string;
@@ -73,25 +73,25 @@ export interface Lab1ProtectedData {
   verified_checks?: string[];
 }
 
-export interface Lab1LogoutData {
+export interface WorkforceJourneyLogoutData {
   status?: string;
   error?: string;
   session_id?: string;
   revoked_jtis?: string[];
   caep_event?: Record<string, unknown>;
-  scim_record?: Lab1ScimRecord;
+  scim_record?: WorkforceJourneyScimRecord;
   idp_mode?: string;
   storage?: string;
   external_sync?: string;
   graph_request_id?: string;
 }
 
-export async function fetchLab1Config(): Promise<Lab1Config> {
+export async function fetchWorkforceJourneyConfig(): Promise<WorkforceJourneyConfig> {
   try {
     const res = await fetch('/api/lab1/config', { cache: 'no-store' });
     const ct = res.headers.get('Content-Type') || '';
     if (res.ok && ct.includes('application/json')) {
-      return (await res.json()) as Lab1Config;
+      return (await res.json()) as WorkforceJourneyConfig;
     }
   } catch {
     // Fallback when running static Vite dev
@@ -147,7 +147,7 @@ function redactSummary(data: Record<string, unknown>): Record<string, unknown> {
 // e.g. plain `vite dev` without `wrangler pages dev`)
 // ============================================================================
 const FALLBACK_KEY = '0trust-dev-lab1-ephemeral-hmac-key-v1';
-const fallbackDirStore = new Map<string, Lab1ScimRecord>();
+const fallbackDirStore = new Map<string, WorkforceJourneyScimRecord>();
 const fallbackRevokedSet = new Set<string>();
 
 function toB64Url(bytes: Uint8Array): string {
@@ -215,7 +215,7 @@ async function fallbackVerifyJwt(token: string): Promise<{
   }
 }
 
-const PERSONAS: Record<Lab1PersonaId, { id: string; name: string; email: string; department: string }> = {
+const PERSONAS: Record<WorkforceJourneyPersonaId, { id: string; name: string; email: string; department: string }> = {
   'alex-chen': { id: 'alex-chen', name: 'Alex Chen', email: 'alex.chen@acme-corp.io', department: 'Finance Operations' },
   'sarah-lin': { id: 'sarah-lin', name: 'Sarah Lin', email: 'sarah.lin@acme-corp.io', department: 'Payments Engineering' },
   'jordan-patel': { id: 'jordan-patel', name: 'Jordan Patel', email: 'jordan.patel@acme-corp.io', department: 'Security Audit' }
@@ -230,7 +230,7 @@ async function runBrowserFallback(
   const nowSec = Math.floor(Date.now() / 1000);
 
   if (path === '/api/lab1/login-provision') {
-    const persona = PERSONAS[(body.personaId as Lab1PersonaId) || 'alex-chen'] || PERSONAS['alex-chen'];
+    const persona = PERSONAS[(body.personaId as WorkforceJourneyPersonaId) || 'alex-chen'] || PERSONAS['alex-chen'];
     const roles = (body.roles as string[]) || [];
     if (roles.length === 0) {
       return { status: 400, data: { error: 'ROLES_REQUIRED', message: 'Select at least one role.' } };
@@ -247,7 +247,7 @@ async function runBrowserFallback(
       };
     }
     const jti = `sess_${randomHex(6)}`;
-    const scim: Lab1ScimRecord = {
+    const scim: WorkforceJourneyScimRecord = {
       schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
       id: `scim_${persona.id}`,
       userName: persona.email,
@@ -329,13 +329,13 @@ async function runBrowserFallback(
   }
 
   if (path === '/api/lab1/protected-call') {
-    const endpointRules: Record<Lab1TargetEndpoint, { resource: string; requiredRoles: string[]; requiredLabel: string }> = {
+    const endpointRules: Record<WorkforceJourneyTargetEndpoint, { resource: string; requiredRoles: string[]; requiredLabel: string }> = {
       ledger_read: { resource: 'GET /api/v1/ledger/read', requiredRoles: ['Viewer', 'Payment Creator', 'Audit Approver'], requiredLabel: 'Viewer' },
       payment_create: { resource: 'POST /api/v1/payments/create', requiredRoles: ['Payment Creator'], requiredLabel: 'Payment Creator' },
       payment_approve: { resource: 'POST /api/v1/payments/approve', requiredRoles: ['Audit Approver'], requiredLabel: 'Audit Approver' }
     };
-    const ep = (body.target_endpoint as Lab1TargetEndpoint) in endpointRules
-      ? (body.target_endpoint as Lab1TargetEndpoint)
+    const ep = (body.target_endpoint as WorkforceJourneyTargetEndpoint) in endpointRules
+      ? (body.target_endpoint as WorkforceJourneyTargetEndpoint)
       : 'ledger_read';
     const rule = endpointRules[ep];
 
@@ -462,14 +462,14 @@ async function runBrowserFallback(
   return { status: 404, data: { error: 'NOT_FOUND' } };
 }
 
-export async function callLab1Api<T = Record<string, unknown>>(
+export async function callWorkforceJourneyApi<T = Record<string, unknown>>(
   path: string,
   options: {
     sessionId: string;
     body?: Record<string, unknown>;
     bearerToken?: string;
   }
-): Promise<Lab1ApiCallResult<T>> {
+): Promise<WorkforceJourneyApiCallResult<T>> {
   const traceparent = generateClientTraceparent();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',

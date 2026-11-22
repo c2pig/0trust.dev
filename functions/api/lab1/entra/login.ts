@@ -1,4 +1,4 @@
-import { isEntraExternalConfigured, type Lab1Env } from '../../lib/idpAdapter';
+import { isEntraExternalConfigured, type WorkforceJourneyEnv } from '../../lib/idpAdapter';
 
 function toBase64Url(bytes: Uint8Array): string {
   let bin = '';
@@ -19,7 +19,7 @@ async function pkceS256Challenge(verifier: string): Promise<string> {
 
 export async function onRequestGet(context: {
   request: Request;
-  env: Lab1Env;
+  env: WorkforceJourneyEnv;
 }): Promise<Response> {
   const url = new URL(context.request.url);
   const origin = url.origin;

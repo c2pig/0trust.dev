@@ -1,9 +1,9 @@
-import { createIdpAdapter, type Lab1Env } from '../lib/idpAdapter';
+import { createIdpAdapter, type WorkforceJourneyEnv } from '../lib/idpAdapter';
 import {
   extractBearerToken,
   sanitizeSessionId,
-  verifyLab1Jwt
-} from '../lib/lab1Crypto';
+  verifyWorkforceJourneyJwt
+} from '../lib/workforceJourneyCrypto';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -17,7 +17,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 export async function onRequestPost(context: {
   request: Request;
-  env: Lab1Env;
+  env: WorkforceJourneyEnv;
 }): Promise<Response> {
   let body: {
     sessionId?: string;
@@ -48,7 +48,7 @@ export async function onRequestPost(context: {
   let subjectEmail = 'alex.chen@acme-corp.io';
 
   for (const tok of candidateTokens) {
-    const verified = await verifyLab1Jwt(tok, context.env.LAB1_JWT_SECRET);
+    const verified = await verifyWorkforceJourneyJwt(tok, context.env.LAB1_JWT_SECRET);
     if (verified.valid && verified.decoded) {
       const p = verified.decoded.payload;
       jtiSet.add(p.jti);

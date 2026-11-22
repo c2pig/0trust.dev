@@ -1,10 +1,10 @@
-export interface Lab1JwtHeader {
+export interface WorkforceJourneyJwtHeader {
   alg: 'HS256';
   typ: 'JWT';
   kid: string;
 }
 
-export interface Lab1JwtPayload {
+export interface WorkforceJourneyJwtPayload {
   iss: string;
   sub: string;
   email: string;
@@ -20,9 +20,9 @@ export interface Lab1JwtPayload {
   exp: number;
 }
 
-export interface DecodedLab1Jwt {
-  header: Lab1JwtHeader;
-  payload: Lab1JwtPayload;
+export interface DecodedWorkforceJourneyJwt {
+  header: WorkforceJourneyJwtHeader;
+  payload: WorkforceJourneyJwtPayload;
   signature: string;
 }
 
@@ -64,11 +64,11 @@ async function importHmacKey(secret?: string): Promise<CryptoKey> {
   );
 }
 
-export async function signLab1Jwt(
-  payload: Lab1JwtPayload,
+export async function signWorkforceJourneyJwt(
+  payload: WorkforceJourneyJwtPayload,
   secret?: string
-): Promise<{ token: string; header: Lab1JwtHeader; payload: Lab1JwtPayload }> {
-  const header: Lab1JwtHeader = {
+): Promise<{ token: string; header: WorkforceJourneyJwtHeader; payload: WorkforceJourneyJwtPayload }> {
+  const header: WorkforceJourneyJwtHeader = {
     alg: 'HS256',
     typ: 'JWT',
     kid: '0trust-edge-hs256-v1'
@@ -92,10 +92,10 @@ export async function signLab1Jwt(
   };
 }
 
-export async function verifyLab1Jwt(
+export async function verifyWorkforceJourneyJwt(
   token: string,
   secret?: string
-): Promise<{ valid: boolean; error?: string; decoded?: DecodedLab1Jwt }> {
+): Promise<{ valid: boolean; error?: string; decoded?: DecodedWorkforceJourneyJwt }> {
   const parts = token.trim().split('.');
   if (parts.length !== 3) {
     return { valid: false, error: 'Malformed JWT: expected 3 dot-separated segments.' };
@@ -105,8 +105,8 @@ export async function verifyLab1Jwt(
   try {
     const headerJson = new TextDecoder().decode(fromBase64Url(headerB64));
     const payloadJson = new TextDecoder().decode(fromBase64Url(payloadB64));
-    const header = JSON.parse(headerJson) as Lab1JwtHeader;
-    const payload = JSON.parse(payloadJson) as Lab1JwtPayload;
+    const header = JSON.parse(headerJson) as WorkforceJourneyJwtHeader;
+    const payload = JSON.parse(payloadJson) as WorkforceJourneyJwtPayload;
 
     const key = await importHmacKey(secret);
     const signingInput = `${headerB64}.${payloadB64}`;
