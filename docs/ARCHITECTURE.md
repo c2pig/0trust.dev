@@ -48,8 +48,8 @@ flowchart TD
 
     subgraph Cloudflare ["Cloudflare Edge (0trust.dev)"]
         DNS["Cloudflare DNS (0trust.dev & www)"]
-        Pages["Cloudflare Pages (React Static Bundle + RoleSwitcherBar.tsx + XRayTelemetryDrawer.tsx + ObservabilityBar.tsx)"]
-        MW["Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
+        Pages["Cloudflare Pages (React Static Bundle + src/shell/ + src/contracts/labManifest.ts + ObservabilityBar.tsx)"]
+        MW["Middleware: functions/api/_middleware.ts (Portable W3C traceparent + JWT Redactor + OTLP)"]
         FnLab1["Lab 1 APIs: /api/workforce-journey/{config, login-provision, jit-submit, jit-decision, request-jit (compat), protected-call, logout, entra/login, entra/callback}"]
         FnLab2["Lab 2 APIs: /api/agentic-transaction/{exchange, execute, approve}"]
         FnLab7["Lab 7 API: /api/data-byok/tokenize (Edge DLP + WebCrypto Envelope + BYOK KEK Revoke)"]
