@@ -391,6 +391,8 @@ export function attemptR2ObjectLockMutation(
  * Calls POST /api/resilience/probe-delete on Cloudflare Edge with automatic
  * browser fallback in static `vite dev`. Always emits an ObservabilitySpan for XRayTelemetryDrawer.
  */
+let resilienceEdgeApiAvailable: boolean | null = null;
+
 export async function probeR2ObjectLockApi(
   state: ResilienceTabletopState,
   action: R2MutationAction,
@@ -400,8 +402,19 @@ export async function probeR2ObjectLockApi(
     state.choices.backup_mode === 'R2_OBJECT_LOCK_COMPLIANCE' ? 'COMPLIANCE' : 'GOVERNANCE';
   const startPerf = performance.now();
 
-  try {
-    const res = await fetch('/api/resilience/probe-delete', {
+  if (typeof window !== 'undefined' && resilienceEdgeApiAvailable === null) {
+    try {
+      const probe = await fetch('/api/state', { method: 'GET' });
+      const probeCt = probe.headers.get('Content-Type') || '';
+      resilienceEdgeApiAvailable = probeCt.includes('application/json');
+    } catch {
+      resilienceEdgeApiAvailable = false;
+    }
+  }
+
+  if (!(typeof window !== 'undefined' && resilienceEdgeApiAvailable === false)) {
+    try {
+      const res = await fetch('/api/resilience/probe-delete', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -515,9 +528,10 @@ export async function probeR2ObjectLockApi(
       });
 
       return { nextState, span };
+      }
+    } catch {
+      // Fall through to deterministic browser fallback in static vite dev
     }
-  } catch {
-    // Fall through to deterministic browser fallback in static vite dev
   }
 
   const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));

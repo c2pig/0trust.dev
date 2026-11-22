@@ -51,10 +51,13 @@ flowchart TD
         Pages["Cloudflare Pages (React Static Bundle + RoleSwitcherBar.tsx + XRayTelemetryDrawer.tsx + ObservabilityBar.tsx)"]
         MW["Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
         FnLab1["Lab 1 APIs: /api/workforce-journey/{config, login-provision, jit-submit, jit-decision, request-jit (compat), protected-call, logout, entra/login, entra/callback}"]
+        FnLab2["Lab 2 APIs: /api/agentic-transaction/{exchange, execute, approve}"]
+        FnLab7["Lab 7 API: /api/data-byok/tokenize (Edge DLP + WebCrypto Envelope + BYOK KEK Revoke)"]
+        FnLab9["Lab 9 API: /api/resilience/probe-delete (R2 Object Lock COMPLIANCE WORM Probe)"]
         FnState["Pages Function: /api/state"]
         FnReset["Pages Function: /api/admin/reset"]
         IdP["Pluggable IdpAdapter (Edge WebCrypto / Entra External ID + Graph + pam-api)"]
-        KV["Workers KV (STATE_KV: playground + lab1:dir + lab1:jit-req + lab1:revoked)"]
+        KV["Workers KV (STATE_KV: playground + lab1:dir + lab1:jit-req + lab1:revoked + lab2:agentic + lab2:cap + lab7:byok + lab9:resilience)"]
     end
 
     Deploy --> Pages
@@ -64,10 +67,16 @@ flowchart TD
     DNS --> Pages
     Pages --> MW
     MW --> FnLab1
+    MW --> FnLab2
+    MW --> FnLab7
+    MW --> FnLab9
     MW --> FnState
     MW --> FnReset
     FnLab1 --> IdP
     IdP <--> KV
+    FnLab2 <--> KV
+    FnLab7 <--> KV
+    FnLab9 <--> KV
     FnState <--> KV
     FnReset --> KV
     ResetWF --> FnReset
@@ -82,10 +91,10 @@ flowchart TD
 | Lab Route | Status | Deep-Dive Architecture |
 | :--- | :--- | :--- |
 | **`lab.0trust.dev/workforce-journey`** | **Live (Lab 1 · 3-Seat Role-Play: Maya Lin, Marcus Chen, Priya Nair)** | [`docs/diagrams/workforce_journey_blueprint_topdown.svg`](diagrams/workforce_journey_blueprint_topdown.svg) · [`docs/diagrams/workforce_journey_platform_capability_zoomin.svg`](diagrams/workforce_journey_platform_capability_zoomin.svg) |
-| **`lab.0trust.dev/agentic-transaction`** | **Live (Lab 2)** | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
+| **`lab.0trust.dev/agentic-transaction`** | **Live (Lab 2 · 3-Seat Role-Play + POE Gate: Sarah Chen, Marcus Thorne, Elena Vance)** | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
 | **`lab.0trust.dev/secops-resilience`** | Case Study (Lab 3) | *Planned (`docs/labs/secops-resilience.md`)* |
-| **`lab.0trust.dev/data-byok`** | **Live (Lab 7 · Focused Wizard)** | [`docs/labs/data-byok.md`](labs/data-byok.md) · [`docs/diagrams/data_byok_architecture.svg`](diagrams/data_byok_architecture.svg) |
-| **`lab.0trust.dev/resilience-tabletop`** | **Live (Lab 9 · Focused Wizard)** | [`docs/labs/resilience-tabletop.md`](labs/resilience-tabletop.md) · [`docs/diagrams/resilience_tabletop_architecture.svg`](diagrams/resilience_tabletop_architecture.svg) |
+| **`lab.0trust.dev/data-byok`** | **Live (Lab 7 · 3-Seat Role-Play: Mei-Ling Tan, Devon Park, Elena Rostova)** | [`docs/labs/data-byok.md`](labs/data-byok.md) · [`docs/diagrams/data_byok_architecture.svg`](diagrams/data_byok_architecture.svg) |
+| **`lab.0trust.dev/resilience-tabletop`** | **Live (Lab 9 · 2-Seat Incident War Room: Alex Rivera, Morgan Vance)** | [`docs/labs/resilience-tabletop.md`](labs/resilience-tabletop.md) · [`docs/diagrams/resilience_tabletop_architecture.svg`](diagrams/resilience_tabletop_architecture.svg) |
 
 ---
 

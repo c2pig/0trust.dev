@@ -33,34 +33,34 @@
 
   <!-- Lab 2 -->
   <rect x="334" y="132" width="256" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <text x="348" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 2: AI ERP Overlay</text>
-  <text x="348" y="172" fill="#475569" font-size="11.5">60s JWT · MCP DLP · HITL</text>
-  <text x="348" y="190" fill="#059669" font-size="11" font-family="monospace">#/agentic-transaction</text>
+  <text x="348" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 2: AI Financial Actions</text>
+  <text x="348" y="172" fill="#475569" font-size="11.5">3-Seat + POE · 900s ID-JAG · HITL</text>
+  <text x="348" y="190" fill="#059669" font-size="11" font-family="monospace">/agentic-transaction</text>
 
-  <!-- Lab 3 -->
+  <!-- Lab 7 -->
   <rect x="608" y="132" width="256" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-  <text x="622" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 3: AI Defense &amp; Kill</text>
-  <text x="622" y="172" fill="#475569" font-size="11.5">AI-BOM · Canary · HTTP 423</text>
-  <text x="622" y="190" fill="#059669" font-size="11" font-family="monospace">#/ai-defense-killswitch</text>
+  <text x="622" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 7: Data &amp; BYOK Shred</text>
+  <text x="622" y="172" fill="#475569" font-size="11.5">3-Seat · Edge DLP · AES-KW BYOK</text>
+  <text x="622" y="190" fill="#059669" font-size="11" font-family="monospace">/data-byok</text>
 
-  <!-- Future Labs 4-5 -->
-  <rect x="882" y="132" width="258" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3" />
-  <text x="896" y="154" fill="#334155" font-size="13" font-weight="700">Future Labs 4 &amp; 5</text>
-  <text x="896" y="172" fill="#64748b" font-size="11.5">Multi-Agent MCP · SOC2 Audit</text>
-  <text x="896" y="190" fill="#64748b" font-size="11" font-family="monospace">Plug-and-Play via Platform Bus</text>
+  <!-- Lab 9 -->
+  <rect x="882" y="132" width="258" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="896" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 9: Resilience Tabletop</text>
+  <text x="896" y="172" fill="#475569" font-size="11.5">2-Seat War Room · R2 WORM · FIDO2</text>
+  <text x="896" y="190" fill="#059669" font-size="11" font-family="monospace">/resilience-tabletop</text>
 
   <!-- Connectors down to Perimeter Bus -->
   <line x1="188" y1="218" x2="188" y2="252" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
   <line x1="462" y1="218" x2="462" y2="252" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
   <line x1="736" y1="218" x2="736" y2="252" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
-  <line x1="1011" y1="218" x2="1011" y2="252" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-slate)" />
+  <line x1="1011" y1="218" x2="1011" y2="252" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
 
   <!-- ====================================================================== -->
   <!-- UNIFIED EDGE PERIMETER & MIDDLEWARE BUS -->
   <!-- ====================================================================== -->
   <rect x="40" y="256" width="1120" height="62" rx="10" fill="#0f172a" />
   <text x="64" y="282" fill="#ffffff" font-size="13.5" font-weight="700">Unified Edge Gateway &amp; Shared Observability Bus (Cloudflare Pages + functions/api/_middleware.ts)</text>
-  <text x="64" y="302" fill="#94a3b8" font-size="11.5">TLS/WAF · Cloudflare Turnstile Bot Guard · Same-Origin /api/* · W3C traceparent Injection · Auto Secret/PII Log Redaction</text>
+  <text x="64" y="302" fill="#94a3b8" font-size="11.5">Same-Origin /api/{workforce-journey,agentic-transaction,data-byok,resilience}/* · W3C traceparent · JWT Signature Redaction</text>
   <rect x="978" y="272" width="160" height="28" rx="5" fill="#10b981" />
   <text x="1058" y="290" fill="#03140d" font-size="11" font-weight="700" text-anchor="middle">0ms COLD START · $0/mo</text>
 
@@ -82,76 +82,76 @@
   <rect x="60" y="412" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <rect x="74" y="424" width="176" height="22" rx="4" fill="#dbeafe" />
   <text x="162" y="439" fill="#1e40af" font-size="10.5" font-weight="700" text-anchor="middle">1. IDENTITY &amp; DELEGATION</text>
-  <text x="74" y="468" fill="#0f172a" font-size="12" font-weight="700">IdpAdapter Engine</text>
-  <text x="74" y="488" fill="#475569" font-size="11.5">• WebCrypto JWT Signing</text>
+  <text x="74" y="468" fill="#0f172a" font-size="12" font-weight="700">IdpAdapter &amp; Delegation</text>
+  <text x="74" y="488" fill="#475569" font-size="11.5">• WebCrypto JWT &amp; Frontdoor Strip</text>
   <text x="74" y="506" fill="#475569" font-size="11.5">• SCIM 2.0 + SoD Rules</text>
-  <text x="74" y="524" fill="#475569" font-size="11.5">• 15m JIT &amp; 60s OBO Pass</text>
-  <text x="74" y="542" fill="#475569" font-size="11.5">• CAEP Universal Logout</text>
+  <text x="74" y="524" fill="#475569" font-size="11.5">• 15m JIT &amp; 900s ID-JAG Pass</text>
+  <text x="74" y="542" fill="#475569" font-size="11.5">• CAEP &amp; 2-of-2 FIDO2 Quorum</text>
   <line x1="74" y1="562" x2="250" y2="562" stroke="#e2e8f0" />
   <text x="74" y="582" fill="#1d4ed8" font-size="11" font-weight="700">Enterprise Connectors:</text>
   <text x="74" y="600" fill="#475569" font-size="11">Entra External ID (CIAM)</text>
-  <text x="74" y="616" fill="#475569" font-size="11">Okta M2M / Auth0</text>
-  <text x="74" y="642" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 1, 2, 3, 4</text>
+  <text x="74" y="616" fill="#475569" font-size="11">Okta RFC 8693 / Auth0 / STS</text>
+  <text x="74" y="642" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 1, 2, 7, 9</text>
 
   <!-- Pillar 2: AI Governance & Policy -->
   <rect x="279" y="412" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <rect x="293" y="424" width="176" height="22" rx="4" fill="#dbeafe" />
   <text x="381" y="439" fill="#1e40af" font-size="10.5" font-weight="700" text-anchor="middle">2. AI GOVERNANCE &amp; DLP</text>
-  <text x="293" y="468" fill="#0f172a" font-size="12" font-weight="700">Runtime Policy Proxy</text>
-  <text x="293" y="488" fill="#475569" font-size="11.5">• MCP tools/call RBAC</text>
-  <text x="293" y="506" fill="#475569" font-size="11.5">• Secret &amp; PII Regex DLP</text>
-  <text x="293" y="524" fill="#475569" font-size="11.5">• Spend Threshold Gates</text>
-  <text x="293" y="542" fill="#475569" font-size="11.5">• Prompt-Injection Canary</text>
+  <text x="293" y="468" fill="#0f172a" font-size="12" font-weight="700">Runtime Policy &amp; BYOK</text>
+  <text x="293" y="488" fill="#475569" font-size="11.5">• MCP tools/call RBAC (-32001)</text>
+  <text x="293" y="506" fill="#475569" font-size="11.5">• Edge DLP &amp; Secret Gate (403)</text>
+  <text x="293" y="524" fill="#475569" font-size="11.5">• AES-GCM / AES-KW BYOK Shred</text>
+  <text x="293" y="542" fill="#475569" font-size="11.5">• Shared-Key Blast Trap (409)</text>
   <line x1="293" y1="562" x2="469" y2="562" stroke="#e2e8f0" />
-  <text x="293" y="582" fill="#1d4ed8" font-size="11" font-weight="700">Supply Chain Integrity:</text>
-  <text x="293" y="600" fill="#475569" font-size="11">SHA-256 AI-BOM Verify</text>
+  <text x="293" y="582" fill="#1d4ed8" font-size="11" font-weight="700">Supply Chain &amp; POE:</text>
+  <text x="293" y="600" fill="#475569" font-size="11">Predict-Observe-Explain Gate</text>
   <text x="293" y="616" fill="#475569" font-size="11">3-Tier Kill Switch (423)</text>
-  <text x="293" y="642" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 2, 3, 4</text>
+  <text x="293" y="642" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 2, 3, 7</text>
 
   <!-- Pillar 3: AI Execution & Overlay -->
   <rect x="498" y="412" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <rect x="512" y="424" width="176" height="22" rx="4" fill="#d1fae5" />
   <text x="600" y="439" fill="#065f46" font-size="10.5" font-weight="700" text-anchor="middle">3. AI &amp; ERP OVERLAY</text>
   <text x="512" y="468" fill="#0f172a" font-size="12" font-weight="700">Augmented Workflow</text>
-  <text x="512" y="488" fill="#475569" font-size="11.5">• Cloudflare Workers AI</text>
-  <text x="512" y="506" fill="#475569" font-size="11.5">  (10k neurons/day free)</text>
+  <text x="512" y="488" fill="#475569" font-size="11.5">• Bedrock SigV4 Advisory</text>
+  <text x="512" y="506" fill="#475569" font-size="11.5">  (504 Fail-Safe Rollback)</text>
   <text x="512" y="524" fill="#475569" font-size="11.5">• Deterministic Fallback</text>
   <text x="512" y="542" fill="#475569" font-size="11.5">• Advisory-Only Lock</text>
   <line x1="512" y1="562" x2="688" y2="562" stroke="#e2e8f0" />
   <text x="512" y="582" fill="#047857" font-size="11" font-weight="700">Human-in-the-Loop:</text>
-  <text x="512" y="600" fill="#475569" font-size="11">Signed Manager Callback</text>
-  <text x="512" y="616" fill="#475569" font-size="11">ServiceNow-Style Overlay</text>
-  <text x="512" y="642" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 2, 3, 4</text>
+  <text x="512" y="600" fill="#475569" font-size="11">Constant-Time Callback (401)</text>
+  <text x="512" y="616" fill="#475569" font-size="11">ServiceNow x_ent_erp_ovl</text>
+  <text x="512" y="642" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 1, 2, 3</text>
 
   <!-- Pillar 4: Edge State & Audit Ledger -->
   <rect x="717" y="412" width="204" height="244" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <rect x="731" y="424" width="176" height="22" rx="4" fill="#e2e8f0" />
-  <text x="819" y="439" fill="#334155" font-size="10.5" font-weight="700" text-anchor="middle">4. STATE &amp; AUDIT DATA</text>
+  <text x="819" y="439" fill="#334155" font-size="10.5" font-weight="700" text-anchor="middle">4. STATE &amp; WORM STORAGE</text>
   <text x="731" y="468" fill="#0f172a" font-size="12" font-weight="700">Cloudflare Edge Data</text>
   <text x="731" y="488" fill="#475569" font-size="11.5">• Workers KV (STATE_KV)</text>
-  <text x="731" y="506" fill="#475569" font-size="11.5">  Session &amp; Kill Locks</text>
-  <text x="731" y="524" fill="#475569" font-size="11.5">• Cloudflare D1 (SQLite)</text>
-  <text x="731" y="542" fill="#475569" font-size="11.5">  ERP Orders &amp; sys_audit</text>
+  <text x="731" y="506" fill="#475569" font-size="11.5">  lab1/lab2/lab7/lab9 (1h TTL)</text>
+  <text x="731" y="524" fill="#475569" font-size="11.5">• R2 Object Lock COMPLIANCE</text>
+  <text x="731" y="542" fill="#475569" font-size="11.5">  30d WORM Snapshot Guard</text>
   <line x1="731" y1="562" x2="907" y2="562" stroke="#e2e8f0" />
   <text x="731" y="582" fill="#334155" font-size="11" font-weight="700">Zero-Drift Hygiene:</text>
-  <text x="731" y="600" fill="#475569" font-size="11">1h Visitor Session TTL</text>
+  <text x="731" y="600" fill="#475569" font-size="11">1h Visitor Session TTL + 100/d Cap</text>
   <text x="731" y="616" fill="#475569" font-size="11">Weekly Cron Auto-Reset</text>
-  <text x="731" y="642" fill="#059669" font-size="10.5" font-weight="700">Used by: All Labs (1-5)</text>
+  <text x="731" y="642" fill="#059669" font-size="10.5" font-weight="700">Used by: All Labs (1, 2, 7, 9)</text>
 
   <!-- Pillar 5: Shared Observability Plane -->
   <rect x="936" y="412" width="204" height="244" rx="8" fill="#fffbeb" stroke="#fcd34d" />
   <rect x="950" y="424" width="176" height="22" rx="4" fill="#fef3c7" />
   <text x="1038" y="439" fill="#92400e" font-size="10.5" font-weight="700" text-anchor="middle">5. OBSERVABILITY PLANE</text>
-  <text x="950" y="468" fill="#0f172a" font-size="12" font-weight="700">OpenTelemetry Native</text>
+  <text x="950" y="468" fill="#0f172a" font-size="12" font-weight="700">OpenTelemetry &amp; X-Ray</text>
   <text x="950" y="488" fill="#78350f" font-size="11.5">• W3C traceparent Spans</text>
   <text x="950" y="506" fill="#78350f" font-size="11.5">• Real Edge Latency (ms)</text>
-  <text x="950" y="524" fill="#78350f" font-size="11.5">• Auto PII/Key Redactor</text>
-  <text x="950" y="542" fill="#78350f" font-size="11.5">• In-Lab Live Log Drawer</text>
+  <text x="950" y="524" fill="#78350f" font-size="11.5">• Auto JWT/Secret Redactor</text>
+  <text x="950" y="542" fill="#78350f" font-size="11.5">• Sticky XRayTelemetryDrawer</text>
   <line x1="950" y1="562" x2="1126" y2="562" stroke="#fde68a" />
   <text x="950" y="582" fill="#92400e" font-size="11" font-weight="700">Async OTLP/HTTP Export:</text>
   <text x="950" y="600" fill="#78350f" font-size="11">Grafana Cloud (Tempo/Loki)</text>
   <text x="950" y="616" fill="#78350f" font-size="11">or New Relic (2 Env Vars)</text>
-  <text x="950" y="642" fill="#b45309" font-size="10.5" font-weight="700">Default on: All Labs (1-5)</text>
+  <text x="950" y="642" fill="#b45309" font-size="10.5" font-weight="700">Default on: All Labs (1, 2, 7, 9)</text>
 
   <!-- ====================================================================== -->
   <!-- BOTTOM: FOUNDATION IAC & AUTOMATED GOVERNANCE -->

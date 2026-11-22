@@ -1069,6 +1069,15 @@ async function tryEdgePost(
   json: Record<string, unknown> | null;
   latencyMs: number;
 }> {
+  if (typeof window !== 'undefined' && agenticEdgeAvailable === null) {
+    try {
+      const probe = await fetch('/api/state', { method: 'GET' });
+      const probeCt = probe.headers.get('Content-Type') || '';
+      agenticEdgeAvailable = probeCt.includes('application/json');
+    } catch {
+      agenticEdgeAvailable = false;
+    }
+  }
   if (agenticEdgeAvailable === false) {
     return { handledByEdge: false, status: 0, json: null, latencyMs: 1 };
   }
