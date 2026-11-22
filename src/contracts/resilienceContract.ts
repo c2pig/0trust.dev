@@ -3,6 +3,8 @@ export type CrisisScenarioId =
   | 'PRIMARY_REGION_IDP_OUTAGE'
   | 'INSIDER_BACKUP_TAMPER';
 
+export type ResilienceSeatId = 'sre-war-room' | 'ciso-cosigner';
+
 export type TabletopMachineState =
   | 'STEADY_STATE'
   | 'INCIDENT_DECLARED'
@@ -36,6 +38,27 @@ export type AccessStrategyChoice =
 export type SlaTier = 'PLATINUM' | 'GOLD' | 'BREACH';
 
 export type RedTeamScenarioId = '9A' | '9B' | '9C';
+
+export type R2MutationAction = 'DELETE' | 'BYPASS_GOVERNANCE' | 'SHORTEN_RETENTION';
+
+export interface ProbeDeleteApiResponse {
+  status: 'R2_IMMUTABILITY_HELD' | 'R2_UNLOCKED_RISK';
+  http_status: number;
+  error_code?: string;
+  attempted_action: R2MutationAction;
+  object_lock_mode: 'COMPLIANCE' | 'GOVERNANCE' | 'NONE';
+  snapshot_id?: string;
+  bucket: string;
+  object_key: string;
+  retain_until_iso: string;
+  tamper_attempts_blocked: number;
+  rpo_penalty_minutes?: number;
+  invariant?: string;
+  storage?: string;
+  kv_ttl_seconds?: number;
+  timestamp: string;
+  message: string;
+}
 
 export interface CrisisScenarioDefinition {
   id: CrisisScenarioId;
@@ -73,12 +96,14 @@ export interface WarmStandbyStatus {
 
 export interface BreakGlassSession {
   invoked: boolean;
-  status: 'INACTIVE' | 'ACTIVE' | 'DENIED';
+  status: 'INACTIVE' | 'PENDING_COSIGN' | 'ACTIVE' | 'DENIED';
   custodians: string[];
   quorum_required: '2-of-2';
   max_ttl_minutes: 15;
   expires_at_iso: string | null;
   fido2_attestation_ids: string[];
+  webauthn_challenge?: string;
+  cosign_requested_at_iso?: string | null;
   error_code?: '403 BREAK_GLASS_QUORUM_REQUIRED';
   error_detail?: string;
 }
@@ -101,6 +126,7 @@ export interface ResilienceAuditEvent {
     | 'R2_UNLOCKED_RISK'
     | 'FAILOVER_QUORUM_VERIFIED'
     | 'FAILOVER_COLD_REBUILD'
+    | 'BREAK_GLASS_REQUESTED'
     | 'BREAK_GLASS_INVOKED'
     | 'BREAK_GLASS_DENIED'
     | 'RECOVERY_SLA_VERIFIED'
@@ -151,11 +177,12 @@ export interface ResilienceTabletopState {
   break_glass: BreakGlassSession;
   choices: RecoveryChoices;
   last_r2_mutation_result: {
-    attempted_action: 'DELETE' | 'BYPASS_GOVERNANCE' | 'SHORTEN_RETENTION';
+    attempted_action: R2MutationAction;
     http_status: number;
     error_code?: string;
     message: string;
     timestamp: string;
+    storage?: string;
   } | null;
   outcome: TabletopOutcome | null;
   active_red_team: RedTeamScenarioId | null;
@@ -198,7 +225,7 @@ export const CRISIS_SCENARIOS: Record<CrisisScenarioId, CrisisScenarioDefinition
   PRIMARY_REGION_IDP_OUTAGE: {
     id: 'PRIMARY_REGION_IDP_OUTAGE',
     title: 'Primary Cloud Region & IdP Outage (503)',
-    shortLabel: 'Region + IdP Outage',
+    shortLabel: 'Region + IdP Outage (503)',
     severity: 'CRITICAL',
     summary:
       'Primary cloud region experiences a control-plane blackout while Okta/Entra IdP returns HTTP 503, locking out standard SSO administrative consoles.',
