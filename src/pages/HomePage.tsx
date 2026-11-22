@@ -4,6 +4,8 @@ import { ArrowRight, CheckCircle2, Lock, ShieldCheck, X } from 'lucide-react';
 export interface HomePageProps {
   onLaunchExperience: () => void;
   onLaunchWorkforceLab: () => void;
+  onLaunchDataByokLab: () => void;
+  onLaunchResilienceLab: () => void;
 }
 
 type CaseStudyId = 'workforce' | 'supply-chain';
@@ -74,7 +76,9 @@ const CASE_STUDIES: Record<CaseStudyId, CaseStudyDetail> = {
 
 export const HomePage: React.FC<HomePageProps> = ({
   onLaunchExperience,
-  onLaunchWorkforceLab
+  onLaunchWorkforceLab,
+  onLaunchDataByokLab,
+  onLaunchResilienceLab
 }) => {
   const [activeCaseStudy, setActiveCaseStudy] = useState<CaseStudyId | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
@@ -342,6 +346,95 @@ export const HomePage: React.FC<HomePageProps> = ({
             >
               See Business Outcome &amp; Controls →
             </button>
+          </article>
+        </div>
+
+        {/* Lab 7 & Lab 9 Interactive Labs */}
+        <div className="grid-2" style={{ marginTop: '16px' }}>
+          <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  Lab 7
+                </span>
+              </div>
+              <h3
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                Data Classification, Masking &amp; BYOK Crypto-Shredding
+              </h3>
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '16px'
+                }}
+              >
+                Tokenize PII/PCI at the edge, encrypt with real browser WebCrypto envelope keys, and
+                prove irreversible tenant key revocation.
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onLaunchDataByokLab}
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
+              >
+                <span>Launch Lab 7 Playground</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+
+          <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  Lab 9
+                </span>
+              </div>
+              <h3
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                Chaos &amp; Cyber Resilience Tabletop Simulator
+              </h3>
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '16px'
+                }}
+              >
+                Simulate ransomware and primary IdP outages with immutable R2 Object Lock, 2-of-2
+                break-glass quorum, and live RTO/RPO scoring.
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onLaunchResilienceLab}
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
+              >
+                <span>Launch Lab 9 Playground</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
           </article>
         </div>
       </section>

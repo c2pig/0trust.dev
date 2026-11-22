@@ -1,4 +1,9 @@
-export type AppRoute = 'home' | 'workforce-journey' | 'agentic-transaction';
+export type AppRoute =
+  | 'home'
+  | 'workforce-journey'
+  | 'agentic-transaction'
+  | 'data-byok'
+  | 'resilience-tabletop';
 
 export type ExecutionMode = 'sandbox' | 'live-contract';
 

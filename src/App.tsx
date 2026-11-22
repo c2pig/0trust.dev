@@ -9,6 +9,8 @@ import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { AgenticTransactionPage } from './pages/AgenticTransactionPage';
 import { WorkforceLabPage } from './pages/WorkforceLabPage';
+import { DataByokPage } from './pages/DataByokPage';
+import { ResilienceTabletopPage } from './pages/ResilienceTabletopPage';
 
 const PORTFOLIO_HOSTS = new Set(['0trust.dev', 'www.0trust.dev']);
 const LAB_HOST = 'lab.0trust.dev';
@@ -24,6 +26,8 @@ function isLabHost(): boolean {
 function routePath(route: AppRoute): string {
   if (route === 'agentic-transaction') return '/agentic-transaction';
   if (route === 'workforce-journey') return '/workforce-journey';
+  if (route === 'data-byok') return '/data-byok';
+  if (route === 'resilience-tabletop') return '/resilience-tabletop';
   return '/';
 }
 
@@ -41,6 +45,18 @@ function detectInitialRoute(): AppRoute {
     path.includes('agentic-transaction')
   ) {
     return 'agentic-transaction';
+  }
+  if (
+    hash.includes('data-byok') ||
+    path.includes('data-byok')
+  ) {
+    return 'data-byok';
+  }
+  if (
+    hash.includes('resilience-tabletop') ||
+    path.includes('resilience-tabletop')
+  ) {
+    return 'resilience-tabletop';
   }
   return 'home';
 }
@@ -106,9 +122,15 @@ export default function App() {
         <HomePage
           onLaunchExperience={() => navigate('agentic-transaction')}
           onLaunchWorkforceLab={() => navigate('workforce-journey')}
+          onLaunchDataByokLab={() => navigate('data-byok')}
+          onLaunchResilienceLab={() => navigate('resilience-tabletop')}
         />
       ) : route === 'workforce-journey' ? (
         <WorkforceLabPage onBackHome={() => navigate('home')} />
+      ) : route === 'data-byok' ? (
+        <DataByokPage onBack={() => navigate('home')} />
+      ) : route === 'resilience-tabletop' ? (
+        <ResilienceTabletopPage onBack={() => navigate('home')} />
       ) : (
         <AgenticTransactionPage
           state={playgroundState}
