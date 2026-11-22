@@ -88,7 +88,7 @@ export interface WorkforceJourneyLogoutData {
 
 export async function fetchWorkforceJourneyConfig(): Promise<WorkforceJourneyConfig> {
   try {
-    const res = await fetch('/api/lab1/config', { cache: 'no-store' });
+    const res = await fetch('/api/workforce-journey/config', { cache: 'no-store' });
     const ct = res.headers.get('Content-Type') || '';
     if (res.ok && ct.includes('application/json')) {
       return (await res.json()) as WorkforceJourneyConfig;
@@ -229,7 +229,7 @@ async function runBrowserFallback(
 ): Promise<{ status: number; data: Record<string, unknown> }> {
   const nowSec = Math.floor(Date.now() / 1000);
 
-  if (path === '/api/lab1/login-provision') {
+  if (path === '/api/workforce-journey/login-provision') {
     const persona = PERSONAS[(body.personaId as WorkforceJourneyPersonaId) || 'alex-chen'] || PERSONAS['alex-chen'];
     const roles = (body.roles as string[]) || [];
     if (roles.length === 0) {
@@ -291,7 +291,7 @@ async function runBrowserFallback(
     };
   }
 
-  if (path === '/api/lab1/request-jit') {
+  if (path === '/api/workforce-journey/request-jit') {
     const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
     if (!token) return { status: 401, data: { error: 'MISSING_SESSION_TOKEN', message: 'Authorization Bearer token required.' } };
     const v = await fallbackVerifyJwt(token);
@@ -328,7 +328,7 @@ async function runBrowserFallback(
     };
   }
 
-  if (path === '/api/lab1/protected-call') {
+  if (path === '/api/workforce-journey/protected-call') {
     const endpointRules: Record<WorkforceJourneyTargetEndpoint, { resource: string; requiredRoles: string[]; requiredLabel: string }> = {
       ledger_read: { resource: 'GET /api/v1/ledger/read', requiredRoles: ['Viewer', 'Payment Creator', 'Audit Approver'], requiredLabel: 'Viewer' },
       payment_create: { resource: 'POST /api/v1/payments/create', requiredRoles: ['Payment Creator'], requiredLabel: 'Payment Creator' },
@@ -410,7 +410,7 @@ async function runBrowserFallback(
     };
   }
 
-  if (path === '/api/lab1/logout') {
+  if (path === '/api/workforce-journey/logout') {
     const dir = fallbackDirStore.get(sessionId);
     const revoked: string[] = [];
     if (dir) {

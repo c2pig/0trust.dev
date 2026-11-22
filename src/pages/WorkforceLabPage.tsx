@@ -225,7 +225,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setStep1Loading(true);
     setStep1Status(null);
 
-    const res = await callWorkforceJourneyApi<WorkforceJourneyProvisionData>('/api/lab1/login-provision', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyProvisionData>('/api/workforce-journey/login-provision', {
       sessionId,
       body: {
         personaId,
@@ -257,7 +257,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
   const handleTestBaseToken = async () => {
     setStep2Loading(true);
-    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/lab1/protected-call', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/workforce-journey/protected-call', {
       sessionId,
       bearerToken: presentedSessionToken,
       body: { target_endpoint: 'ledger_read' }
@@ -275,7 +275,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setStep2Status(null);
     setIsFastForwarded(false);
 
-    const res = await callWorkforceJourneyApi<WorkforceJourneyJitData>('/api/lab1/request-jit', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyJitData>('/api/workforce-journey/request-jit', {
       sessionId,
       bearerToken: presentedSessionToken,
       body: { justification, ttl_seconds: 900, mode: labMode }
@@ -307,7 +307,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
   const handleTestEndpoint = async (endpointKey: WorkforceJourneyTargetEndpoint) => {
     setStep3Loading(true);
-    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/lab1/protected-call', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/workforce-journey/protected-call', {
       sessionId,
       bearerToken: presentedJitToken,
       body: {
@@ -327,7 +327,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     setStep3Loading(true);
     const results = await Promise.all(
       STEP3_ENDPOINTS.map(async (ep) => {
-        const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/lab1/protected-call', {
+        const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/workforce-journey/protected-call', {
           sessionId,
           bearerToken: presentedJitToken,
           body: {
@@ -349,7 +349,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
   const handleUniversalLogout = async () => {
     setStep3Loading(true);
-    const res = await callWorkforceJourneyApi<WorkforceJourneyLogoutData>('/api/lab1/logout', {
+    const res = await callWorkforceJourneyApi<WorkforceJourneyLogoutData>('/api/workforce-journey/logout', {
       sessionId,
       bearerToken: presentedJitToken || sessionJwt,
       body: {
@@ -739,7 +739,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                     </div>
                   ) : labConfig?.entra_external_id_configured ? (
                     <a
-                      href="/api/lab1/entra/login"
+                      href="/api/workforce-journey/entra/login"
                       className="btn btn-dark"
                       style={{ height: '36px', fontSize: '12.5px' }}
                     >
