@@ -150,7 +150,7 @@ export function DataByokPage({ onBack }: DataByokPageProps) {
         stage: 1,
         event_type: 'STATE_RESET',
         severity: 'INFO',
-        title: 'Lab 7 Sandbox Reset & Fresh Tenant KEK Provisioned',
+        title: 'Sandbox Reset & Fresh Tenant KEK Provisioned',
         detail: `Ephemeral token vault cleared. Provisioned non-extractable ${freshKek.key_id} (${freshKek.algorithm}-${freshKek.length}).`,
         correlation_id: freshTrace.correlation_id,
         traceparent: freshTrace.traceparent,
@@ -524,7 +524,7 @@ export function DataByokPage({ onBack }: DataByokPageProps) {
 
           <div>
             <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Lab 7: Data Classification, Masking &amp; BYOK Crypto-Shredding
+              Data Classification, Masking &amp; BYOK Crypto-Shredding
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
               Interactive WebCrypto &amp; Edge DLP Simulator · $0.00 Browser Sandbox
@@ -582,7 +582,7 @@ export function DataByokPage({ onBack }: DataByokPageProps) {
       </div>
 
       {/* 3-Step Visual Progress Stepper */}
-      <div className="stepper-bar" role="tablist" aria-label="Lab 7 Workflow Steps">
+      <div className="stepper-bar" role="tablist" aria-label="Data Classification &amp; BYOK Workflow Steps">
         <button
           type="button"
           role="tab"

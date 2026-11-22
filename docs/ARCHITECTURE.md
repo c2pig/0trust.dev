@@ -6,41 +6,34 @@ This document is kept automatically synchronized with `src/`, `functions/`, `inf
 
 ## 1. Web Application & UX Flow (`0trust.dev`)
 
-Clean light-mode portfolio hub leading into a focused, progressive-disclosure 3-step interactive lab.
+Clean light-mode portfolio hub leading into title-only interactive labs governed by [`docs/LAB_UX_STANDARD.md`](LAB_UX_STANDARD.md) (4-Zone Shell + 4-Phase Cognitive Learning Arc).
 
 ```mermaid
 flowchart LR
-    subgraph Hub ["Portfolio Hub (HomePage.tsx)"]
+    subgraph Hub ["Portfolio Hub (HomePage.tsx — Title-Only Cards)"]
         Hero["Hero: Safe AI Agents for Enterprise Business"]
-        VS1["Value Stream 1 Card: Controlled AI Financial Actions"]
-        VS2["Value Stream 2: Workforce & Shadow AI Case Study Modal"]
-        VS3["Value Stream 3: AI Supply Chain & Kill Switch Modal"]
-        Outcomes["Business Outcomes & Risk Reduction Cards"]
-        Connect["Leadership & Partnership Connect Modal"]
+        Agentic["Controlled AI Financial & Business Actions (/agentic-transaction)"]
+        Workforce["Workforce Identity Lifecycle & 15m JIT (/workforce-journey)"]
+        DataByok["Data Classification, Masking & BYOK Crypto-Shredding (/data-byok)"]
+        Resilience["Chaos & Cyber Resilience Tabletop Simulator (/resilience-tabletop)"]
+        CaseStudy["AI Supply Chain & Emergency Kill Switch (Case Study Modal)"]
     end
 
-    subgraph Lab ["Interactive Lab (/agentic-transaction)"]
-        Header["Focused Header: Back to Portfolio | Guided Walkthrough | Reset"]
-        Mission["Mission Storyboard Banner (Goal + Current Order)"]
-        Step1["Step 1: Scoped AI Access (Animated Gates: WAITING -> CHECKING -> PASS/BLOCK)"]
-        Step2["Step 2: Policy & Data Guardrails (Animated RBAC / DLP / Escalation)"]
-        Step3["Step 3: Human Manager Approval (AI Advisory + Sign-Off)"]
-        Proof["Expandable Technical Proof Drawer (JWT / JSON-RPC / SigV4)"]
-        Audit["Live Security Audit Log (Right Pane + Trace Details)"]
+    subgraph Lab ["Target 4-Zone Lab Standard (LAB_UX_STANDARD.md)"]
+        Header["Zone 1: Title-Only Header + Responsive 4-Phase Stepper"]
+        MentalModel["Zone 2: Live Mental-Model Strip + Inline Non-Blocking Inspector"]
+        Workspace["Zone 3: 2-Column Workspace (Unconfigured/Risky Controls | Live Proof & Debrief)"]
+        Telemetry["Zone 4: Sticky Bottom Telemetry Drawer (Audit Feed + W3C/JSON Proof)"]
     end
 
     Hero -->|"Try Live Interactive Lab"| Header
-    VS1 -->|"Launch Lab Playground"| Header
-    Header --> Mission --> Step1
-    Step1 -->|"Next Step"| Step2
-    Step2 -->|"Next Step"| Step3
-    Step1 -.-> Audit
-    Step2 -.-> Audit
-    Step3 -.-> Audit
-    Step1 -.-> Proof
-    Step2 -.-> Proof
-    Step3 -.-> Proof
-    Step3 -->|"Back to Portfolio"| Hero
+    Agentic --> Header
+    Workforce --> Header
+    DataByok --> Header
+    Resilience --> Header
+    Header --> MentalModel --> Workspace
+    Workspace -.-> Telemetry
+    Header -->|"Back to Portfolio"| Hero
 ```
 
 ---

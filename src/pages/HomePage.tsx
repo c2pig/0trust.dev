@@ -187,7 +187,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section style={{ marginBottom: '40px' }} aria-labelledby="value-streams-heading">
         <div className="section-header">
           <h2 id="value-streams-heading" className="section-title">
-            3 End-to-End Security Value Streams
+            Interactive Zero Trust Security Labs
           </h2>
           <p className="section-subtitle">
             Understand the business purpose and security outcome of each solution, or launch a
@@ -201,7 +201,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
               <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
               <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                Value Stream 1
+                Agentic AI &amp; ERP
               </span>
             </div>
 
@@ -247,7 +247,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                 <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                  Lab 1
+                  Workforce Identity
                 </span>
               </div>
               <h3
@@ -279,7 +279,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={onLaunchWorkforceLab}
                 style={{ padding: '8px 14px', fontSize: '12.5px' }}
               >
-                <span>Launch Lab 1 Playground</span>
+                <span>Launch Lab Playground</span>
                 <ArrowRight size={14} aria-hidden="true" />
               </button>
               <button
@@ -349,14 +349,14 @@ export const HomePage: React.FC<HomePageProps> = ({
           </article>
         </div>
 
-        {/* Lab 7 & Lab 9 Interactive Labs */}
+        {/* Data Protection & Cyber Resilience Interactive Labs */}
         <div className="grid-2" style={{ marginTop: '16px' }}>
           <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                 <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                  Lab 7
+                  Data &amp; Cryptography
                 </span>
               </div>
               <h3
@@ -388,7 +388,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={onLaunchDataByokLab}
                 style={{ padding: '8px 14px', fontSize: '12.5px' }}
               >
-                <span>Launch Lab 7 Playground</span>
+                <span>Launch Lab Playground</span>
                 <ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
@@ -399,7 +399,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                 <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                  Lab 9
+                  Cyber Resilience
                 </span>
               </div>
               <h3
@@ -431,7 +431,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={onLaunchResilienceLab}
                 style={{ padding: '8px 14px', fontSize: '12.5px' }}
               >
-                <span>Launch Lab 9 Playground</span>
+                <span>Launch Lab Playground</span>
                 <ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
@@ -712,7 +712,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     onLaunchExperience();
                   }}
                 >
-                  Try Live Lab (Value Stream 1) →
+                  Try Live Lab →
                 </button>
               </div>
             </div>
