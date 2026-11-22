@@ -1,6 +1,6 @@
 # 0trust.dev Ecosystem Map (Two-Way Global ↔ Local Diagram Registry)
 
-This file is the **single source of truth** linking `0trust.dev` (Global Master Hub & Shared Shell) to all **4 Model 1 Standalone Lab Repositories** and **5 Upstream Pillar Repositories**.
+This file is the **single source of truth** linking `0trust.dev` (Global Master Hub & Shared Shell) to all **9 Model 1 Standalone Lab Repositories** and **5 Upstream Pillar Repositories**.
 
 ---
 
@@ -12,7 +12,12 @@ Each Model 1 lab repository owns its full vertical slice: Seat UI, browser fallb
 | :--- | :--- | :---: | :--- | :--- |
 | **`c2pig/0trust-lab-workforce-journey`** | `https://lab.0trust.dev/workforce-journey` | **A** (3-Seat) | `lab1:dir:`, `lab1:jit-req:`, `lab1:revoked:` | `0trust-lab-workforce-journey/docs/ARCHITECTURE.md` |
 | **`c2pig/0trust-lab-agentic-transaction`** | `https://lab.0trust.dev/agentic-transaction` | **A + C** (3-Seat + POE) | `lab2:agentic:`, `lab2:cap:`, `playground:v1:` | `0trust-lab-agentic-transaction/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-secops-resilience`** | `https://lab.0trust.dev/secops-resilience` | **B + C** (3-Seat War Room + POE) | `lab3:secops:` | `0trust-lab-secops-resilience/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-devsecops-gatekeeper`** | `https://lab.0trust.dev/devsecops-gatekeeper` | **C** (2-Seat POE + Patch) | `lab4:devsecops:` | `0trust-lab-devsecops-gatekeeper/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-sase-tunnel`** | `https://lab.0trust.dev/sase-tunnel` | **C** (2-Seat POE + Patch) | `lab5:sase:` | `0trust-lab-sase-tunnel/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-secops-soar`** | `https://lab.0trust.dev/secops-soar` | **B** (2-Seat War Room) | `lab6:soar:` | `0trust-lab-secops-soar/docs/ARCHITECTURE.md` |
 | **`c2pig/0trust-lab-data-byok`** | `https://lab.0trust.dev/data-byok` | **A** (3-Seat) | `lab7:byok:` | `0trust-lab-data-byok/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-grc-compliance`** | `https://lab.0trust.dev/grc-compliance` | **D** (2-Seat Drift ↔ Auditor) | `lab8:grc:` | `0trust-lab-grc-compliance/docs/ARCHITECTURE.md` |
 | **`c2pig/0trust-lab-resilience-tabletop`** | `https://lab.0trust.dev/resilience-tabletop` | **B** (2-Seat War Room) | `lab9:resilience:` | `0trust-lab-resilience-tabletop/docs/ARCHITECTURE.md` |
 
 ---
@@ -33,4 +38,4 @@ Each Model 1 lab repository owns its full vertical slice: Seat UI, browser fallb
 ## 3. Two-Way Sync Protocol
 
 1. **Local → Global (Automated `repository_dispatch`)**: Each `0trust-lab-*` repo runs `.github/workflows/sync-to-hub.yml` on `main` pushes touching `lab.manifest.json` or `docs/diagrams/*.svg`, firing `repository_dispatch` (`event_type: lab_contract_updated`) to `c2pig/0trust.dev`. The hub's `.github/workflows/sync-from-lab.yml` runs `scripts/validate-lab-manifests.mjs` and `scripts/sync-lab-shell.mjs --check --remote` to verify contract alignment with `src/contracts/labManifest.ts`. When a lab changes an internal UI/helper, it updates only its local `docs/ARCHITECTURE.md` and `docs/diagrams/*.svg`. When it changes a public boundary (`lab.manifest.json`, Edge API routes, KV prefixes, or Terraform outputs), it also updates `0trust.dev/docs/diagrams/platform_capability_zoomin.svg` and `0trust.dev/src/contracts/labManifest.ts`.
-2. **Global → Local (`@0trust/lab-shell`)**: `0trust.dev/packages/lab-shell/` is the canonical `$0/mo` shell package (`RoleSwitcherBar.tsx`, `XRayTelemetryDrawer.tsx`, `index.css` shell tokens, `src/shell/index.ts`), synced and drift-checked across all 4 `0trust-lab-*` repos via `scripts/sync-lab-shell.mjs` (avoiding GitHub Packages `.npmrc` token friction in Cloudflare Pages). When `0trust.dev` or `managed-infrastructure` updates the shared Lab Shell, `_middleware.ts`, or common Terraform modules (`STATE_KV`, `modules/cloudflare-pages-lab`), affected `0trust-lab-*` repos sync the update and update their local `docs/ARCHITECTURE.md`.
+2. **Global → Local (`@0trust/lab-shell`)**: `0trust.dev/packages/lab-shell/` is the canonical `$0/mo` shell package (`RoleSwitcherBar.tsx`, `XRayTelemetryDrawer.tsx`, `index.css` shell tokens, `src/shell/index.ts`), synced and drift-checked across all 9 `0trust-lab-*` repos via `scripts/sync-lab-shell.mjs` (avoiding GitHub Packages `.npmrc` token friction in Cloudflare Pages). When `0trust.dev` or `managed-infrastructure` updates the shared Lab Shell, `_middleware.ts`, or common Terraform modules (`STATE_KV`, `modules/cloudflare-pages-lab`), affected `0trust-lab-*` repos sync the update and update their local `docs/ARCHITECTURE.md`.

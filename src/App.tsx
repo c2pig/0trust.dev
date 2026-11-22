@@ -19,6 +19,21 @@ function detectInitialRoute(): AppRoute {
   if (hash.includes('resilience-tabletop') || path.includes('resilience-tabletop')) {
     return 'resilience-tabletop';
   }
+  if (hash.includes('secops-resilience') || path.includes('secops-resilience')) {
+    return 'secops-resilience';
+  }
+  if (hash.includes('devsecops-gatekeeper') || path.includes('devsecops-gatekeeper')) {
+    return 'devsecops-gatekeeper';
+  }
+  if (hash.includes('sase-tunnel') || path.includes('sase-tunnel')) {
+    return 'sase-tunnel';
+  }
+  if (hash.includes('secops-soar') || path.includes('secops-soar')) {
+    return 'secops-soar';
+  }
+  if (hash.includes('grc-compliance') || path.includes('grc-compliance')) {
+    return 'grc-compliance';
+  }
   return 'home';
 }
 
@@ -73,6 +88,11 @@ export default function App() {
         onLaunchWorkforceLab={() => navigate('workforce-journey')}
         onLaunchDataByokLab={() => navigate('data-byok')}
         onLaunchResilienceLab={() => navigate('resilience-tabletop')}
+        onLaunchSecopsResilienceLab={() => navigate('secops-resilience')}
+        onLaunchDevsecopsGatekeeperLab={() => navigate('devsecops-gatekeeper')}
+        onLaunchSaseTunnelLab={() => navigate('sase-tunnel')}
+        onLaunchSecopsSoarLab={() => navigate('secops-soar')}
+        onLaunchGrcComplianceLab={() => navigate('grc-compliance')}
       />
     </div>
   );

@@ -8,7 +8,16 @@ export interface LabSeatDescriptor {
 }
 
 export interface LabManifest {
-  id: 'workforce-journey' | 'agentic-transaction' | 'data-byok' | 'resilience-tabletop';
+  id:
+    | 'workforce-journey'
+    | 'agentic-transaction'
+    | 'data-byok'
+    | 'resilience-tabletop'
+    | 'secops-resilience'
+    | 'devsecops-gatekeeper'
+    | 'sase-tunnel'
+    | 'secops-soar'
+    | 'grc-compliance';
   title: string;
   domainLabel: string;
   description: string;
@@ -202,6 +211,199 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     diagrams: {
       localArchitectureMd: 'docs/ARCHITECTURE.md',
       zoominSvg: 'docs/diagrams/resilience_tabletop_architecture.svg'
+    }
+  },
+  'secops-resilience': {
+    id: 'secops-resilience',
+    title: 'AI Supply Chain & Runtime Kill Switch',
+    domainLabel: 'AI SecOps & Kill Switch',
+    description:
+      'Enforce CycloneDX AI-BOM prompt/model hash pinning, detect CUST-CANARY-999 exfiltration, and execute a 3-Tier Agentic Kill Switch with CISO dual-custody.',
+    repo: 'c2pig/0trust-lab-secops-resilience',
+    routePath: '/secops-resilience',
+    standaloneUrl: 'https://lab.0trust.dev/secops-resilience',
+    localDevPort: 5178,
+    archetype: 'B+C',
+    seats: [
+      {
+        id: 'mlsecops',
+        persona: 'Kieran Patel',
+        roleLabel: 'MLSecOps · CI/CD & AI-BOM Gate',
+        appLabel: 'Supply-Chain Admission Console'
+      },
+      {
+        id: 'soc-commander',
+        persona: 'Nadia Morales',
+        roleLabel: 'SOC Lead · Runtime War Room',
+        appLabel: 'Canary & Kill-Switchboard'
+      },
+      {
+        id: 'ciso-cosigner',
+        persona: 'Morgan Vance',
+        roleLabel: 'CISO · Dual-Custody Co-Signer',
+        appLabel: 'Tier-3 Break-Glass Vault'
+      }
+    ],
+    apiEndpoints: [
+      '/api/secops-resilience/verify-bom',
+      '/api/secops-resilience/canary-probe',
+      '/api/secops-resilience/kill-switch'
+    ],
+    kvPrefixes: ['lab3:secops:'],
+    infraDependencies: [
+      'managed-infrastructure/modules/cloudflare-pages-lab',
+      'Sigstore Cosign + CycloneDX AI-BOM',
+      'AWS IAM Deny * Runtime Quarantine'
+    ],
+    diagrams: {
+      localArchitectureMd: 'docs/ARCHITECTURE.md',
+      zoominSvg: 'docs/diagrams/secops_resilience_architecture.svg'
+    }
+  },
+  'devsecops-gatekeeper': {
+    id: 'devsecops-gatekeeper',
+    title: 'DevSecOps & Supply-Chain Gatekeeper',
+    domainLabel: 'DevSecOps & Supply Chain',
+    description:
+      'Diagnose poisoned pull requests across Syft SBOM, Gitleaks, Checkov, and unpinned GitHub Actions, then patch OPA/Rego admission policies and achieve keyless Cosign OIDC attestation.',
+    repo: 'c2pig/0trust-lab-devsecops-gatekeeper',
+    routePath: '/devsecops-gatekeeper',
+    standaloneUrl: 'https://lab.0trust.dev/devsecops-gatekeeper',
+    localDevPort: 5179,
+    archetype: 'C',
+    seats: [
+      {
+        id: 'developer',
+        persona: 'Jordan Lee',
+        roleLabel: 'Platform Dev · GitHub PR Author',
+        appLabel: 'Pull Request & CI Runner'
+      },
+      {
+        id: 'appsec-gate',
+        persona: 'Sora Takahashi',
+        roleLabel: 'AppSec · Policy-as-Code Gatekeeper',
+        appLabel: 'Syft/Cosign & OPA/Rego Workbench'
+      }
+    ],
+    apiEndpoints: ['/api/devsecops-gatekeeper/evaluate-pr'],
+    kvPrefixes: ['lab4:devsecops:'],
+    infraDependencies: [
+      'managed-infrastructure/modules/cloudflare-pages-lab',
+      'Sigstore Cosign OIDC (Simulated)',
+      'OPA/Rego Policy Gate'
+    ],
+    diagrams: {
+      localArchitectureMd: 'docs/ARCHITECTURE.md',
+      zoominSvg: 'docs/diagrams/devsecops_gatekeeper_architecture.svg'
+    }
+  },
+  'sase-tunnel': {
+    id: 'sase-tunnel',
+    title: 'Zero-Trust SASE & Browser-to-Origin Tunnel',
+    domainLabel: 'Zero-Trust SASE',
+    description:
+      'Enforce Cloudflare Access device posture, outbound-only cloudflared tunnels with zero public ingress, and Gateway DNS Shadow-AI egress filtering.',
+    repo: 'c2pig/0trust-lab-sase-tunnel',
+    routePath: '/sase-tunnel',
+    standaloneUrl: 'https://lab.0trust.dev/sase-tunnel',
+    localDevPort: 5180,
+    archetype: 'C',
+    seats: [
+      {
+        id: 'remote-employee',
+        persona: 'Samira Al-Mansoor',
+        roleLabel: 'Remote Staff · Endpoint Client',
+        appLabel: 'Browser & WARP Posture Simulator'
+      },
+      {
+        id: 'net-admin',
+        persona: 'Carlos Mendez',
+        roleLabel: 'Network Sec · Cloudflare One Admin',
+        appLabel: 'Access, Tunnel & Gateway DNS Console'
+      }
+    ],
+    apiEndpoints: ['/api/sase-tunnel/evaluate-access', '/api/sase-tunnel/dns-resolve'],
+    kvPrefixes: ['lab5:sase:'],
+    infraDependencies: [
+      'managed-infrastructure/modules/cloudflare-pages-lab',
+      'Cloudflare Access & Gateway DNS',
+      'cloudflared Outbound-Only Tunnel'
+    ],
+    diagrams: {
+      localArchitectureMd: 'docs/ARCHITECTURE.md',
+      zoominSvg: 'docs/diagrams/sase_tunnel_architecture.svg'
+    }
+  },
+  'secops-soar': {
+    id: 'secops-soar',
+    title: 'Live SecOps Detection & Automated SOAR',
+    domainLabel: 'SecOps & SOAR',
+    description:
+      'Inject live attack telemetry, match Sigma detection rules in real time, and execute automated SOAR containment (CAEP Universal Logout, WAF IP/ASN Block, Agent Kill Switch) with deterministic MTTD/MTTR timelines.',
+    repo: 'c2pig/0trust-lab-secops-soar',
+    routePath: '/secops-soar',
+    standaloneUrl: 'https://lab.0trust.dev/secops-soar',
+    localDevPort: 5181,
+    archetype: 'B',
+    seats: [
+      {
+        id: 'compromised-user',
+        persona: 'Tyler Brooks',
+        roleLabel: 'Target Identity · Compromised Session',
+        appLabel: 'Workforce Session & Cloud App'
+      },
+      {
+        id: 'soc-analyst',
+        persona: 'Amina Diallo',
+        roleLabel: 'SOC Tier 2 · Detection & SOAR',
+        appLabel: 'SIEM Queue & SOAR Playbook Engine'
+      }
+    ],
+    apiEndpoints: ['/api/secops-soar/ingest', '/api/secops-soar/contain'],
+    kvPrefixes: ['lab6:soar:'],
+    infraDependencies: [
+      'managed-infrastructure/modules/cloudflare-pages-lab',
+      'Cloudflare STATE_KV (lab6:soar:* 1h TTL)'
+    ],
+    diagrams: {
+      localArchitectureMd: 'docs/ARCHITECTURE.md',
+      zoominSvg: 'docs/diagrams/secops_soar_architecture.svg'
+    }
+  },
+  'grc-compliance': {
+    id: 'grc-compliance',
+    title: 'Continuous Compliance & BNM RMiT / ISO 27001 Mapper',
+    domainLabel: 'GRC & Continuous Compliance',
+    description:
+      'Inject live multi-cloud configuration drift, observe cross-framework impact across BNM RMiT, ISO/IEC 27001:2022, and NIST CSF 2.0, and enforce fail-closed evidence verification.',
+    repo: 'c2pig/0trust-lab-grc-compliance',
+    routePath: '/grc-compliance',
+    standaloneUrl: 'https://lab.0trust.dev/grc-compliance',
+    localDevPort: 5182,
+    archetype: 'D',
+    seats: [
+      {
+        id: 'cloud-engineer',
+        persona: 'Rohan Verma',
+        roleLabel: 'Cloud Engineer · Posture & Drift',
+        appLabel: 'Multi-Cloud Posture & Drift Injector'
+      },
+      {
+        id: 'auditor',
+        persona: 'Claire Dubois',
+        roleLabel: 'GRC Auditor · Evidence Reviewer',
+        appLabel: 'Regulatory Control & Evidence Workbench'
+      }
+    ],
+    apiEndpoints: ['/api/grc-compliance/posture', '/api/grc-compliance/verify'],
+    kvPrefixes: ['lab8:grc:'],
+    infraDependencies: [
+      'managed-infrastructure/modules/cloudflare-pages-lab',
+      'Cloudflare Pages Functions + STATE_KV (1h TTL)'
+    ],
+    diagrams: {
+      localArchitectureMd: 'docs/ARCHITECTURE.md',
+      zoominSvg: 'docs/diagrams/grc_compliance_architecture.svg'
     }
   }
 };

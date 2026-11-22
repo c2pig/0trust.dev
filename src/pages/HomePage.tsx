@@ -6,6 +6,11 @@ export interface HomePageProps {
   onLaunchWorkforceLab: () => void;
   onLaunchDataByokLab: () => void;
   onLaunchResilienceLab: () => void;
+  onLaunchSecopsResilienceLab: () => void;
+  onLaunchDevsecopsGatekeeperLab: () => void;
+  onLaunchSaseTunnelLab: () => void;
+  onLaunchSecopsSoarLab: () => void;
+  onLaunchGrcComplianceLab: () => void;
 }
 
 type CaseStudyId = 'workforce' | 'supply-chain';
@@ -78,7 +83,12 @@ export const HomePage: React.FC<HomePageProps> = ({
   onLaunchExperience,
   onLaunchWorkforceLab,
   onLaunchDataByokLab,
-  onLaunchResilienceLab
+  onLaunchResilienceLab,
+  onLaunchSecopsResilienceLab,
+  onLaunchDevsecopsGatekeeperLab,
+  onLaunchSaseTunnelLab,
+  onLaunchSecopsSoarLab,
+  onLaunchGrcComplianceLab
 }) => {
   const [activeCaseStudy, setActiveCaseStudy] = useState<CaseStudyId | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
@@ -302,11 +312,14 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </article>
 
-          <article className="surface-card">
+          <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
             <div>
-              <span className="badge" style={{ marginBottom: '12px' }}>
-                CASE STUDY
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  AI SecOps &amp; Kill Switch
+                </span>
+              </div>
               <h3
                 style={{
                   fontSize: '17px',
@@ -315,7 +328,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   marginBottom: '8px'
                 }}
               >
-                AI Supply Chain &amp; Emergency Kill Switch
+                AI Supply Chain &amp; Runtime Kill Switch
               </h3>
               <p
                 style={{
@@ -325,27 +338,215 @@ export const HomePage: React.FC<HomePageProps> = ({
                   marginBottom: '16px'
                 }}
               >
-                Verify AI models &amp; prompts before release, and freeze rogue agents in
-                milliseconds.
+                Enforce CycloneDX AI-BOM prompt/model hash pinning, detect CUST-CANARY-999
+                exfiltration, and execute a 3-Tier Agentic Kill Switch with CISO dual-custody.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveCaseStudy('supply-chain')}
-              style={{
-                background: 'none',
-                border: 'none',
-                padding: 0,
-                color: '#0284c7',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                textAlign: 'left',
-                fontFamily: 'inherit'
-              }}
-            >
-              See Business Outcome &amp; Controls →
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onLaunchSecopsResilienceLab}
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
+              >
+                <span>Launch Lab Playground</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveCaseStudy('supply-chain')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  color: '#0284c7',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  fontFamily: 'inherit'
+                }}
+              >
+                Case Study →
+              </button>
+            </div>
+          </article>
+        </div>
+
+        {/* DevSecOps, Zero-Trust SASE, SecOps SOAR & GRC Interactive Labs */}
+        <div className="grid-2" style={{ marginTop: '16px' }}>
+          <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  DevSecOps &amp; Supply Chain
+                </span>
+              </div>
+              <h3
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                DevSecOps &amp; Supply-Chain Gatekeeper
+              </h3>
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '16px'
+                }}
+              >
+                Diagnose poisoned pull requests across Syft SBOM, Gitleaks, Checkov, and unpinned
+                GitHub Actions, then patch OPA/Rego policies for keyless Cosign OIDC attestation.
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onLaunchDevsecopsGatekeeperLab}
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
+              >
+                <span>Launch Lab Playground</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+
+          <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  Zero-Trust SASE
+                </span>
+              </div>
+              <h3
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                Zero-Trust SASE &amp; Browser-to-Origin Tunnel
+              </h3>
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '16px'
+                }}
+              >
+                Enforce Cloudflare Access device posture, outbound-only cloudflared tunnels with
+                zero public ingress, and Gateway DNS Shadow-AI egress filtering.
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onLaunchSaseTunnelLab}
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
+              >
+                <span>Launch Lab Playground</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div className="grid-2" style={{ marginTop: '16px' }}>
+          <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  SecOps &amp; SOAR
+                </span>
+              </div>
+              <h3
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                Live SecOps Detection &amp; Automated SOAR
+              </h3>
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '16px'
+                }}
+              >
+                Inject live attack telemetry, match Sigma detection rules in real time, and execute
+                automated SOAR containment (CAEP Universal Logout, WAF block, Kill Switch).
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onLaunchSecopsSoarLab}
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
+              >
+                <span>Launch Lab Playground</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+
+          <article className="surface-card" style={{ borderColor: 'var(--accent-emerald-border)' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  GRC &amp; Continuous Compliance
+                </span>
+              </div>
+              <h3
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}
+              >
+                Continuous Compliance &amp; BNM RMiT / ISO 27001 Mapper
+              </h3>
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                  marginBottom: '16px'
+                }}
+              >
+                Inject live multi-cloud configuration drift, observe cross-framework impact across
+                BNM RMiT, ISO/IEC 27001:2022, and NIST CSF 2.0, and enforce fail-closed verification.
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onLaunchGrcComplianceLab}
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
+              >
+                <span>Launch Lab Playground</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
           </article>
         </div>
 
