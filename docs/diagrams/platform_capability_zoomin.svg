@@ -28,8 +28,8 @@
   <!-- Lab 1 -->
   <rect x="60" y="132" width="256" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="74" y="154" fill="#0f172a" font-size="13" font-weight="700">Lab 1: Workforce Lifecycle</text>
-  <text x="74" y="172" fill="#475569" font-size="11.5">JML SoD · 15m JIT · Logout</text>
-  <text x="74" y="190" fill="#059669" font-size="11" font-family="monospace">#/workforce-zero-trust</text>
+  <text x="74" y="172" fill="#475569" font-size="11.5">3-Seat · SoD · 15m JIT · CAEP</text>
+  <text x="74" y="190" fill="#059669" font-size="11" font-family="monospace">/workforce-journey</text>
 
   <!-- Lab 2 -->
   <rect x="334" y="132" width="256" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1" />

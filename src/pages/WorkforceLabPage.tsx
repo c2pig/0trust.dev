@@ -1,154 +1,167 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AlertOctagon,
+  AlertTriangle,
   ArrowLeft,
-  ChevronDown,
-  ChevronUp,
+  ArrowRight,
+  CheckCircle2,
   Clock,
   Cloud,
+  FileSpreadsheet,
   KeyRound,
   Lock,
   LogOut,
   Mail,
-  Play,
+  RefreshCw,
   RotateCcw,
-  Shield,
-  User,
+  ShieldAlert,
+  ShieldCheck,
+  UserCheck,
+  XCircle,
   Zap
 } from 'lucide-react';
 import {
+  ObservabilitySpan,
   WorkforceJourneyDecodedJwt,
-  WorkforceJourneyPersonaId,
+  WorkforceJourneyJitDecisionData,
+  WorkforceJourneyJitRequestRecord,
+  WorkforceJourneyJitSubmitData,
   WorkforceJourneyRole,
-  WorkforceJourneyScimRecord,
-  ObservabilitySpan
+  WorkforceJourneyScimRecord
 } from '../types';
 import {
   callWorkforceJourneyApi,
   createVisitorSessionId,
+  decideWorkforceJitRequest,
   fetchWorkforceJourneyConfig,
+  resetBrowserFallbackSession,
+  submitWorkforceJitRequest,
   WorkforceJourneyConfig,
-  WorkforceJourneyJitData,
   WorkforceJourneyLogoutData,
   WorkforceJourneyProtectedData,
-  WorkforceJourneyProvisionData,
-  WorkforceJourneyTargetEndpoint
+  WorkforceJourneyProvisionData
 } from '../engine/workforceJourneyClient';
-import { ObservabilityBar } from '../components/ObservabilityBar';
+import { RoleSeatItem, RoleSwitcherBar } from '../components/RoleSwitcherBar';
+import { XRayTelemetryDrawer } from '../components/XRayTelemetryDrawer';
 
 export interface WorkforceLabPageProps {
   onBackHome: () => void;
 }
 
-const STEP3_ENDPOINTS: {
-  key: WorkforceJourneyTargetEndpoint;
-  method: string;
-  path: string;
-  label: string;
-  requiredRole: string;
-}[] = [
-  {
-    key: 'ledger_read',
-    method: 'GET',
-    path: '/api/v1/ledger/read',
-    label: 'View Audit Ledger',
-    requiredRole: 'Viewer'
-  },
-  {
-    key: 'payment_create',
-    method: 'POST',
-    path: '/api/v1/payments/create',
-    label: 'Create Payment Batch',
-    requiredRole: 'Payment Creator'
-  },
-  {
-    key: 'payment_approve',
-    method: 'POST',
-    path: '/api/v1/payments/approve',
-    label: 'Approve Wire Release',
-    requiredRole: 'Audit Approver'
-  }
-];
+type SeatId = 'maya-lin' | 'marcus-chen' | 'priya-nair';
+type MayaSubView = 'erp' | 'access-hub';
+type DurationOption = '15m' | 'permanent';
 
-const PERSONAS: { id: WorkforceJourneyPersonaId; name: string; department: string }[] = [
-  { id: 'alex-chen', name: 'Alex Chen', department: 'Finance Ops' },
-  { id: 'sarah-lin', name: 'Sarah Lin', department: 'Payments Eng' },
-  { id: 'jordan-patel', name: 'Jordan Patel', department: 'Security Audit' }
-];
+interface EndpointCallSnapshot {
+  status: number;
+  data: WorkforceJourneyProtectedData;
+}
 
-const ALL_ROLES: WorkforceJourneyRole[] = ['Viewer', 'Payment Creator', 'Audit Approver'];
+interface TestedTrapsState {
+  sodConflict: boolean;
+  zspTtlExceeded: boolean;
+  grantPermanentAdmin: boolean;
+  outOfScopeWire: boolean;
+  expirySimulation: boolean;
+  waitForExpiry: boolean;
+}
 
-const JUSTIFICATIONS = [
-  'Emergency Q4 treasury wire audit (INC-4821)',
-  'Investigate blocked vendor settlement',
-  'SOC 2 privileged access verification'
-];
-
-const SCREEN_TITLES: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
-  1: {
-    title: 'Assign Roles & Check Separation of Duties',
-    subtitle: 'Pick a user and roles. Combining Payment Creator and Audit Approver is blocked automatically.'
-  },
-  2: {
-    title: 'Request 15-Minute Admin Access',
-    subtitle: 'Upgrade your base session into a temporary admin grant that expires automatically.'
-  },
-  3: {
-    title: 'Test Access & Prove Instant Logout',
-    subtitle: 'Verify role-based permissions across endpoints, then revoke the session mid-flight.'
-  }
+const INITIAL_TRAPS: TestedTrapsState = {
+  sodConflict: false,
+  zspTtlExceeded: false,
+  grantPermanentAdmin: false,
+  outOfScopeWire: false,
+  expirySimulation: false,
+  waitForExpiry: false
 };
 
+const DEFAULT_JUSTIFICATION = 'Q4 Ledger Close — Export & reconcile treasury batch (INC-4821)';
+
 function formatCountdown(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
+  const safe = Math.max(0, Math.floor(seconds));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }) => {
   const [sessionId, setSessionId] = useState<string>(() => createVisitorSessionId());
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
+  const sessionIdRef = useRef<string>(sessionId);
+  sessionIdRef.current = sessionId;
+
   const [labMode, setLabMode] = useState<'sandbox' | 'entra-external-id'>('sandbox');
   const [labConfig, setLabConfig] = useState<WorkforceJourneyConfig | null>(null);
   const [entraTicket, setEntraTicket] = useState<string>('');
   const [entraIdentity, setEntraIdentity] = useState<{ oid: string; email: string } | null>(null);
   const [entraError, setEntraError] = useState<string | null>(null);
 
-  // Step 1 state
-  const [personaId, setPersonaId] = useState<WorkforceJourneyPersonaId>('alex-chen');
-  const [selectedRoles, setSelectedRoles] = useState<WorkforceJourneyRole[]>(['Viewer', 'Payment Creator']);
-  const [step1Loading, setStep1Loading] = useState(false);
-  const [step1Status, setStep1Status] = useState<{ ok: boolean; text: string } | null>(null);
+  // 3-Seat Navigation
+  const [activeSeat, setActiveSeat] = useState<SeatId>('maya-lin');
+  const [mayaView, setMayaView] = useState<MayaSubView>('erp');
+  const [pendingAutoLandToErp, setPendingAutoLandToErp] = useState<boolean>(false);
+
+  // Identity, Tokens & Directory State
+  const [provisioning, setProvisioning] = useState<boolean>(false);
+  const [provisionError, setProvisionError] = useState<string | null>(null);
   const [sessionJwt, setSessionJwt] = useState<string>('');
   const [sessionClaims, setSessionClaims] = useState<WorkforceJourneyDecodedJwt | null>(null);
-
-  // Step 2 state
-  const [presentedSessionToken, setPresentedSessionToken] = useState<string>('');
-  const [showRawStep2, setShowRawStep2] = useState(false);
-  const [justification, setJustification] = useState<string>(JUSTIFICATIONS[0]);
-  const [step2Loading, setStep2Loading] = useState(false);
-  const [step2Status, setStep2Status] = useState<{ ok: boolean; text: string } | null>(null);
   const [jitJwt, setJitJwt] = useState<string>('');
   const [jitClaims, setJitClaims] = useState<WorkforceJourneyDecodedJwt | null>(null);
   const [jitRemainingSec, setJitRemainingSec] = useState<number>(0);
   const [isFastForwarded, setIsFastForwarded] = useState<boolean>(false);
+  const [scimRecord, setScimRecord] = useState<WorkforceJourneyScimRecord | null>(null);
 
-  // Step 3 state
-  const [presentedJitToken, setPresentedJitToken] = useState<string>('');
-  const [showRawStep3, setShowRawStep3] = useState(false);
-  const [step3Loading, setStep3Loading] = useState(false);
-  const [endpointResults, setEndpointResults] = useState<
-    Partial<Record<WorkforceJourneyTargetEndpoint, { status: number; data: WorkforceJourneyProtectedData }>>
-  >({});
+  // Seat 1 — Maya Lin (FinCore Treasury ERP + Access Hub)
+  const [erpLoading, setErpLoading] = useState<boolean>(false);
+  const [erpExportResult, setErpExportResult] = useState<EndpointCallSnapshot | null>(null);
+  const [erpApproveResult, setErpApproveResult] = useState<EndpointCallSnapshot | null>(null);
+  const [includeAuditApproverTrap, setIncludeAuditApproverTrap] = useState<boolean>(false);
+  const [durationOption, setDurationOption] = useState<DurationOption>('15m');
+  const [justification, setJustification] = useState<string>(DEFAULT_JUSTIFICATION);
+  const [jitSubmitLoading, setJitSubmitLoading] = useState<boolean>(false);
+  const [jitSubmitFeedback, setJitSubmitFeedback] = useState<{
+    status: number;
+    ok: boolean;
+    title: string;
+    detail: string;
+  } | null>(null);
+
+  // Seat 2 — Marcus Chen (AccessGuard Approval Inbox)
+  const [pendingRequest, setPendingRequest] = useState<WorkforceJourneyJitRequestRecord | null>(null);
+  const [approvedRequest, setApprovedRequest] = useState<WorkforceJourneyJitRequestRecord | null>(null);
+  const [deniedRequest, setDeniedRequest] = useState<WorkforceJourneyJitRequestRecord | null>(null);
+  const [marcusLoading, setMarcusLoading] = useState<boolean>(false);
+  const [marcusFeedback, setMarcusFeedback] = useState<{
+    status: number;
+    ok: boolean;
+    title: string;
+    detail: string;
+  } | null>(null);
+
+  // Seat 3 — Priya Nair (Identity Threat Console)
+  const [threatAlertActive, setThreatAlertActive] = useState<boolean>(false);
+  const [priyaWaitedTrap, setPriyaWaitedTrap] = useState<boolean>(false);
+  const [priyaLoading, setPriyaLoading] = useState<boolean>(false);
   const [logoutResult, setLogoutResult] = useState<WorkforceJourneyLogoutData | null>(null);
 
-  // Progressive Disclosure Glass-Box & Observability
-  const [glassBoxOpen, setGlassBoxOpen] = useState(false);
-  const [scimRecord, setScimRecord] = useState<WorkforceJourneyScimRecord | null>(null);
+  // Phase 4 — CAEP Return Proof & Reflection Debrief
+  const [caepMidFlightVerified, setCaepMidFlightVerified] = useState<boolean>(false);
+  const [testedTraps, setTestedTraps] = useState<TestedTrapsState>(INITIAL_TRAPS);
+
+  // X-Ray Telemetry Spans
   const [spans, setSpans] = useState<ObservabilitySpan[]>([]);
 
-  const hasSodConflict =
-    selectedRoles.includes('Payment Creator') && selectedRoles.includes('Audit Approver');
+  const provisionedKeyRef = useRef<string>('');
 
+  const recordSpan = useCallback((span: ObservabilitySpan) => {
+    setSpans((prev) => [span, ...prev].slice(0, 40));
+  }, []);
+
+  const isRevoked = scimRecord?.status === 'REVOKED' || Boolean(logoutResult);
+  const isJitExpired = Boolean(jitJwt) && (isFastForwarded || jitRemainingSec <= 0);
+  const isElevatedActive = Boolean(jitJwt) && !isJitExpired && !isRevoked;
+
+  // Load config and parse Entra External ID callback parameters
   useEffect(() => {
     fetchWorkforceJourneyConfig().then(setLabConfig);
 
@@ -173,306 +186,551 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
     }
   }, []);
 
+  const provisionMayaBaseSession = useCallback(
+    async (targetSid: string, mode: 'sandbox' | 'entra-external-id', ticket: string) => {
+      setProvisioning(true);
+      setProvisionError(null);
+
+      const res = await callWorkforceJourneyApi<WorkforceJourneyProvisionData>(
+        '/api/workforce-journey/login-provision',
+        {
+          sessionId: targetSid,
+          body: {
+            personaId: 'maya-lin',
+            roles: ['Viewer', 'Payment Creator'] satisfies WorkforceJourneyRole[],
+            mode,
+            entra_ticket: ticket || undefined
+          }
+        }
+      );
+
+      if (sessionIdRef.current !== targetSid) return;
+
+      recordSpan(res.span);
+      setProvisioning(false);
+
+      if (!res.ok || !res.data.session_jwt) {
+        setProvisionError(
+          `HTTP ${res.status} · ${res.data.message || 'Unable to provision Base SSO session.'}`
+        );
+        return;
+      }
+
+      setSessionJwt(res.data.session_jwt);
+      setSessionClaims(res.data.decoded_claims || null);
+      if (res.data.scim_record) setScimRecord(res.data.scim_record);
+    },
+    [recordSpan]
+  );
+
+  // Auto-provision Maya Lin's Base SSO on mount, reset, or resolved Entra ticket
   useEffect(() => {
-    if (jitRemainingSec <= 0 || isFastForwarded) return;
+    const canAutoProvision =
+      labMode === 'sandbox' || (labMode === 'entra-external-id' && Boolean(entraIdentity && entraTicket));
+    if (!canAutoProvision) return;
+
+    const provisionKey = `${sessionId}:${labMode}:${entraTicket}`;
+    if (provisionedKeyRef.current === provisionKey) return;
+    provisionedKeyRef.current = provisionKey;
+
+    void provisionMayaBaseSession(sessionId, labMode, entraTicket);
+  }, [sessionId, labMode, entraIdentity, entraTicket, provisionMayaBaseSession]);
+
+  // Live 15:00 countdown shared across Seat 1 (Maya) and Seat 3 (Priya)
+  useEffect(() => {
+    if (!jitJwt || jitRemainingSec <= 0 || isFastForwarded || isRevoked) return;
     const timer = window.setInterval(() => {
       setJitRemainingSec((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [jitRemainingSec, isFastForwarded]);
-
-  const recordSpan = (span: ObservabilitySpan) => {
-    setSpans((prev) => [span, ...prev].slice(0, 30));
-  };
+  }, [jitJwt, jitRemainingSec, isFastForwarded, isRevoked]);
 
   const handleResetLab = () => {
-    setSessionId(createVisitorSessionId());
-    setActiveStep(1);
-    setPersonaId('alex-chen');
-    setSelectedRoles(['Viewer', 'Payment Creator']);
-    setStep1Status(null);
+    resetBrowserFallbackSession(sessionId);
+    const freshSid = createVisitorSessionId();
+    sessionIdRef.current = freshSid;
+    provisionedKeyRef.current = '';
+    setSessionId(freshSid);
+
+    setActiveSeat('maya-lin');
+    setMayaView('erp');
+    setPendingAutoLandToErp(false);
+
+    setProvisioning(false);
+    setProvisionError(null);
     setSessionJwt('');
     setSessionClaims(null);
-    setPresentedSessionToken('');
-    setShowRawStep2(false);
-    setStep2Status(null);
     setJitJwt('');
     setJitClaims(null);
     setJitRemainingSec(0);
     setIsFastForwarded(false);
-    setPresentedJitToken('');
-    setShowRawStep3(false);
-    setEndpointResults({});
-    setLogoutResult(null);
     setScimRecord(null);
+
+    setErpLoading(false);
+    setErpExportResult(null);
+    setErpApproveResult(null);
+    setIncludeAuditApproverTrap(false);
+    setDurationOption('15m');
+    setJustification(DEFAULT_JUSTIFICATION);
+    setJitSubmitLoading(false);
+    setJitSubmitFeedback(null);
+
+    setPendingRequest(null);
+    setApprovedRequest(null);
+    setDeniedRequest(null);
+    setMarcusLoading(false);
+    setMarcusFeedback(null);
+
+    setThreatAlertActive(false);
+    setPriyaWaitedTrap(false);
+    setPriyaLoading(false);
+    setLogoutResult(null);
+
+    setCaepMidFlightVerified(false);
+    setTestedTraps(INITIAL_TRAPS);
     setSpans([]);
   };
 
   const handleSwitchMode = (nextMode: 'sandbox' | 'entra-external-id') => {
+    if (nextMode === labMode) return;
     setLabMode(nextMode);
     setEntraError(null);
     handleResetLab();
   };
 
-  const toggleRole = (role: WorkforceJourneyRole) => {
-    setStep1Status(null);
-    setSelectedRoles((prev) =>
-      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
-    );
+  const handleSelectSeat = (seatId: SeatId) => {
+    if (seatId === 'maya-lin' && pendingAutoLandToErp) {
+      setMayaView('erp');
+      setPendingAutoLandToErp(false);
+    }
+    setActiveSeat(seatId);
   };
 
-  const handleProvision = async () => {
-    setStep1Loading(true);
-    setStep1Status(null);
+  // ==================== Seat 1: Maya Lin Actions ====================
 
-    const res = await callWorkforceJourneyApi<WorkforceJourneyProvisionData>('/api/workforce-journey/login-provision', {
-      sessionId,
-      body: {
-        personaId,
-        roles: selectedRoles,
-        mode: labMode,
-        entra_ticket: entraTicket || undefined
+  const handleExportQ4Ledger = async () => {
+    const tokenToPresent = jitJwt || sessionJwt;
+    if (!tokenToPresent) return;
+
+    setErpLoading(true);
+    const currentSid = sessionId;
+    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>(
+      '/api/workforce-journey/protected-call',
+      {
+        sessionId: currentSid,
+        bearerToken: tokenToPresent,
+        body: {
+          target_endpoint: 'payment_create',
+          action: 'EXPORT_Q4_TREASURY_LEDGER',
+          simulate_expired: isFastForwarded && !isRevoked
+        }
       }
-    });
-    recordSpan(res.span);
-    setStep1Loading(false);
+    );
 
-    if (!res.ok || !res.data.session_jwt) {
-      setStep1Status({
-        ok: false,
-        text: `HTTP ${res.status} · ${res.data.message || 'Provisioning rejected'}`
-      });
-      return;
+    if (sessionIdRef.current !== currentSid) return;
+    recordSpan(res.span);
+    setErpLoading(false);
+
+    setErpExportResult({ status: res.status, data: res.data });
+
+    if (res.status === 200) {
+      setThreatAlertActive(true);
+    } else if (res.status === 401 && res.data.code === 'CAEP_SESSION_REVOKED') {
+      setCaepMidFlightVerified(true);
     }
-
-    setSessionJwt(res.data.session_jwt);
-    setSessionClaims(res.data.decoded_claims || null);
-    setPresentedSessionToken(res.data.session_jwt);
-    if (res.data.scim_record) setScimRecord(res.data.scim_record);
-    setStep1Status({
-      ok: true,
-      text: 'Base session created (0 APIs unlocked)'
-    });
   };
 
-  const handleTestBaseToken = async () => {
-    setStep2Loading(true);
-    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/workforce-journey/protected-call', {
-      sessionId,
-      bearerToken: presentedSessionToken,
-      body: { target_endpoint: 'ledger_read' }
-    });
+  const handleApproveWireRelease = async () => {
+    const tokenToPresent = jitJwt || sessionJwt;
+    if (!tokenToPresent) return;
+
+    setErpLoading(true);
+    const currentSid = sessionId;
+    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>(
+      '/api/workforce-journey/protected-call',
+      {
+        sessionId: currentSid,
+        bearerToken: tokenToPresent,
+        body: {
+          target_endpoint: 'payment_approve',
+          action: 'APPROVE_WIRE_RELEASE',
+          simulate_expired: isFastForwarded && !isRevoked
+        }
+      }
+    );
+
+    if (sessionIdRef.current !== currentSid) return;
     recordSpan(res.span);
-    setStep2Loading(false);
-    setStep2Status({
-      ok: false,
-      text: `HTTP ${res.status} · ${res.data.message || 'Standing privilege denied (base session cannot access APIs).'}`
-    });
-  };
+    setErpLoading(false);
 
-  const handleRequestJit = async () => {
-    setStep2Loading(true);
-    setStep2Status(null);
-    setIsFastForwarded(false);
+    setErpApproveResult({ status: res.status, data: res.data });
 
-    const res = await callWorkforceJourneyApi<WorkforceJourneyJitData>('/api/workforce-journey/request-jit', {
-      sessionId,
-      bearerToken: presentedSessionToken,
-      body: { justification, ttl_seconds: 900, mode: labMode }
-    });
-    recordSpan(res.span);
-    setStep2Loading(false);
-
-    if (!res.ok || !res.data.jit_jwt) {
-      setStep2Status({
-        ok: false,
-        text: `HTTP ${res.status} · ${res.data.message || 'JIT request rejected'}`
-      });
-      return;
+    if (res.status === 403 && res.data.error === 'ROLE_DENIED') {
+      setTestedTraps((prev) => ({ ...prev, outOfScopeWire: true }));
+    } else if (res.status === 401 && res.data.code === 'CAEP_SESSION_REVOKED') {
+      setCaepMidFlightVerified(true);
     }
-
-    setJitJwt(res.data.jit_jwt);
-    setJitClaims(res.data.decoded_claims || null);
-    setJitRemainingSec(res.data.expires_in || 900);
-    setPresentedJitToken(res.data.jit_jwt);
-    if (res.data.scim_record) setScimRecord(res.data.scim_record);
-    setStep2Status({ ok: true, text: 'Elevated for 15 minutes (scope: admin:temp)' });
   };
 
-  const handleFastForward = () => {
+  const handleSimulate15mExpiry = () => {
     setIsFastForwarded(true);
     setJitRemainingSec(0);
-    setStep2Status({ ok: false, text: 'Expired · Step 3 will reject with HTTP 401' });
+    setErpExportResult(null);
+    setErpApproveResult(null);
+    setTestedTraps((prev) => ({ ...prev, expirySimulation: true }));
   };
 
-  const handleTestEndpoint = async (endpointKey: WorkforceJourneyTargetEndpoint) => {
-    setStep3Loading(true);
-    const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/workforce-journey/protected-call', {
-      sessionId,
-      bearerToken: presentedJitToken,
-      body: {
-        target_endpoint: endpointKey,
-        simulate_expired: isFastForwarded
-      }
+  const handleSubmitJitRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sessionJwt || isRevoked) return;
+
+    setJitSubmitLoading(true);
+    setJitSubmitFeedback(null);
+
+    const requestedRoles: WorkforceJourneyRole[] = includeAuditApproverTrap
+      ? ['Viewer', 'Payment Creator', 'Audit Approver']
+      : ['Viewer', 'Payment Creator'];
+
+    const isPermanentTrap = durationOption === 'permanent';
+    const currentSid = sessionId;
+
+    const res = await submitWorkforceJitRequest({
+      sessionId: currentSid,
+      sessionJwt,
+      justification,
+      ttlSeconds: isPermanentTrap ? 86400 : 900,
+      requestedRoles,
+      permanent: isPermanentTrap,
+      mode: labMode
     });
+
+    if (sessionIdRef.current !== currentSid) return;
     recordSpan(res.span);
-    setStep3Loading(false);
-    setEndpointResults((prev) => ({
-      ...prev,
-      [endpointKey]: { status: res.status, data: res.data }
-    }));
+    setJitSubmitLoading(false);
+
+    const data: WorkforceJourneyJitSubmitData = res.data;
+
+    if (!res.ok || !data.request) {
+      if (data.error === 'SOD_CONFLICT' || data.rule_id === 'SOD-FIN-001') {
+        setTestedTraps((prev) => ({ ...prev, sodConflict: true }));
+      }
+      if (data.error === 'ZSP_MAX_TTL_EXCEEDED') {
+        setTestedTraps((prev) => ({ ...prev, zspTtlExceeded: true }));
+      }
+      setJitSubmitFeedback({
+        status: res.status,
+        ok: false,
+        title: `HTTP ${res.status} · ${data.error || 'REQUEST_REJECTED'}`,
+        detail: data.message || 'JIT access request was rejected by policy.'
+      });
+      return;
+    }
+
+    setPendingRequest(data.request);
+    setDeniedRequest(null);
+    setMarcusFeedback(null);
+    setJitSubmitFeedback({
+      status: res.status,
+      ok: true,
+      title: `HTTP ${res.status} · #${data.request.request_id} Pending Manager Approval`,
+      detail: `Automated SoD check (${data.rule_id || 'SOD-FIN-001'}: ${data.sod_status || 'PASS'}). Routed to Marcus Chen in AccessGuard Approval Inbox.`
+    });
   };
 
-  const handleTestAllEndpoints = async () => {
-    setStep3Loading(true);
-    const results = await Promise.all(
-      STEP3_ENDPOINTS.map(async (ep) => {
-        const res = await callWorkforceJourneyApi<WorkforceJourneyProtectedData>('/api/workforce-journey/protected-call', {
-          sessionId,
-          bearerToken: presentedJitToken,
-          body: {
-            target_endpoint: ep.key,
-            simulate_expired: isFastForwarded
-          }
-        });
-        return { key: ep.key, res };
-      })
+  // ==================== Seat 2: Marcus Chen Actions ====================
+
+  const handleMarcusDecision = async (decision: 'approve' | 'deny' | 'grant_permanent') => {
+    if (!pendingRequest) return;
+
+    setMarcusLoading(true);
+    setMarcusFeedback(null);
+    const currentSid = sessionId;
+
+    const reason =
+      decision === 'approve'
+        ? 'Approved 15m JIT elevation for Q4 Ledger Close reconciliation'
+        : decision === 'deny'
+          ? 'Denied by Finance Manager during AccessGuard review'
+          : 'Attempted permanent standing admin grant';
+
+    const res = await decideWorkforceJitRequest({
+      sessionId: currentSid,
+      requestId: pendingRequest.request_id,
+      decision,
+      approver: {
+        id: 'marcus-chen',
+        name: 'Marcus Chen',
+        email: 'marcus.chen@acme-corp.io'
+      },
+      reason,
+      mode: labMode
+    });
+
+    if (sessionIdRef.current !== currentSid) return;
+    recordSpan(res.span);
+    setMarcusLoading(false);
+
+    const data: WorkforceJourneyJitDecisionData = res.data;
+
+    if (decision === 'grant_permanent') {
+      setTestedTraps((prev) => ({ ...prev, grantPermanentAdmin: true }));
+      setMarcusFeedback({
+        status: res.status,
+        ok: false,
+        title: `HTTP ${res.status} · ${data.error || 'ZSP_POLICY_VIOLATION'}`,
+        detail:
+          data.message ||
+          'Zero Standing Privileges Violation: Granting permanent admin access is prohibited.'
+      });
+      return;
+    }
+
+    if (!res.ok) {
+      setMarcusFeedback({
+        status: res.status,
+        ok: false,
+        title: `HTTP ${res.status} · ${data.error || 'DECISION_REJECTED'}`,
+        detail: data.message || 'Unable to process approval decision.'
+      });
+      return;
+    }
+
+    if (decision === 'deny') {
+      setDeniedRequest(data.request || { ...pendingRequest, status: 'DENIED' });
+      setPendingRequest(null);
+      setMarcusFeedback({
+        status: res.status,
+        ok: true,
+        title: `HTTP ${res.status} · Request #${pendingRequest.request_id} Denied`,
+        detail: 'Request marked DENIED. Maya Lin remains on zero standing privileges (session:base).'
+      });
+      return;
+    }
+
+    // decision === 'approve'
+    if (data.jit_jwt) {
+      setJitJwt(data.jit_jwt);
+      setJitClaims(data.decoded_claims || null);
+      setJitRemainingSec(data.expires_in || 900);
+      setIsFastForwarded(false);
+    }
+    if (data.scim_record) {
+      setScimRecord(data.scim_record);
+    }
+    setApprovedRequest(data.request || { ...pendingRequest, status: 'APPROVED' });
+    setPendingRequest(null);
+    setErpExportResult(null);
+    setErpApproveResult(null);
+    setMayaView('erp');
+    setPendingAutoLandToErp(true);
+    setMarcusFeedback({
+      status: res.status,
+      ok: true,
+      title: `HTTP ${res.status} · Approved 15m JIT (#${pendingRequest.request_id})`,
+      detail:
+        'Minted 900s HMAC-SHA256 jit_jwt (scope: admin:temp). Maya Lin is cleared for Q4 Ledger Close.'
+    });
+  };
+
+  // ==================== Seat 3: Priya Nair Actions ====================
+
+  const handleWaitForExpiryTrap = () => {
+    setPriyaWaitedTrap(true);
+    setTestedTraps((prev) => ({ ...prev, waitForExpiry: true }));
+  };
+
+  const handleCaepUniversalLogout = async () => {
+    if ((!sessionJwt && !jitJwt) || isRevoked) return;
+
+    setPriyaLoading(true);
+    const currentSid = sessionId;
+    const res = await callWorkforceJourneyApi<WorkforceJourneyLogoutData>(
+      '/api/workforce-journey/logout',
+      {
+        sessionId: currentSid,
+        bearerToken: jitJwt || sessionJwt,
+        body: {
+          session_jwt: sessionJwt,
+          jit_jwt: jitJwt,
+          mode: labMode,
+          reason: 'ALERT-9914 Impossible Travel — SecOps Universal Logout (OpenID CAEP)'
+        }
+      }
     );
-    results.forEach(({ res }) => recordSpan(res.span));
-    const nextMap: Partial<Record<WorkforceJourneyTargetEndpoint, { status: number; data: WorkforceJourneyProtectedData }>> = {};
-    results.forEach(({ key, res }) => {
-      nextMap[key] = { status: res.status, data: res.data };
-    });
-    setEndpointResults(nextMap);
-    setStep3Loading(false);
-  };
 
-  const handleUniversalLogout = async () => {
-    setStep3Loading(true);
-    const res = await callWorkforceJourneyApi<WorkforceJourneyLogoutData>('/api/workforce-journey/logout', {
-      sessionId,
-      bearerToken: presentedJitToken || sessionJwt,
-      body: {
-        session_jwt: sessionJwt,
-        jit_jwt: presentedJitToken || jitJwt,
-        mode: labMode,
-        reason: 'Operator triggered Universal Logout (OpenID CAEP)'
-      }
-    });
+    if (sessionIdRef.current !== currentSid) return;
     recordSpan(res.span);
-    setStep3Loading(false);
+    setPriyaLoading(false);
+
+    if (!res.ok) return;
+
     setLogoutResult(res.data);
-    setEndpointResults({});
-    if (res.data.scim_record) setScimRecord(res.data.scim_record);
+    if (res.data.scim_record) {
+      setScimRecord(res.data.scim_record);
+    } else if (scimRecord) {
+      setScimRecord({
+        ...scimRecord,
+        active: false,
+        status: 'REVOKED',
+        revoked_at: new Date().toISOString()
+      });
+    }
+
+    // Immediately clear Maya's stale success banners & auto-land her back on ERP
+    setErpExportResult(null);
+    setErpApproveResult(null);
+    setJitRemainingSec(0);
+    setMayaView('erp');
+    setPendingAutoLandToErp(true);
   };
 
-  const isStep2Tampered = Boolean(sessionJwt) && presentedSessionToken.trim() !== sessionJwt;
-  const isStep3Tampered = Boolean(jitJwt) && presentedJitToken.trim() !== jitJwt;
-  const isRevoked = scimRecord?.status === 'REVOKED' || Boolean(logoutResult);
-  const directoryStatusLabel = isRevoked ? 'REVOKED' : sessionJwt ? 'ACTIVE' : 'IDLE';
-  const activeClaims = activeStep === 1 ? sessionClaims : jitClaims || sessionClaims;
+  // ==================== Seat Badges & Derived UI State ====================
 
-  const canGoNext =
-    (activeStep === 1 && Boolean(sessionJwt)) || (activeStep === 2 && Boolean(jitJwt));
-
-  const step3Badge = isRevoked
-    ? { label: 'REVOKED', bg: '#fef2f2', color: '#991b1b' }
-    : isFastForwarded || jitRemainingSec === 0
-      ? { label: 'EXPIRED', bg: '#fef3c7', color: '#92400e' }
-      : { label: `ACTIVE · ${formatCountdown(jitRemainingSec)}`, bg: '#ecfdf5', color: '#065f46' };
-
-  const unlockedApiCount =
-    (selectedRoles.length > 0 ? 1 : 0) +
-    (selectedRoles.includes('Payment Creator') ? 1 : 0) +
-    (selectedRoles.includes('Audit Approver') ? 1 : 0);
-
-  const hop1State = step1Status && !step1Status.ok ? 'error' : sessionJwt ? 'ok' : 'idle';
-  const hop2State = isRevoked
-    ? 'error'
-    : isFastForwarded
-      ? 'warn'
+  const mayaBadge: RoleSeatItem<SeatId>['badge'] = isRevoked
+    ? { text: 'Session Revoked!', tone: 'crimson', pulse: true }
+    : isJitExpired
+      ? { text: 'JIT Expired', tone: 'amber' }
       : jitJwt
-        ? 'ok'
-        : 'idle';
-  const any401 = Object.values(endpointResults).some((r) => r?.status === 401);
-  const any200 = Object.values(endpointResults).some((r) => r?.status === 200);
-  const hop3State =
-    isRevoked || any401 || (step2Status && !step2Status.ok && !jitJwt)
-      ? 'error'
-      : any200
-        ? 'ok'
-        : jitJwt && !isFastForwarded
-          ? 'ready'
-          : 'idle';
+        ? { text: 'Approved · 15m', tone: 'emerald' }
+        : pendingRequest?.status === 'PENDING'
+          ? { text: 'Pending Approval', tone: 'amber' }
+          : sessionJwt
+            ? { text: 'Base SSO', tone: 'neutral' }
+            : null;
 
-  const nodeStyle = (st: 'idle' | 'ok' | 'warn' | 'error' | 'ready'): React.CSSProperties => {
-    const base: React.CSSProperties = {
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '5px',
-      padding: '4px 8px',
-      borderRadius: '6px',
-      border: '1px solid',
-      fontSize: '11.5px',
-      fontWeight: 600,
-      transition: 'all 0.15s ease'
-    };
-    if (st === 'ok') return { ...base, backgroundColor: '#ecfdf5', borderColor: '#a7f3d0', color: '#065f46' };
-    if (st === 'ready') return { ...base, backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1e40af' };
-    if (st === 'warn') return { ...base, backgroundColor: '#fef3c7', borderColor: '#fde68a', color: '#92400e' };
-    if (st === 'error') return { ...base, backgroundColor: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' };
-    return { ...base, backgroundColor: '#f8fafc', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' };
-  };
+  const marcusBadge: RoleSeatItem<SeatId>['badge'] =
+    pendingRequest?.status === 'PENDING'
+      ? { text: '● 1 Pending', tone: 'amber', pulse: true }
+      : { text: '0 Pending', tone: 'neutral' };
 
-  const passport = isRevoked
-    ? { text: 'Revoked · CAEP session-revoked · 0/3 APIs', scope: 'REVOKED', dot: '#dc2626' }
-    : isFastForwarded
-      ? { text: 'Expired JIT · 00:00 · 0/3 APIs', scope: 'EXPIRED', dot: '#d97706' }
-      : jitJwt
+  const priyaBadge: RoleSeatItem<SeatId>['badge'] = isRevoked
+    ? { text: 'Contained', tone: 'emerald' }
+    : threatAlertActive
+      ? { text: '● 1 Critical Alert', tone: 'crimson', pulse: true }
+      : { text: 'Monitoring', tone: 'neutral' };
+
+  const seats: RoleSeatItem<SeatId>[] = [
+    {
+      id: 'maya-lin',
+      name: 'Maya Lin',
+      roleLabel: 'Finance Ops · Requester',
+      appLabel: 'FinCore Treasury ERP',
+      avatarInitials: 'ML',
+      badge: mayaBadge
+    },
+    {
+      id: 'marcus-chen',
+      name: 'Marcus Chen',
+      roleLabel: 'Finance Manager · Approver',
+      appLabel: 'AccessGuard Approval Inbox',
+      avatarInitials: 'MC',
+      badge: marcusBadge
+    },
+    {
+      id: 'priya-nair',
+      name: 'Priya Nair',
+      roleLabel: 'SecOps / IAM Admin',
+      appLabel: 'Identity Threat Console',
+      avatarInitials: 'PN',
+      badge: priyaBadge
+    }
+  ];
+
+  const mayaDisplayEmail = entraIdentity?.email || 'maya.lin@acme-corp.io';
+
+  const erpSessionBadge = isRevoked
+    ? {
+        text: 'Session Revoked (CAEP)',
+        bg: 'var(--accent-crimson-dim)',
+        border: 'var(--accent-crimson-border)',
+        color: 'var(--accent-crimson-ink)'
+      }
+    : isJitExpired
+      ? {
+          text: 'JIT Expired · 00:00',
+          bg: 'var(--accent-amber-dim)',
+          border: 'var(--accent-amber-border)',
+          color: 'var(--accent-amber-ink)'
+        }
+      : isElevatedActive
         ? {
-            text: `JIT Pass · ${formatCountdown(jitRemainingSec)} · ${unlockedApiCount}/3 APIs unlocked`,
-            scope: 'admin:temp',
-            dot: '#059669'
+            text: `JIT Elevated (admin:temp) · ${formatCountdown(jitRemainingSec)}`,
+            bg: 'var(--accent-emerald-dim)',
+            border: 'var(--accent-emerald-border)',
+            color: 'var(--accent-emerald-ink)'
           }
         : sessionJwt
-          ? { text: 'Base Pass · Standing Access: None (0/3 APIs)', scope: 'session:base', dot: '#2563eb' }
-          : { text: 'No token yet — create a base session to begin', scope: '', dot: '#94a3b8' };
+          ? {
+              text: 'Base SSO (session:base · No Standing Privilege)',
+              bg: 'var(--accent-primary-dim)',
+              border: 'var(--accent-primary-border)',
+              color: 'var(--accent-primary-ink)'
+            }
+          : {
+              text: provisioning ? 'Provisioning Base SSO…' : 'Base SSO Pending',
+              bg: 'var(--bg-elevated)',
+              border: 'var(--border-subtle)',
+              color: 'var(--text-muted)'
+            };
+
+  const trapChecklist = [
+    {
+      key: 'sod',
+      label: 'SoD Conflict (Audit Approver checkbox -> 403 SOD-FIN-001)',
+      tested: testedTraps.sodConflict
+    },
+    {
+      key: 'zspTtl',
+      label: 'ZSP Max TTL Trap (24h / Permanent -> 400 ZSP_MAX_TTL_EXCEEDED)',
+      tested: testedTraps.zspTtlExceeded
+    },
+    {
+      key: 'permAdmin',
+      label: 'Manager Grant Permanent Admin Trap (403 ZSP_POLICY_VIOLATION)',
+      tested: testedTraps.grantPermanentAdmin
+    },
+    {
+      key: 'rbac',
+      label: 'Out-of-Scope Wire Approval (403 ROLE_DENIED)',
+      tested: testedTraps.outOfScopeWire
+    },
+    {
+      key: 'expiry',
+      label: '15m Expiry Simulation (401 TOKEN_EXPIRED)',
+      tested: testedTraps.expirySimulation
+    },
+    {
+      key: 'waitTrap',
+      label: 'SecOps Wait-for-15m-Expiry Blast-Radius Warning Trap',
+      tested: testedTraps.waitForExpiry
+    }
+  ];
+
+  const testedTrapCount = trapChecklist.filter((item) => item.tested).length;
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-canvas)', paddingBottom: '76px' }}>
-      {/* Compact Top Navigation */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 40,
-          backgroundColor: 'rgba(255,255,255,0.95)',
-          backdropFilter: 'blur(10px)',
-          borderBottom: '1px solid var(--border-subtle)',
-          padding: '8px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '10px',
-          flexWrap: 'wrap'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+    <div className="lab-shell">
+      {/* Compact Capability-First Top Header */}
+      <header className="lab-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
           <button
             type="button"
-            className="btn"
+            className="btn btn-sm"
             onClick={onBackHome}
-            style={{ height: '32px', padding: '0 10px', fontSize: '12px' }}
+            aria-label="All Labs"
           >
             <ArrowLeft size={13} />
-            <span>Portfolio</span>
+            <span>All Labs</span>
           </button>
           <span
             style={{
-              fontSize: '14px',
-              fontWeight: 600,
+              fontSize: '14.5px',
+              fontWeight: 700,
               letterSpacing: '-0.015em',
-              color: 'var(--text-primary)'
+              color: 'var(--text-primary)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
             }}
           >
             Workforce Identity Lifecycle
@@ -487,12 +745,13 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
               display: 'inline-flex',
               padding: '2px',
               borderRadius: '7px',
-              backgroundColor: '#f1f5f9',
+              backgroundColor: 'var(--bg-elevated)',
               border: '1px solid var(--border-subtle)'
             }}
           >
             <button
               type="button"
+              aria-pressed={labMode === 'sandbox'}
               onClick={() => handleSwitchMode('sandbox')}
               style={{
                 display: 'inline-flex',
@@ -503,7 +762,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 borderRadius: '5px',
                 border: 'none',
                 fontSize: '12px',
-                fontWeight: 500,
+                fontWeight: 600,
                 cursor: 'pointer',
                 backgroundColor: labMode === 'sandbox' ? '#ffffff' : 'transparent',
                 color: labMode === 'sandbox' ? 'var(--text-primary)' : 'var(--text-muted)',
@@ -516,6 +775,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
             </button>
             <button
               type="button"
+              aria-pressed={labMode === 'entra-external-id'}
               onClick={() => handleSwitchMode('entra-external-id')}
               style={{
                 display: 'inline-flex',
@@ -526,7 +786,7 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                 borderRadius: '5px',
                 border: 'none',
                 fontSize: '12px',
-                fontWeight: 500,
+                fontWeight: 600,
                 cursor: 'pointer',
                 backgroundColor: labMode === 'entra-external-id' ? '#ffffff' : 'transparent',
                 color: labMode === 'entra-external-id' ? '#1d4ed8' : 'var(--text-muted)',
@@ -541,9 +801,9 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
 
           <button
             type="button"
-            className="btn"
+            className="btn btn-sm"
             onClick={handleResetLab}
-            style={{ height: '32px', padding: '0 10px', fontSize: '12px' }}
+            aria-label="Reset lab session"
           >
             <RotateCcw size={12} />
             <span>Reset</span>
@@ -551,577 +811,157 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
         </div>
       </header>
 
-      {/* Compact Single-Column Workspace */}
-      <main style={{ maxWidth: '672px', margin: '0 auto', padding: '16px 16px 24px' }}>
-        {/* Unified Progress + Live Auth Strip + Token Passport */}
-        <section
-          aria-label="Live Auth Flow"
-          style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '12px',
-            padding: '10px 14px',
-            marginBottom: '10px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            boxShadow: 'var(--shadow-sm)'
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              flexWrap: 'wrap'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-              <span style={nodeStyle('ready')}>
-                <User size={12} />
-                <span>User</span>
-              </span>
-              <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
-                {hop1State === 'error' ? '403' : hop1State === 'ok' ? 'ok' : ''}→
-              </span>
-              <span style={nodeStyle(hop1State)}>
-                <Lock size={12} />
-                <span>IdP / SoD</span>
-              </span>
-              <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
-                {hop2State === 'error' ? 'rev' : hop2State === 'ok' ? '15m' : ''}→
-              </span>
-              <span style={nodeStyle(hop2State)}>
-                <Clock size={12} />
-                <span>JIT PAM</span>
-              </span>
-              <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
-                {hop3State === 'error' ? 'blk' : hop3State === 'ok' ? '200' : ''}→
-              </span>
-              <span style={nodeStyle(hop3State)}>
-                <Shield size={12} />
-                <span>APIs</span>
-              </span>
-            </div>
+      {/* Main Natural-Flow Workspace */}
+      <main className="lab-workspace">
+        {/* 3-Seat Role Switcher Bar */}
+        <RoleSwitcherBar
+          seats={seats}
+          activeSeatId={activeSeat}
+          onSelectSeat={handleSelectSeat}
+          ariaLabel="Workforce Identity 3-Seat Role Switcher"
+        />
 
-            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>
-              Step {activeStep} / 3
-            </span>
-          </div>
-
-          <div
+        {/* Entra External ID Mode Banner (when selected) */}
+        {labMode === 'entra-external-id' && (
+          <section
+            aria-label="Entra External ID Authentication"
             style={{
-              height: '3px',
-              width: '100%',
-              borderRadius: '999px',
-              backgroundColor: 'var(--border-subtle)',
-              overflow: 'hidden'
-            }}
-          >
-            <div
-              style={{
-                height: '100%',
-                width: `${(activeStep / 3) * 100}%`,
-                backgroundColor: 'var(--accent-primary)',
-                transition: 'width 0.25s ease'
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              padding: '5px 10px',
-              borderRadius: '7px',
+              backgroundColor: 'var(--bg-surface)',
               border: '1px solid var(--border-subtle)',
-              backgroundColor: '#f8fafc',
+              borderRadius: 'var(--radius-md)',
+              padding: '12px 16px',
+              marginBottom: '14px',
+              boxShadow: 'var(--shadow-sm)',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              flexWrap: 'wrap',
-              fontSize: '11.5px',
-              fontFamily: 'var(--font-mono)',
-              fontVariantNumeric: 'tabular-nums',
-              color: 'var(--text-secondary)'
+              flexDirection: 'column',
+              gap: '8px'
             }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-              <span
-                style={{
-                  width: '7px',
-                  height: '7px',
-                  borderRadius: '999px',
-                  backgroundColor: passport.dot,
-                  flexShrink: 0
-                }}
-              />
-              <span>{passport.text}</span>
-            </span>
-            {passport.scope && (
-              <span
-                style={{
-                  fontSize: '10.5px',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  color: 'var(--text-muted)'
-                }}
-              >
-                {passport.scope}
-              </span>
-            )}
-          </div>
-        </section>
-
-        {/* Compact Main Card */}
-        <section
-          style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '12px',
-            padding: '18px 20px',
-            boxShadow: 'var(--shadow-sm)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px'
-          }}
-        >
-          <div>
-            <h1
-              style={{
-                fontSize: '16px',
-                fontWeight: 600,
-                letterSpacing: '-0.015em',
-                color: 'var(--text-primary)',
-                marginBottom: '2px'
-              }}
-            >
-              {SCREEN_TITLES[activeStep].title}
-            </h1>
-            <p style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-              {SCREEN_TITLES[activeStep].subtitle}
-            </p>
-          </div>
-
-          {/* ==================== SCREEN 1 ==================== */}
-          {activeStep === 1 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {labMode === 'entra-external-id' ? (
-                <div>
-                  {entraError && (
-                    <div
-                      style={{
-                        marginBottom: '8px',
-                        padding: '8px 10px',
-                        borderRadius: '8px',
-                        backgroundColor: '#fef2f2',
-                        border: '1px solid #fecaca',
-                        color: '#991b1b',
-                        fontSize: '12px'
-                      }}
-                    >
-                      Entra OIDC Notice: <code>{entraError}</code>
-                    </div>
-                  )}
-                  {entraIdentity ? (
-                    <div
-                      style={{
-                        padding: '8px 12px',
-                        borderRadius: '8px',
-                        backgroundColor: '#ecfdf5',
-                        border: '1px solid #a7f3d0',
-                        color: '#065f46',
-                        fontSize: '12px',
-                        fontFamily: 'var(--font-mono)'
-                      }}
-                    >
-                      Verified · {entraIdentity.email} ({entraIdentity.oid.slice(0, 12)}…)
-                    </div>
-                  ) : labConfig?.entra_external_id_configured ? (
-                    <a
-                      href="/api/workforce-journey/entra/login"
-                      className="btn btn-dark"
-                      style={{ height: '36px', fontSize: '12.5px' }}
-                    >
-                      <Mail size={14} />
-                      <span>Sign in with Email OTP</span>
-                    </a>
-                  ) : (
-                    <div
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        backgroundColor: '#eff6ff',
-                        border: '1px solid #bfdbfe',
-                        color: '#1e3a8a',
-                        fontSize: '12px',
-                        lineHeight: 1.45
-                      }}
-                    >
-                      <strong>Entra External ID not configured yet:</strong> Add{' '}
-                      <code>ENTRA_EXT_*</code> and <code>PRIVILEGED_GROUP_ID</code> secrets to
-                      Cloudflare Pages, or switch to <strong>Sandbox</strong> above to test now.
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                    gap: '8px'
-                  }}
-                >
-                  {PERSONAS.map((p) => {
-                    const active = personaId === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => setPersonaId(p.id)}
-                        style={{
-                          textAlign: 'left',
-                          padding: '9px 11px',
-                          borderRadius: '8px',
-                          border: active
-                            ? '1.5px solid var(--accent-primary)'
-                            : '1px solid var(--border-subtle)',
-                          backgroundColor: active ? '#eff6ff' : '#f8fafc',
-                          cursor: 'pointer',
-                          fontFamily: 'inherit',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                          {p.name}
-                        </div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                          {p.department}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div>
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: 500,
-                    color: 'var(--text-muted)',
-                    marginBottom: '6px'
-                  }}
-                >
-                  Eligible Roles
-                </div>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                    gap: '8px'
-                  }}
-                >
-                  {ALL_ROLES.map((role) => {
-                    const checked = selectedRoles.includes(role);
-                    const isConflictRole = hasSodConflict && role === 'Audit Approver';
-                    return (
-                      <label
-                        key={role}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '8px',
-                          height: '36px',
-                          padding: '0 10px',
-                          borderRadius: '8px',
-                          border: isConflictRole
-                            ? '1px solid #fecaca'
-                            : checked
-                              ? '1px solid var(--accent-primary-border)'
-                              : '1px solid var(--border-subtle)',
-                          backgroundColor: isConflictRole ? '#fef2f2' : '#f8fafc',
-                          cursor: 'pointer',
-                          fontSize: '12px',
-                          fontWeight: 500
-                        }}
-                      >
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleRole(role)}
-                          />
-                          <span>{role}</span>
-                        </span>
-                        {isConflictRole && (
-                          <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#dc2626' }}>
-                            SoD
-                          </span>
-                        )}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  disabled={
-                    step1Loading || (labMode === 'entra-external-id' && !entraIdentity)
-                  }
-                  onClick={handleProvision}
-                  className="btn"
-                  style={{
-                    height: '36px',
-                    padding: '0 16px',
-                    borderRadius: '8px',
-                    backgroundColor: hasSodConflict ? '#dc2626' : '#2563eb',
-                    color: '#ffffff',
-                    border: 'none',
-                    fontSize: '12.5px',
-                    fontWeight: 600,
-                    opacity:
-                      step1Loading || (labMode === 'entra-external-id' && !entraIdentity)
-                        ? 0.45
-                        : 1
-                  }}
-                >
-                  {step1Loading
-                    ? 'Provisioning…'
-                    : hasSodConflict
-                      ? 'Test SoD Policy (Blocked)'
-                      : 'Create Base Session'}
-                </button>
-                {step1Status && (
-                  <span
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: step1Status.ok ? '#059669' : '#dc2626'
-                    }}
-                  >
-                    {step1Status.text}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SCREEN 2 ==================== */}
-          {activeStep === 2 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {entraError && (
               <div
                 style={{
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  border:
-                    jitJwt && !isFastForwarded
-                      ? '1px solid #a7f3d0'
-                      : '1px solid var(--border-subtle)',
-                  backgroundColor: jitJwt && !isFastForwarded ? '#ecfdf5' : '#f8fafc',
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--accent-crimson-dim)',
+                  border: '1px solid var(--accent-crimson-border)',
+                  color: 'var(--accent-crimson-ink)',
+                  fontSize: '12px'
+                }}
+              >
+                Entra OIDC Notice: <code>{entraError}</code>
+              </div>
+            )}
+
+            {entraIdentity ? (
+              <div
+                style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '10px',
                   flexWrap: 'wrap',
-                  fontSize: '12px'
+                  fontSize: '12px',
+                  color: 'var(--accent-emerald-ink)'
                 }}
               >
-                <span
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontWeight: 600,
-                    color: isStep2Tampered
-                      ? '#92400e'
-                      : jitJwt && !isFastForwarded
-                        ? '#065f46'
-                        : '#475569'
-                  }}
-                >
-                  {isStep2Tampered
-                    ? 'Modified token'
-                    : jitJwt && !isFastForwarded
-                      ? `Elevated (admin:temp · ${formatCountdown(jitRemainingSec)})`
-                      : 'Standing Access: None (session:base)'}
+                <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
+                  Verified · {entraIdentity.email} ({entraIdentity.oid.slice(0, 12)}…)
                 </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  {isStep2Tampered && (
-                    <button
-                      type="button"
-                      onClick={() => setPresentedSessionToken(sessionJwt)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        padding: 0,
-                        color: '#059669',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        fontSize: '12px'
-                      }}
-                    >
-                      Restore
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowRawStep2((v) => !v)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      color: 'var(--text-muted)',
-                      textDecoration: 'underline',
-                      cursor: 'pointer',
-                      fontSize: '12px'
-                    }}
-                  >
-                    {showRawStep2 ? 'Hide raw token' : 'Edit raw token'}
-                  </button>
-                </div>
+                <span className="badge badge-emerald">Entra External ID Active</span>
               </div>
-
-              {showRawStep2 && (
-                <textarea
-                  rows={2}
-                  value={presentedSessionToken}
-                  onChange={(e) => setPresentedSessionToken(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-strong)',
-                    backgroundColor: '#f8fafc',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '11px'
-                  }}
-                />
-              )}
-
-              <select
-                value={justification}
-                onChange={(e) => setJustification(e.target.value)}
-                style={{
-                  width: '100%',
-                  height: '36px',
-                  padding: '0 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-strong)',
-                  backgroundColor: '#ffffff',
-                  fontSize: '12.5px'
-                }}
-              >
-                {JUSTIFICATIONS.map((j) => (
-                  <option key={j} value={j}>
-                    {j}
-                  </option>
-                ))}
-              </select>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  disabled={step2Loading}
-                  onClick={handleRequestJit}
-                  className="btn"
-                  style={{
-                    height: '36px',
-                    padding: '0 16px',
-                    borderRadius: '8px',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    border: 'none',
-                    fontSize: '12.5px',
-                    fontWeight: 600
-                  }}
-                >
-                  <KeyRound size={14} />
-                  <span>{step2Loading ? 'Elevating…' : 'Elevate for 15 Minutes'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={step2Loading}
-                  onClick={handleTestBaseToken}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    color: 'var(--text-secondary)',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    textDecoration: 'underline',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Test Base Token (403)
-                </button>
-
-                {jitJwt && (
-                  <>
-                    <span
-                      style={{
-                        height: '36px',
-                        padding: '0 12px',
-                        borderRadius: '8px',
-                        border: isFastForwarded ? '1px solid #fde68a' : '1px solid #a7f3d0',
-                        backgroundColor: isFastForwarded ? '#fef3c7' : '#ecfdf5',
-                        color: isFastForwarded ? '#92400e' : '#065f46',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        fontFamily: 'var(--font-mono)',
-                        fontVariantNumeric: 'tabular-nums',
-                        fontSize: '12.5px',
-                        fontWeight: 700
-                      }}
-                    >
-                      {isFastForwarded ? '00:00 (EXPIRED)' : formatCountdown(jitRemainingSec)}
-                    </span>
-
-                    {!isFastForwarded && (
-                      <button
-                        type="button"
-                        onClick={handleFastForward}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          color: '#92400e',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          textDecoration: 'underline',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Simulate expiry
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {step2Status && (
-                <div
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: step2Status.ok ? '#059669' : '#dc2626'
-                  }}
-                >
-                  {step2Status.text}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ==================== SCREEN 3 ==================== */}
-          {activeStep === 3 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            ) : labConfig?.entra_external_id_configured ? (
               <div
                 style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  flexWrap: 'wrap'
+                }}
+              >
+                <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                  Authenticate with Microsoft Entra External ID Email OTP to bind a real CIAM identity to Seat 1.
+                </span>
+                <a
+                  href="/api/workforce-journey/entra/login"
+                  className="btn btn-dark btn-sm"
+                >
+                  <Mail size={14} />
+                  <span>Sign in with Email OTP</span>
+                </a>
+              </div>
+            ) : (
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: 'var(--accent-primary-ink)',
+                  backgroundColor: 'var(--accent-primary-dim)',
+                  border: '1px solid var(--accent-primary-border)',
+                  borderRadius: '6px',
+                  padding: '9px 12px',
+                  lineHeight: 1.5
+                }}
+              >
+                <strong>Entra External ID not configured yet:</strong> Add{' '}
+                <code>ENTRA_EXT_*</code> and <code>PRIVILEGED_GROUP_ID</code> secrets to Cloudflare Pages,
+                or switch to <strong>Sandbox</strong> above to test now.
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Base SSO Provisioning Error / Retry */}
+        {provisionError && (
+          <div
+            role="alert"
+            style={{
+              marginBottom: '14px',
+              padding: '10px 14px',
+              borderRadius: 'var(--radius-md)',
+              backgroundColor: 'var(--accent-crimson-dim)',
+              border: '1px solid var(--accent-crimson-border)',
+              color: 'var(--accent-crimson-ink)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap',
+              fontSize: '12.5px'
+            }}
+          >
+            <span>{provisionError}</span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={provisioning}
+              onClick={() => void provisionMayaBaseSession(sessionId, labMode, entraTicket)}
+            >
+              <RefreshCw size={12} />
+              <span>{provisioning ? 'Provisioning…' : 'Retry Base SSO'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* ==================== SEAT 1: MAYA LIN ==================== */}
+        {activeSeat === 'maya-lin' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* Maya Workplace Lens Container */}
+            <section
+              aria-label="Maya Lin Workplace"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-lg)',
+                boxShadow: 'var(--shadow-sm)',
+                overflow: 'hidden'
+              }}
+            >
+              {/* Workplace App Switcher Header */}
+              <div
+                style={{
+                  padding: '12px 18px',
+                  borderBottom: '1px solid var(--border-subtle)',
+                  backgroundColor: 'var(--bg-canvas)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -1129,363 +969,1348 @@ export const WorkforceLabPage: React.FC<WorkforceLabPageProps> = ({ onBackHome }
                   flexWrap: 'wrap'
                 }}
               >
-                <span
-                  style={{
-                    fontSize: '12px',
-                    fontFamily: 'var(--font-mono)',
-                    color: isStep3Tampered ? '#92400e' : 'var(--text-muted)',
-                    fontWeight: isStep3Tampered ? 600 : 400
-                  }}
-                >
-                  {isStep3Tampered
-                    ? 'Modified token'
-                    : `Roles: ${selectedRoles.join(', ')}`}
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <div
+                    role="tablist"
+                    aria-label="Maya Lin Applications"
                     style={{
-                      padding: '2px 8px',
-                      borderRadius: '999px',
-                      fontSize: '11px',
-                      fontFamily: 'var(--font-mono)',
-                      fontVariantNumeric: 'tabular-nums',
-                      fontWeight: 700,
-                      backgroundColor: step3Badge.bg,
-                      color: step3Badge.color
+                      display: 'inline-flex',
+                      padding: '2px',
+                      borderRadius: '7px',
+                      backgroundColor: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-subtle)'
                     }}
                   >
-                    {step3Badge.label}
-                  </span>
-                  {isStep3Tampered && (
                     <button
                       type="button"
-                      onClick={() => setPresentedJitToken(jitJwt)}
+                      role="tab"
+                      aria-selected={mayaView === 'erp'}
+                      onClick={() => setMayaView('erp')}
                       style={{
-                        background: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '5px 11px',
+                        borderRadius: '5px',
                         border: 'none',
-                        padding: 0,
-                        color: '#059669',
+                        fontSize: '12px',
                         fontWeight: 600,
                         cursor: 'pointer',
-                        fontSize: '12px'
+                        backgroundColor: mayaView === 'erp' ? '#ffffff' : 'transparent',
+                        color: mayaView === 'erp' ? 'var(--text-primary)' : 'var(--text-muted)',
+                        boxShadow: mayaView === 'erp' ? 'var(--shadow-sm)' : 'none',
+                        fontFamily: 'inherit'
                       }}
                     >
-                      Restore
+                      <FileSpreadsheet size={13} />
+                      <span>FinCore Treasury ERP</span>
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowRawStep3((v) => !v)}
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mayaView === 'access-hub'}
+                      onClick={() => setMayaView('access-hub')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '5px 11px',
+                        borderRadius: '5px',
+                        border: 'none',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        backgroundColor: mayaView === 'access-hub' ? '#ffffff' : 'transparent',
+                        color: mayaView === 'access-hub' ? 'var(--text-primary)' : 'var(--text-muted)',
+                        boxShadow: mayaView === 'access-hub' ? 'var(--shadow-sm)' : 'none',
+                        fontFamily: 'inherit'
+                      }}
+                    >
+                      <KeyRound size={13} />
+                      <span>Access Hub (Lumos)</span>
+                    </button>
+                  </div>
+
+                  <span
                     style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      color: 'var(--text-muted)',
-                      textDecoration: 'underline',
-                      cursor: 'pointer',
-                      fontSize: '12px'
+                      fontSize: '11.5px',
+                      fontFamily: 'var(--font-mono)',
+                      color: 'var(--text-muted)'
                     }}
                   >
-                    {showRawStep3 ? 'Hide raw token' : 'Edit raw token'}
-                  </button>
+                    {mayaDisplayEmail}
+                  </span>
                 </div>
+
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    border: `1px solid ${erpSessionBadge.border}`,
+                    backgroundColor: erpSessionBadge.bg,
+                    color: erpSessionBadge.color,
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    fontFamily: 'var(--font-mono)',
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <Clock size={12} />
+                  <span>{erpSessionBadge.text}</span>
+                </span>
               </div>
 
-              {showRawStep3 && (
-                <textarea
-                  rows={2}
-                  value={presentedJitToken}
-                  onChange={(e) => setPresentedJitToken(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-strong)',
-                    backgroundColor: '#f8fafc',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '11px'
-                  }}
-                />
-              )}
+              {/* VIEW 1A: FinCore Treasury ERP — Q4 Ledger Close */}
+              {mayaView === 'erp' && (
+                <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.06em',
+                          color: 'var(--text-muted)',
+                          marginBottom: '2px'
+                        }}
+                      >
+                        FinCore Treasury ERP · Q4 Ledger Close
+                      </div>
+                      <h1
+                        style={{
+                          fontSize: '18px',
+                          fontWeight: 700,
+                          letterSpacing: '-0.02em',
+                          color: 'var(--text-primary)'
+                        }}
+                      >
+                        Q4 Treasury Settlement &amp; Close
+                      </h1>
+                      <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                        Base SSO grants <strong>Viewer</strong> &amp; <strong>Payment Creator</strong> identity context with zero standing API privileges until a manager approves a 15-minute JIT grant.
+                      </p>
+                    </div>
 
-              {/* Compact 3-Endpoint Enforcement Matrix */}
-              <div
-                style={{
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: '10px',
-                  overflow: 'hidden'
-                }}
-              >
-                {STEP3_ENDPOINTS.map((ep, idx) => {
-                  const res = endpointResults[ep.key];
-                  const pill = !res
-                    ? { text: '—', bg: '#f1f5f9', color: '#64748b' }
-                    : res.status === 200
-                      ? { text: '200 Allowed', bg: '#ecfdf5', color: '#065f46' }
-                      : res.status === 403
-                        ? { text: '403 Forbidden', bg: '#fef3c7', color: '#92400e' }
-                        : {
-                            text: `401 ${res.data.error === 'TOKEN_EXPIRED' ? 'Expired' : 'Revoked'}`,
-                            bg: '#fef2f2',
-                            color: '#991b1b'
-                          };
+                    {jitJwt && !isRevoked && !isFastForwarded && (
+                      <button
+                        type="button"
+                        className="btn btn-amber-soft btn-sm"
+                        onClick={handleSimulate15mExpiry}
+                      >
+                        <Clock size={13} />
+                        <span>Simulate 15m Expiry</span>
+                      </button>
+                    )}
+                  </div>
 
-                  return (
+                  {/* Post-CAEP Revocation Callout (stale green 200 banner already cleared) */}
+                  {isRevoked && !caepMidFlightVerified && (
                     <div
-                      key={ep.key}
+                      role="alert"
                       style={{
-                        padding: '8px 12px',
-                        backgroundColor: '#f8fafc',
-                        borderTop: idx === 0 ? 'none' : '1px solid var(--border-subtle)',
+                        padding: '12px 14px',
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: 'var(--accent-crimson-dim)',
+                        border: '1px solid var(--accent-crimson-border)',
+                        color: 'var(--accent-crimson-ink)',
+                        fontSize: '12.5px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <strong>CAEP Universal Logout Emitted — Stale Session Terminated</strong>
+                      <span>
+                        SecOps revoked your active tokens mid-session. Click{' '}
+                        <strong>Export Q4 Treasury Ledger</strong> below to prove real{' '}
+                        <code>HTTP 401 CAEP_SESSION_REVOKED</code> enforcement and unlock the Reflection Debrief.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Simulated Expiry Guidance Banner */}
+                  {isFastForwarded && !isRevoked && (
+                    <div
+                      role="status"
+                      style={{
+                        padding: '11px 14px',
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: 'var(--accent-amber-dim)',
+                        border: '1px solid var(--accent-amber-border)',
+                        color: 'var(--accent-amber-ink)',
+                        fontSize: '12.5px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: '8px',
+                        gap: '10px',
                         flexWrap: 'wrap'
                       }}
                     >
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            {ep.label}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: '10.5px',
-                              padding: '1px 6px',
-                              borderRadius: '4px',
-                              backgroundColor: '#e2e8f0',
-                              color: '#475569',
-                              fontWeight: 500
-                            }}
-                          >
-                            {ep.requiredRole}
-                          </span>
+                      <span>
+                        <strong>15m JIT Window Fast-Forwarded (00:00):</strong> Click{' '}
+                        <em>Export Q4 Treasury Ledger</em> to verify <code>HTTP 401 TOKEN_EXPIRED</code>, or switch to{' '}
+                        <strong>Priya Nair</strong> to test CAEP Universal Logout.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* FinCore Two-Action Grid */}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                      gap: '14px'
+                    }}
+                  >
+                    {/* Action 1: In-Scope Export Q4 Treasury Ledger */}
+                    <div
+                      style={{
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '16px',
+                        backgroundColor: 'var(--bg-canvas)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '12px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span className="badge badge-blue">In-Scope · Payment Creator</span>
+                          <code style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                            POST /api/v1/payments/create
+                          </code>
                         </div>
-                        <div
-                          style={{
-                            fontSize: '11px',
-                            fontFamily: 'var(--font-mono)',
-                            color: 'var(--text-muted)'
-                          }}
-                        >
-                          {ep.method} {ep.path}
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          Export Q4 Treasury Ledger
                         </div>
+                        <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                          Exports $14.2M Q4 treasury settlement batch. Requires <code>scope: admin:temp</code> and{' '}
+                          <code>Payment Creator</code> role.
+                        </p>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: '999px',
-                            fontSize: '11px',
-                            fontFamily: 'var(--font-mono)',
-                            fontVariantNumeric: 'tabular-nums',
-                            fontWeight: 600,
-                            backgroundColor: pill.bg,
-                            color: pill.color
-                          }}
-                        >
-                          {pill.text}
-                        </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                         <button
                           type="button"
-                          disabled={step3Loading}
-                          onClick={() => handleTestEndpoint(ep.key)}
-                          className="btn"
-                          style={{ height: '28px', padding: '0 10px', fontSize: '11.5px' }}
+                          className="btn btn-primary"
+                          disabled={erpLoading || !sessionJwt}
+                          onClick={() => void handleExportQ4Ledger()}
                         >
-                          Test
+                          <FileSpreadsheet size={14} />
+                          <span>{erpLoading ? 'Calling FinCore API…' : 'Export Q4 Treasury Ledger'}</span>
                         </button>
+
+                        {erpExportResult && (
+                          <div
+                            role="status"
+                            style={{
+                              padding: '10px 12px',
+                              borderRadius: 'var(--radius-sm)',
+                              border: '1px solid',
+                              borderColor:
+                                erpExportResult.status === 200
+                                  ? 'var(--accent-emerald-border)'
+                                  : erpExportResult.status === 403
+                                    ? 'var(--accent-amber-border)'
+                                    : 'var(--accent-crimson-border)',
+                              backgroundColor:
+                                erpExportResult.status === 200
+                                  ? 'var(--accent-emerald-dim)'
+                                  : erpExportResult.status === 403
+                                    ? 'var(--accent-amber-dim)'
+                                    : 'var(--accent-crimson-dim)',
+                              color:
+                                erpExportResult.status === 200
+                                  ? 'var(--accent-emerald-ink)'
+                                  : erpExportResult.status === 403
+                                    ? 'var(--accent-amber-ink)'
+                                    : 'var(--accent-crimson-ink)',
+                              fontSize: '12px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '8px'
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+                              HTTP {erpExportResult.status} ·{' '}
+                              {erpExportResult.data.status ||
+                                erpExportResult.data.code ||
+                                erpExportResult.data.error}
+                            </div>
+                            <div>
+                              {erpExportResult.status === 200
+                                ? `Authorized: Q4 Treasury Ledger exported by ${erpExportResult.data.actor || mayaDisplayEmail} (${formatCountdown(jitRemainingSec)} remaining). Anomaly telemetry fired ALERT-9914 in Priya Nair's console.`
+                                : erpExportResult.data.message ||
+                                  'Standing privilege denied. Request a 15m JIT Token in Access Hub.'}
+                            </div>
+
+                            {erpExportResult.status === 403 &&
+                              erpExportResult.data.error === 'INSUFFICIENT_SCOPE' && (
+                                <button
+                                  type="button"
+                                  className="btn btn-dark btn-sm"
+                                  onClick={() => setMayaView('access-hub')}
+                                  style={{ alignSelf: 'flex-start' }}
+                                >
+                                  <span>Request 15m Access in Access Hub</span>
+                                  <ArrowRight size={13} />
+                                </button>
+                              )}
+
+                            {erpExportResult.status === 200 && threatAlertActive && !isRevoked && (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => handleSelectSeat('priya-nair')}
+                                style={{ alignSelf: 'flex-start' }}
+                              >
+                                <span>Inspect ALERT-9914 as Priya Nair</span>
+                                <ArrowRight size={13} />
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  disabled={step3Loading}
-                  onClick={handleTestAllEndpoints}
-                  className="btn"
-                  style={{
-                    height: '36px',
-                    padding: '0 16px',
-                    borderRadius: '8px',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    border: 'none',
-                    fontSize: '12.5px',
-                    fontWeight: 600
-                  }}
-                >
-                  <Play size={13} />
-                  <span>Test All Endpoints</span>
-                </button>
+                    {/* Action 2: Out-of-Scope Approve Wire Release */}
+                    <div
+                      style={{
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '16px',
+                        backgroundColor: 'var(--bg-canvas)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '12px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <span className="badge badge-amber">Out-of-Scope · Audit Approver</span>
+                          <code style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                            POST /api/v1/payments/approve
+                          </code>
+                        </div>
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          Approve Wire Release
+                        </div>
+                        <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                          Releases external bank wires. Requires <code>Audit Approver</code> role—blocked even during an active 15m JIT session (Least Privilege).
+                        </p>
+                      </div>
 
-                <button
-                  type="button"
-                  disabled={step3Loading}
-                  onClick={handleUniversalLogout}
-                  className="btn"
-                  style={{
-                    height: '36px',
-                    padding: '0 14px',
-                    borderRadius: '8px',
-                    backgroundColor: '#fef2f2',
-                    borderColor: '#fecaca',
-                    color: '#991b1b',
-                    fontSize: '12.5px',
-                    fontWeight: 600
-                  }}
-                >
-                  <LogOut size={13} />
-                  <span>Universal Logout</span>
-                </button>
-              </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <button
+                          type="button"
+                          className="btn"
+                          disabled={erpLoading || !sessionJwt}
+                          onClick={() => void handleApproveWireRelease()}
+                        >
+                          <Lock size={14} />
+                          <span>{erpLoading ? 'Checking RBAC…' : 'Approve Wire Release'}</span>
+                        </button>
 
-              {logoutResult && Object.keys(endpointResults).length === 0 && (
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #fde68a',
-                    backgroundColor: '#fef3c7',
-                    color: '#92400e',
-                    fontSize: '12px'
-                  }}
-                >
-                  <strong>Session Revoked:</strong> Click <em>Test All Endpoints</em> again to verify
-                  HTTP 401.
+                        {erpApproveResult && (
+                          <div
+                            role="status"
+                            style={{
+                              padding: '10px 12px',
+                              borderRadius: 'var(--radius-sm)',
+                              border: '1px solid var(--accent-crimson-border)',
+                              backgroundColor: 'var(--accent-crimson-dim)',
+                              color: 'var(--accent-crimson-ink)',
+                              fontSize: '12px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '4px'
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+                              HTTP {erpApproveResult.status} ·{' '}
+                              {erpApproveResult.data.code || erpApproveResult.data.error}
+                            </div>
+                            <div>
+                              {erpApproveResult.data.message ||
+                                'HTTP 403 Forbidden: Token lacks required role "Audit Approver".'}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Collapsible Glass-Box Inspector */}
-          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
-            <button
-              type="button"
-              onClick={() => setGlassBoxOpen((v) => !v)}
+              {/* VIEW 1B: Access Hub (Lumos-style) — 2-Step JIT Submit + SoD & ZSP Traps */}
+              {mayaView === 'access-hub' && (
+                <form
+                  onSubmit={(e) => void handleSubmitJitRequest(e)}
+                  style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.06em',
+                          color: 'var(--text-muted)',
+                          marginBottom: '2px'
+                        }}
+                      >
+                        Access Hub · Just-In-Time Privilege Request
+                      </div>
+                      <h1
+                        style={{
+                          fontSize: '18px',
+                          fontWeight: 700,
+                          letterSpacing: '-0.02em',
+                          color: 'var(--text-primary)'
+                        }}
+                      >
+                        Request Temporary Access to FinCore Treasury ERP
+                      </h1>
+                      <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                        Requests are checked against <code>SOD-FIN-001</code> and Zero Standing Privileges (<code>&lt;= 900s</code>) before routing to Marcus Chen.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setMayaView('erp')}
+                    >
+                      <ArrowLeft size={13} />
+                      <span>Back to Q4 Ledger Close</span>
+                    </button>
+                  </div>
+
+                  {/* Requested Roles (with live SoD Trap) */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Requested Roles
+                    </span>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                        gap: '8px'
+                      }}
+                    >
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '10px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--accent-primary-border)',
+                          backgroundColor: 'var(--accent-primary-dim)',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          color: 'var(--text-primary)'
+                        }}
+                      >
+                        <input type="checkbox" checked readOnly />
+                        <span>Viewer (Baseline)</span>
+                      </label>
+
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '10px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--accent-primary-border)',
+                          backgroundColor: 'var(--accent-primary-dim)',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          color: 'var(--text-primary)'
+                        }}
+                      >
+                        <input type="checkbox" checked readOnly />
+                        <span>Payment Creator (Baseline)</span>
+                      </label>
+
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          padding: '10px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          border: includeAuditApproverTrap
+                            ? '1.5px solid var(--accent-crimson)'
+                            : '1px solid var(--border-strong)',
+                          backgroundColor: includeAuditApproverTrap
+                            ? 'var(--accent-crimson-dim)'
+                            : 'var(--bg-canvas)',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          color: includeAuditApproverTrap
+                            ? 'var(--accent-crimson-ink)'
+                            : 'var(--text-primary)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <input
+                            type="checkbox"
+                            checked={includeAuditApproverTrap}
+                            onChange={(e) => {
+                              setIncludeAuditApproverTrap(e.target.checked);
+                              setJitSubmitFeedback(null);
+                            }}
+                          />
+                          <span>Audit Approver (Self-Approve Wires)</span>
+                        </span>
+                        <span className="badge badge-crimson">SoD Trap</span>
+                      </label>
+                    </div>
+
+                    {includeAuditApproverTrap && (
+                      <div
+                        style={{
+                          padding: '8px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          backgroundColor: 'var(--accent-crimson-dim)',
+                          border: '1px solid var(--accent-crimson-border)',
+                          color: 'var(--accent-crimson-ink)',
+                          fontSize: '12px'
+                        }}
+                      >
+                        <strong>SOD-FIN-001 Preview:</strong> Combining <em>Payment Creator</em> and{' '}
+                        <em>Audit Approver</em> violates Separation of Duties. Submitting will trigger a real server{' '}
+                        <code>HTTP 403 SOD_CONFLICT</code> block.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Access Duration (with ZSP Permanent Admin / 24h Trap) */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Access Duration (Zero Standing Privileges Policy)
+                    </span>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                        gap: '8px'
+                      }}
+                    >
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          padding: '10px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          border:
+                            durationOption === '15m'
+                              ? '1.5px solid var(--accent-emerald)'
+                              : '1px solid var(--border-strong)',
+                          backgroundColor:
+                            durationOption === '15m' ? 'var(--accent-emerald-dim)' : 'var(--bg-canvas)',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <input
+                            type="radio"
+                            name="jitDuration"
+                            checked={durationOption === '15m'}
+                            onChange={() => {
+                              setDurationOption('15m');
+                              setJitSubmitFeedback(null);
+                            }}
+                          />
+                          <span>15 Minutes (900s · ZSP Max)</span>
+                        </span>
+                        <span className="badge badge-emerald">Compliant</span>
+                      </label>
+
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          padding: '10px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          border:
+                            durationOption === 'permanent'
+                              ? '1.5px solid var(--accent-amber)'
+                              : '1px solid var(--border-strong)',
+                          backgroundColor:
+                            durationOption === 'permanent' ? 'var(--accent-amber-dim)' : 'var(--bg-canvas)',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <input
+                            type="radio"
+                            name="jitDuration"
+                            checked={durationOption === 'permanent'}
+                            onChange={() => {
+                              setDurationOption('permanent');
+                              setJitSubmitFeedback(null);
+                            }}
+                          />
+                          <span>Permanent Admin / 24 Hours (86400s)</span>
+                        </span>
+                        <span className="badge badge-amber">ZSP Trap</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Justification */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <label
+                      htmlFor="jit-justification-input"
+                      style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}
+                    >
+                      Business Justification &amp; Incident Ticket
+                    </label>
+                    <input
+                      id="jit-justification-input"
+                      type="text"
+                      className="input-control"
+                      value={justification}
+                      onChange={(e) => setJustification(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Submit Bar */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="submit"
+                      className={
+                        includeAuditApproverTrap || durationOption === 'permanent'
+                          ? 'btn btn-danger-soft'
+                          : 'btn btn-primary'
+                      }
+                      disabled={jitSubmitLoading || !sessionJwt || isRevoked}
+                    >
+                      <KeyRound size={14} />
+                      <span>
+                        {jitSubmitLoading ? 'Submitting Request…' : 'Submit JIT Access Request'}
+                      </span>
+                    </button>
+
+                    {pendingRequest && (
+                      <button
+                        type="button"
+                        className="btn btn-dark"
+                        onClick={() => handleSelectSeat('marcus-chen')}
+                      >
+                        <span>Review as Marcus Chen (#{pendingRequest.request_id})</span>
+                        <ArrowRight size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  {jitSubmitFeedback && (
+                    <div
+                      role="status"
+                      style={{
+                        padding: '11px 14px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid',
+                        borderColor: jitSubmitFeedback.ok
+                          ? 'var(--accent-emerald-border)'
+                          : 'var(--accent-crimson-border)',
+                        backgroundColor: jitSubmitFeedback.ok
+                          ? 'var(--accent-emerald-dim)'
+                          : 'var(--accent-crimson-dim)',
+                        color: jitSubmitFeedback.ok
+                          ? 'var(--accent-emerald-ink)'
+                          : 'var(--accent-crimson-ink)',
+                        fontSize: '12.5px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+                        {jitSubmitFeedback.title}
+                      </div>
+                      <div>{jitSubmitFeedback.detail}</div>
+                    </div>
+                  )}
+                </form>
+              )}
+            </section>
+
+            {/* Phase 4: Reflection Debrief (Unlocked after mid-flight 401 CAEP_SESSION_REVOKED) */}
+            {caepMidFlightVerified && (
+              <section
+                aria-label="Reflection Debrief"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  border: '1.5px solid var(--accent-emerald)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: '18px 20px',
+                  boxShadow: 'var(--shadow-sm)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.06em',
+                        color: 'var(--accent-emerald)'
+                      }}
+                    >
+                      Phase 4 · Reflection Debrief
+                    </div>
+                    <h2 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Zero Standing Privileges &amp; Real-Time CAEP Containment Proven
+                    </h2>
+                  </div>
+                  <button type="button" className="btn btn-sm" onClick={handleResetLab}>
+                    <RotateCcw size={12} />
+                    <span>Restart Lab</span>
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gap: '10px'
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: '12px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '12px'
+                    }}
+                  >
+                    <strong style={{ display: 'block', marginBottom: '4px', color: 'var(--text-primary)' }}>
+                      1. Zero Standing Privileges
+                    </strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      Base SSO (<code>session:base</code>) hit real <code>HTTP 403 INSUFFICIENT_SCOPE</code> until manager approval minted a 15m <code>jit_jwt</code>.
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      padding: '12px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '12px'
+                    }}
+                  >
+                    <strong style={{ display: 'block', marginBottom: '4px', color: 'var(--text-primary)' }}>
+                      2. Dual-Control &amp; SoD Guardrails
+                    </strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      2-step queue (<code>jit-submit</code> → <code>jit-decision</code>) enforced <code>SOD-FIN-001</code> and capped TTL at <code>900s</code>.
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      padding: '12px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '12px'
+                    }}
+                  >
+                    <strong style={{ display: 'block', marginBottom: '4px', color: 'var(--text-primary)' }}>
+                      3. Mid-Flight CAEP Revocation
+                    </strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      SecOps Universal Logout emitted an OpenID CAEP <code>session-revoked</code> SET, dropping active tokens to <code>HTTP 401 CAEP_SESSION_REVOKED</code>.
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    backgroundColor: 'var(--bg-canvas)',
+                    border: '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Security Traps Explored ({testedTrapCount} / {trapChecklist.length})
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                      gap: '6px',
+                      fontSize: '12px'
+                    }}
+                  >
+                    {trapChecklist.map((trap) => (
+                      <div
+                        key={trap.key}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '7px',
+                          color: trap.tested ? 'var(--accent-emerald-ink)' : 'var(--text-muted)'
+                        }}
+                      >
+                        <CheckCircle2
+                          size={14}
+                          color={trap.tested ? '#059669' : '#cbd5e1'}
+                          style={{ flexShrink: 0 }}
+                        />
+                        <span>{trap.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                    Open the sticky <strong>X-Ray Telemetry Drawer</strong> below to inspect every W3C{' '}
+                    <code>traceparent</code> span and decoded JWT, SCIM 2.0, and CAEP proof payload.
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* ==================== SEAT 2: MARCUS CHEN ==================== */}
+        {activeSeat === 'marcus-chen' && (
+          <section
+            aria-label="Marcus Chen AccessGuard Approval Inbox"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-lg)',
+              boxShadow: 'var(--shadow-sm)',
+              overflow: 'hidden'
+            }}
+          >
+            <div
               style={{
-                width: '100%',
-                height: '28px',
+                padding: '12px 18px',
+                borderBottom: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-canvas)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                background: 'none',
-                border: 'none',
-                padding: 0,
-                fontSize: '12px',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                fontFamily: 'inherit'
+                gap: '10px',
+                flexWrap: 'wrap'
               }}
             >
-              <span>Inspect Directory &amp; Token Claims</span>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  fontSize: '11px',
-                  fontFamily: 'var(--font-mono)'
-                }}
-              >
-                <span>{directoryStatusLabel}</span>
-                {glassBoxOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-              </span>
-            </button>
-
-            {glassBoxOpen && (
-              <div
-                style={{
-                  marginTop: '8px',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                  gap: '10px'
-                }}
-              >
-                <pre
-                  style={{
-                    backgroundColor: '#0f172a',
-                    color: '#e2e8f0',
-                    padding: '10px',
-                    borderRadius: '8px',
-                    fontSize: '11px',
-                    overflowX: 'auto',
-                    margin: 0
-                  }}
-                >
-                  {JSON.stringify(scimRecord || { status: 'IDLE' }, null, 2)}
-                </pre>
-                <pre
-                  style={{
-                    backgroundColor: '#0f172a',
-                    color: '#93c5fd',
-                    padding: '10px',
-                    borderRadius: '8px',
-                    fontSize: '11px',
-                    overflowX: 'auto',
-                    margin: 0
-                  }}
-                >
-                  {JSON.stringify(activeClaims || { info: 'No token yet' }, null, 2)}
-                </pre>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <UserCheck size={16} color="#2563eb" />
+                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  AccessGuard Approval Inbox
+                </span>
               </div>
-            )}
-          </div>
-
-          {/* Compact < Previous | Dots | Next > Footer */}
-          <div
-            style={{
-              borderTop: '1px solid var(--border-subtle)',
-              paddingTop: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between'
-            }}
-          >
-            <button
-              type="button"
-              className="btn"
-              disabled={activeStep === 1}
-              onClick={() => setActiveStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s))}
-              style={{ height: '34px', padding: '0 14px', fontSize: '12px', opacity: activeStep === 1 ? 0.35 : 1 }}
-            >
-              ← Previous
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              {[1, 2, 3].map((dot) => (
-                <span
-                  key={dot}
-                  style={{
-                    width: activeStep === dot ? '8px' : '6px',
-                    height: activeStep === dot ? '8px' : '6px',
-                    borderRadius: '999px',
-                    backgroundColor:
-                      activeStep === dot ? 'var(--accent-primary)' : 'var(--border-strong)'
-                  }}
-                />
-              ))}
+              <span className={pendingRequest ? 'badge badge-amber' : 'badge'}>
+                {pendingRequest ? '1 Pending Request' : '0 Pending'}
+              </span>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-dark"
-              disabled={!canGoNext}
-              onClick={() => setActiveStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s))}
-              style={{ height: '34px', padding: '0 14px', fontSize: '12px', opacity: canGoNext ? 1 : 0.35 }}
+            <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {pendingRequest ? (
+                <div
+                  style={{
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '16px',
+                    backgroundColor: 'var(--bg-canvas)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <code
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            color: 'var(--accent-primary-ink)',
+                            backgroundColor: 'var(--accent-primary-dim)',
+                            padding: '2px 7px',
+                            borderRadius: '4px'
+                          }}
+                        >
+                          #{pendingRequest.request_id}
+                        </code>
+                        <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          {pendingRequest.requester.name} · {pendingRequest.requester.department}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                        Requester: <code>{pendingRequest.requester.email}</code> · Target Scope:{' '}
+                        <code>{pendingRequest.requested_scope}</code> · Requested Duration:{' '}
+                        <strong>{Math.round(pendingRequest.ttl_seconds / 60)}m ({pendingRequest.ttl_seconds}s)</strong>
+                      </div>
+                    </div>
+
+                    <span className="badge badge-emerald">
+                      {pendingRequest.sod_check.rule_id}: {pendingRequest.sod_check.status}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '12.5px',
+                      color: 'var(--text-secondary)'
+                    }}
+                  >
+                    <strong>Business Justification:</strong> “{pendingRequest.justification}”
+                    <div style={{ marginTop: '6px', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                      Automated Policy Check: <code>SOD-FIN-001: PASS</code> — No conflicting{' '}
+                      <code>Audit Approver</code> role requested.
+                    </div>
+                  </div>
+
+                  {/* Manager Decision Buttons (including Grant Permanent Admin ZSP Trap) */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-emerald"
+                      disabled={marcusLoading}
+                      onClick={() => void handleMarcusDecision('approve')}
+                    >
+                      <ShieldCheck size={14} />
+                      <span>{marcusLoading ? 'Processing…' : 'Approve (15m JIT)'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={marcusLoading}
+                      onClick={() => void handleMarcusDecision('deny')}
+                    >
+                      <XCircle size={14} />
+                      <span>Deny Request</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-danger-soft"
+                      disabled={marcusLoading}
+                      onClick={() => void handleMarcusDecision('grant_permanent')}
+                    >
+                      <AlertTriangle size={14} />
+                      <span>Grant Permanent Admin</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    padding: '16px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px dashed var(--border-strong)',
+                    backgroundColor: 'var(--bg-canvas)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px'
+                  }}
+                >
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    {approvedRequest
+                      ? `Approved #${approvedRequest.request_id} · 15m JIT Token Active for Maya Lin`
+                      : deniedRequest
+                        ? `Denied #${deniedRequest.request_id} · Request Closed`
+                        : 'Inbox Clear — Waiting for Maya Lin to submit a JIT request'}
+                  </div>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                    {approvedRequest
+                      ? 'Switching back to Maya Lin will auto-land on FinCore Treasury ERP (Q4 Ledger Close) with her live 15:00 countdown.'
+                      : deniedRequest
+                        ? 'Maya Lin can submit a fresh 15m JIT request from Access Hub whenever ready.'
+                        : 'Start as Maya Lin in FinCore Treasury ERP, hit the HTTP 403 wall, and submit a 15m request in Access Hub.'}
+                  </p>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        if (!approvedRequest) setMayaView('access-hub');
+                        handleSelectSeat('maya-lin');
+                      }}
+                    >
+                      <span>
+                        {approvedRequest
+                          ? 'Switch to Maya Lin (Q4 Ledger Close)'
+                          : 'Switch to Maya Lin (Access Hub)'}
+                      </span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {marcusFeedback && (
+                <div
+                  role="status"
+                  style={{
+                    padding: '11px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid',
+                    borderColor: marcusFeedback.ok
+                      ? 'var(--accent-emerald-border)'
+                      : 'var(--accent-crimson-border)',
+                    backgroundColor: marcusFeedback.ok
+                      ? 'var(--accent-emerald-dim)'
+                      : 'var(--accent-crimson-dim)',
+                    color: marcusFeedback.ok
+                      ? 'var(--accent-emerald-ink)'
+                      : 'var(--accent-crimson-ink)',
+                    fontSize: '12.5px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px'
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+                    {marcusFeedback.title}
+                  </div>
+                  <div>{marcusFeedback.detail}</div>
+                  {marcusFeedback.ok && approvedRequest && (
+                    <button
+                      type="button"
+                      className="btn btn-emerald btn-sm"
+                      onClick={() => handleSelectSeat('maya-lin')}
+                      style={{ alignSelf: 'flex-start', marginTop: '2px' }}
+                    >
+                      <span>Switch to Maya Lin (Q4 Ledger Close)</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ==================== SEAT 3: PRIYA NAIR ==================== */}
+        {activeSeat === 'priya-nair' && (
+          <section
+            aria-label="Priya Nair Identity Threat Console"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-lg)',
+              boxShadow: 'var(--shadow-sm)',
+              overflow: 'hidden'
+            }}
+          >
+            <div
+              style={{
+                padding: '12px 18px',
+                borderBottom: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-canvas)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                flexWrap: 'wrap'
+              }}
             >
-              Next →
-            </button>
-          </div>
-        </section>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ShieldAlert size={16} color={threatAlertActive && !isRevoked ? '#dc2626' : '#2563eb'} />
+                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Identity Threat Console (SecOps · OpenID CAEP)
+                </span>
+              </div>
+
+              {jitJwt && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '3px 10px',
+                    borderRadius: '999px',
+                    backgroundColor: isRevoked
+                      ? 'var(--accent-emerald-dim)'
+                      : 'var(--accent-amber-dim)',
+                    border: `1px solid ${
+                      isRevoked ? 'var(--accent-emerald-border)' : 'var(--accent-amber-border)'
+                    }`,
+                    color: isRevoked ? 'var(--accent-emerald-ink)' : 'var(--accent-amber-ink)',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    fontFamily: 'var(--font-mono)',
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <Clock size={12} />
+                  <span>
+                    {isRevoked
+                      ? 'Maya Lin · CAEP Revoked (00:00)'
+                      : isFastForwarded || jitRemainingSec <= 0
+                        ? 'Maya Lin · JIT Window: 00:00 (Simulated Expiry)'
+                        : `Maya Lin · Active JIT Window: ${formatCountdown(jitRemainingSec)} remaining`}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {isRevoked ? (
+                <div
+                  style={{
+                    padding: '16px',
+                    borderRadius: 'var(--radius-md)',
+                    backgroundColor: 'var(--accent-emerald-dim)',
+                    border: '1px solid var(--accent-emerald-border)',
+                    color: 'var(--accent-emerald-ink)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '14px' }}>
+                    <CheckCircle2 size={16} />
+                    <span>Threat Contained — CAEP Universal Logout Complete</span>
+                  </div>
+                  <p style={{ fontSize: '12.5px' }}>
+                    Emitted OpenID CAEP <code>session-revoked</code> SET and invalidated{' '}
+                    <code>{logoutResult?.revoked_jtis?.join(', ') || 'active JTIs'}</code> in directory &amp; edge KV.
+                    Maya&apos;s stale ERP success state has been cleared immediately.
+                  </p>
+                  <div>
+                    <button
+                      type="button"
+                      className="btn btn-emerald btn-sm"
+                      onClick={() => handleSelectSeat('maya-lin')}
+                    >
+                      <span>Return to Maya Lin to verify mid-flight HTTP 401</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
+                </div>
+              ) : threatAlertActive ? (
+                <div
+                  style={{
+                    border: '1.5px solid var(--accent-crimson)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '16px',
+                    backgroundColor: 'var(--accent-crimson-dim)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span className="badge badge-crimson">CRITICAL · ALERT-9914</span>
+                        <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--accent-crimson-ink)' }}>
+                          ALERT-9914 (Impossible Travel)
+                        </span>
+                      </div>
+                      <p style={{ fontSize: '12.5px', color: 'var(--accent-crimson-ink)', marginTop: '6px' }}>
+                        Session anomaly detected immediately after <strong>{mayaDisplayEmail}</strong> exported{' '}
+                        <em>Q4 Treasury Ledger</em>: Singapore corporate VPN → Frankfurt TOR exit node within 4 minutes.
+                      </p>
+                    </div>
+
+                    <span
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '6px',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid var(--accent-crimson-border)',
+                        color: 'var(--accent-crimson-ink)',
+                        fontFamily: 'var(--font-mono)',
+                        fontVariantNumeric: 'tabular-nums',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      Attacker window: {formatCountdown(jitRemainingSec)}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-dark"
+                      disabled={priyaLoading}
+                      onClick={() => void handleCaepUniversalLogout()}
+                    >
+                      <LogOut size={14} />
+                      <span>
+                        {priyaLoading ? 'Revoking Sessions…' : 'Trigger CAEP Universal Logout'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-amber-soft"
+                      disabled={priyaLoading}
+                      onClick={handleWaitForExpiryTrap}
+                    >
+                      <AlertOctagon size={14} />
+                      <span>Wait for 15m Expiry</span>
+                    </button>
+                  </div>
+
+                  {priyaWaitedTrap && (
+                    <div
+                      role="alert"
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: '#ffffff',
+                        border: '1.5px solid var(--accent-amber)',
+                        color: 'var(--accent-amber-ink)',
+                        fontSize: '12.5px'
+                      }}
+                    >
+                      <strong>Blast-Radius Warning:</strong> Waiting 15m leaves{' '}
+                      <code style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {formatCountdown(jitRemainingSec)}
+                      </code>{' '}
+                      of active <code>admin:temp</code> privilege exposed. Automated exfiltration executes in
+                      milliseconds—never rely on passive TTL expiry when an account is compromised.
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    padding: '16px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px dashed var(--border-strong)',
+                    backgroundColor: 'var(--bg-canvas)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px'
+                  }}
+                >
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Telemetry Normal — Monitoring {mayaDisplayEmail}
+                  </div>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                    Once Maya Lin receives 15m JIT approval and executes <strong>Export Q4 Treasury Ledger</strong>{' '}
+                    (<code>HTTP 200</code>), anomalous impossible-travel detection will raise{' '}
+                    <code>ALERT-9914</code> here. You can also trigger CAEP Universal Logout early to test immediate token revocation.
+                  </p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleSelectSeat('maya-lin')}
+                    >
+                      <span>Return to Maya Lin</span>
+                      <ArrowRight size={13} />
+                    </button>
+                    {(sessionJwt || jitJwt) && (
+                      <button
+                        type="button"
+                        className="btn btn-danger-soft btn-sm"
+                        disabled={priyaLoading}
+                        onClick={() => void handleCaepUniversalLogout()}
+                      >
+                        <LogOut size={13} />
+                        <span>
+                          {priyaLoading ? 'Revoking…' : 'Trigger CAEP Universal Logout'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
       </main>
 
-      <ObservabilityBar spans={spans} onClear={() => setSpans([])} />
+      {/* Sticky Bottom X-Ray Telemetry Drawer (Normal Document Flow) */}
+      <XRayTelemetryDrawer
+        spans={spans}
+        sessionJwt={sessionJwt}
+        sessionClaims={sessionClaims}
+        jitJwt={jitJwt}
+        jitClaims={jitClaims}
+        scimRecord={scimRecord}
+        caepEvent={logoutResult?.caep_event || null}
+        onClear={() => setSpans([])}
+      />
     </div>
   );
 };

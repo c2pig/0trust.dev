@@ -16,6 +16,8 @@ export interface WorkforceJourneyJwtPayload {
   jti: string;
   sid: string;
   elevated_from_jti?: string;
+  approved_by?: string;
+  request_id?: string;
   iat: number;
   exp: number;
 }

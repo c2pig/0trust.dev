@@ -91,6 +91,61 @@ export interface IdpAdapter {
 }
 
 const SESSION_TTL_SECONDS = 3600; // 1 hour per-visitor isolated state
+export const JIT_REQUEST_TTL_SECONDS = 3600; // 1 hour per-visitor isolated state
+
+export interface JitRequestRecord {
+  request_id: string;
+  session_id: string;
+  status: 'PENDING' | 'APPROVED' | 'DENIED';
+  requester: {
+    sub: string;
+    email: string;
+    name: string;
+    department: string;
+    base_roles: string[];
+    session_jti: string;
+    entra_oid?: string;
+  };
+  requested_roles: string[];
+  requested_scope: 'admin:temp';
+  justification: string;
+  ttl_seconds: number;
+  sod_check: {
+    rule_id: 'SOD-FIN-001';
+    status: 'PASS';
+    checked_at: string;
+  };
+  idp_mode: WorkforceJourneyIdpMode;
+  created_at: string;
+  decided_at?: string;
+  decided_by?: string;
+  decision_reason?: string;
+  jit_jti?: string;
+}
+
+// Isolate-scoped ephemeral fallback stores when STATE_KV is not bound (e.g., local Wrangler without KV)
+const ephemeralDirStore = new Map<string, { value: string; expiresAt: number }>();
+const ephemeralRevokedStore = new Map<string, { value: string; expiresAt: number }>();
+const ephemeralJitReqStore = new Map<string, { value: string; expiresAt: number }>();
+
+function getEphemeral(store: Map<string, { value: string; expiresAt: number }>, key: string): string | null {
+  const entry = store.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    store.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function putEphemeral(
+  store: Map<string, { value: string; expiresAt: number }>,
+  key: string,
+  value: string,
+  ttlSeconds: number
+): void {
+  store.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+}
 
 export function dirKey(sessionId: string): string {
   return `lab1:dir:${sessionId}`;
@@ -98,6 +153,37 @@ export function dirKey(sessionId: string): string {
 
 export function revokedKey(sessionId: string, jti: string): string {
   return `lab1:revoked:${sessionId}:${jti}`;
+}
+
+export function jitRequestKey(sessionId: string, requestId: string): string {
+  return `lab1:jit-req:${sessionId}:${requestId}`;
+}
+
+export async function saveJitRequestRecord(
+  env: WorkforceJourneyEnv,
+  sessionId: string,
+  record: JitRequestRecord
+): Promise<'cloudflare-kv' | 'ephemeral-edge'> {
+  const key = jitRequestKey(sessionId, record.request_id);
+  const serialized = JSON.stringify(record);
+  if (env.STATE_KV) {
+    await env.STATE_KV.put(key, serialized, { expirationTtl: JIT_REQUEST_TTL_SECONDS });
+    return 'cloudflare-kv';
+  }
+  putEphemeral(ephemeralJitReqStore, key, serialized, JIT_REQUEST_TTL_SECONDS);
+  return 'ephemeral-edge';
+}
+
+export async function getJitRequestRecord(
+  env: WorkforceJourneyEnv,
+  sessionId: string,
+  requestId: string
+): Promise<JitRequestRecord | null> {
+  const key = jitRequestKey(sessionId, requestId);
+  const raw = env.STATE_KV
+    ? await env.STATE_KV.get(key)
+    : getEphemeral(ephemeralJitReqStore, key);
+  return raw ? (JSON.parse(raw) as JitRequestRecord) : null;
 }
 
 export function isEntraExternalConfigured(env: WorkforceJourneyEnv): boolean {
@@ -203,6 +289,8 @@ export function createIdpAdapter(
         await env.STATE_KV.put(dirKey(input.sessionId), JSON.stringify(scimRecord), {
           expirationTtl: SESSION_TTL_SECONDS
         });
+      } else {
+        putEphemeral(ephemeralDirStore, dirKey(input.sessionId), JSON.stringify(scimRecord), SESSION_TTL_SECONDS);
       }
 
       return {
@@ -258,20 +346,24 @@ export function createIdpAdapter(
       }
 
       let updated: ScimUserRecord | null = null;
-      if (env.STATE_KV) {
-        const raw = await env.STATE_KV.get(dirKey(input.sessionId));
-        if (raw) {
-          const record = JSON.parse(raw) as ScimUserRecord;
-          if (!record.active_jtis.includes(input.jitJti)) {
-            record.active_jtis.push(input.jitJti);
-          }
-          record.privileged_group_active = privilegedGroupActive || record.privileged_group_active;
-          if (graphRequestId) record.graph_request_id = graphRequestId;
+      const raw = env.STATE_KV
+        ? await env.STATE_KV.get(dirKey(input.sessionId))
+        : getEphemeral(ephemeralDirStore, dirKey(input.sessionId));
+      if (raw) {
+        const record = JSON.parse(raw) as ScimUserRecord;
+        if (!record.active_jtis.includes(input.jitJti)) {
+          record.active_jtis.push(input.jitJti);
+        }
+        record.privileged_group_active = privilegedGroupActive || record.privileged_group_active;
+        if (graphRequestId) record.graph_request_id = graphRequestId;
+        if (env.STATE_KV) {
           await env.STATE_KV.put(dirKey(input.sessionId), JSON.stringify(record), {
             expirationTtl: SESSION_TTL_SECONDS
           });
-          updated = record;
+        } else {
+          putEphemeral(ephemeralDirStore, dirKey(input.sessionId), JSON.stringify(record), SESSION_TTL_SECONDS);
         }
+        updated = record;
       }
 
       return {
@@ -283,7 +375,9 @@ export function createIdpAdapter(
     },
 
     async isJtiRevoked(sessionId: string, jti: string) {
-      if (!env.STATE_KV) return false;
+      if (!env.STATE_KV) {
+        return getEphemeral(ephemeralRevokedStore, revokedKey(sessionId, jti)) !== null;
+      }
       const marker = await env.STATE_KV.get(revokedKey(sessionId, jti));
       return marker !== null;
     },
@@ -295,24 +389,30 @@ export function createIdpAdapter(
       let externalSync = 'OpenID CAEP session-revoked written to Cloudflare STATE_KV';
       let targetOid = input.entraOid;
 
-      if (env.STATE_KV) {
-        const raw = await env.STATE_KV.get(dirKey(input.sessionId));
-        if (raw) {
-          const record = JSON.parse(raw) as ScimUserRecord;
-          if (!targetOid && record.entra_oid) targetOid = record.entra_oid;
-          for (const jti of record.active_jtis || []) {
-            allJtis.add(jti);
-          }
-          record.active = false;
-          record.status = 'REVOKED';
-          record.privileged_group_active = false;
-          record.revoked_at = now;
+      const raw = env.STATE_KV
+        ? await env.STATE_KV.get(dirKey(input.sessionId))
+        : getEphemeral(ephemeralDirStore, dirKey(input.sessionId));
+      if (raw) {
+        const record = JSON.parse(raw) as ScimUserRecord;
+        if (!targetOid && record.entra_oid) targetOid = record.entra_oid;
+        for (const jti of record.active_jtis || []) {
+          allJtis.add(jti);
+        }
+        record.active = false;
+        record.status = 'REVOKED';
+        record.privileged_group_active = false;
+        record.revoked_at = now;
+        if (env.STATE_KV) {
           await env.STATE_KV.put(dirKey(input.sessionId), JSON.stringify(record), {
             expirationTtl: SESSION_TTL_SECONDS
           });
+        } else {
+          putEphemeral(ephemeralDirStore, dirKey(input.sessionId), JSON.stringify(record), SESSION_TTL_SECONDS);
         }
+      }
 
-        const jtiArray = Array.from(allJtis);
+      const jtiArray = Array.from(allJtis);
+      if (env.STATE_KV) {
         await Promise.all(
           jtiArray.map((jti) =>
             env.STATE_KV!.put(
@@ -322,6 +422,15 @@ export function createIdpAdapter(
             )
           )
         );
+      } else {
+        for (const jti of jtiArray) {
+          putEphemeral(
+            ephemeralRevokedStore,
+            revokedKey(input.sessionId, jti),
+            JSON.stringify({ revoked_at: now, reason: input.reason }),
+            SESSION_TTL_SECONDS
+          );
+        }
       }
 
       if (mode === 'entra-external-id' && targetOid) {
@@ -354,8 +463,9 @@ export function createIdpAdapter(
     },
 
     async getDirectoryRecord(sessionId: string) {
-      if (!env.STATE_KV) return null;
-      const raw = await env.STATE_KV.get(dirKey(sessionId));
+      const raw = env.STATE_KV
+        ? await env.STATE_KV.get(dirKey(sessionId))
+        : getEphemeral(ephemeralDirStore, dirKey(sessionId));
       return raw ? (JSON.parse(raw) as ScimUserRecord) : null;
     }
   };

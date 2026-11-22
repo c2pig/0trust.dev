@@ -869,3 +869,490 @@ pre,
   flex-wrap: wrap;
 }
 
+/* ==========================================================================
+   Adaptive Lab Shell, Role Switcher Bar & Sticky X-Ray Telemetry Drawer (R2)
+   ========================================================================== */
+
+.lab-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  overflow-x: clip; /* Preserves position: sticky on .xray-drawer */
+}
+
+.lab-workspace {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px 20px 28px;
+}
+
+/* Reusable 2-3 Seat Role Switcher Bar */
+.role-switcher-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.role-seat-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.role-seat-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.role-seat-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.role-seat-btn.active,
+.role-seat-btn[aria-pressed='true'] {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-primary-dim);
+  box-shadow: var(--shadow-sm);
+}
+
+.role-seat-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.role-seat-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.role-seat-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.role-seat-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.role-seat-btn.active .role-seat-avatar,
+.role-seat-btn[aria-pressed='true'] .role-seat-avatar {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.role-seat-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.role-seat-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role-seat-role {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role-seat-app {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role-seat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  line-height: 1.35;
+}
+
+.role-seat-badge--neutral {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.role-seat-badge--blue {
+  background-color: var(--accent-primary-dim);
+  border-color: var(--accent-primary-border);
+  color: var(--accent-primary-ink);
+}
+
+.role-seat-badge--amber {
+  background-color: var(--accent-amber-dim);
+  border-color: var(--accent-amber-border);
+  color: var(--accent-amber-ink);
+}
+
+.role-seat-badge--emerald {
+  background-color: var(--accent-emerald-dim);
+  border-color: var(--accent-emerald-border);
+  color: var(--accent-emerald-ink);
+}
+
+.role-seat-badge--crimson {
+  background-color: var(--accent-crimson-dim);
+  border-color: var(--accent-crimson-border);
+  color: var(--accent-crimson-ink);
+}
+
+@keyframes roleBadgePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0);
+  }
+}
+
+.role-seat-badge--pulse {
+  animation: roleBadgePulse 2s ease-in-out infinite;
+}
+
+.role-seat-badge--amber.role-seat-badge--pulse {
+  animation-name: roleBadgePulseAmber;
+}
+
+@keyframes roleBadgePulseAmber {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(217, 119, 6, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-seat-badge--pulse {
+    animation: none;
+  }
+}
+
+/* Unified Sticky-Bottom X-Ray Telemetry Drawer */
+.xray-drawer {
+  position: sticky;
+  bottom: 0;
+  z-index: 45;
+  width: 100%;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border-top: 2px solid #f59e0b;
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.18);
+}
+
+.xray-drawer-header {
+  min-height: 42px;
+  padding: 8px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+
+.xray-drawer-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.xray-drawer-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.xray-status-pill {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+.xray-drawer-body {
+  border-top: 1px solid #1e293b;
+  max-height: min(340px, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 20px 16px;
+}
+
+.xray-tablist {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+
+.xray-tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: #94a3b8;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.xray-tab-btn:hover {
+  color: #e2e8f0;
+  background-color: #1e293b;
+}
+
+.xray-tab-btn:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 1px;
+}
+
+.xray-tab-btn[aria-selected='true'] {
+  color: #fef3c7;
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.xray-tab-btn[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  border-bottom: 2px solid #f59e0b;
+}
+
+.xray-audit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.xray-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.xray-audit-row {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  background-color: #0b1220;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: #e2e8f0;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.xray-audit-row:hover {
+  border-color: #475569;
+  background-color: #131e33;
+}
+
+.xray-audit-row:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 1px;
+}
+
+.xray-audit-row.selected {
+  background-color: #1e293b;
+  border-color: #f59e0b;
+}
+
+.xray-proof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.xray-proof-card {
+  background-color: #0b1220;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.xray-proof-pre {
+  background-color: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  overflow-x: auto;
+  max-height: 190px;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 768px) {
+  .lab-header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .lab-workspace {
+    padding: 12px 12px 24px;
+  }
+
+  .role-switcher-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .role-switcher-bar.role-switcher-bar--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .role-seat-btn {
+    padding: 8px 8px;
+    gap: 4px;
+  }
+
+  .role-seat-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .role-seat-avatar {
+    display: none;
+  }
+
+  .role-seat-name {
+    font-size: 12px;
+  }
+
+  .role-seat-role {
+    font-size: 10.5px;
+  }
+
+  .role-seat-app {
+    display: none;
+  }
+
+  .role-seat-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .xray-drawer-header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .xray-drawer-secondary-hint {
+    display: none;
+  }
+
+  .xray-drawer-body {
+    padding: 10px 12px 14px;
+    max-height: min(300px, 42vh);
+  }
+
+  .xray-audit-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .xray-proof-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

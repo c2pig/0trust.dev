@@ -86,10 +86,27 @@ export async function onRequestPost(context: {
   const sessionId = sanitizeSessionId(
     context.request.headers.get('X-Session-Id') || body.sessionId || claims.sid
   );
+  if (claims.sid && claims.sid !== sessionId) {
+    return jsonResponse(
+      {
+        error: 'SESSION_MISMATCH',
+        message: 'Session token does not belong to this visitor session.'
+      },
+      403
+    );
+  }
 
   const idp = createIdpAdapter(context.env, body.mode);
-  const revoked = await idp.isJtiRevoked(sessionId, claims.jti);
-  if (revoked) {
+  const tokenSessionId = claims.sid ? sanitizeSessionId(claims.sid) : sessionId;
+  const sessionIdsToCheck =
+    tokenSessionId !== sessionId ? [sessionId, tokenSessionId] : [sessionId];
+
+  const [revokedResults, dirRecords] = await Promise.all([
+    Promise.all(sessionIdsToCheck.map((sid) => idp.isJtiRevoked(sid, claims.jti))),
+    Promise.all(sessionIdsToCheck.map((sid) => idp.getDirectoryRecord(sid)))
+  ]);
+
+  if (revokedResults.some(Boolean) || dirRecords.some((rec) => rec?.status === 'REVOKED')) {
     return jsonResponse(
       {
         error: 'TOKEN_REVOKED',
