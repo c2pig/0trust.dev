@@ -6,24 +6,23 @@ This document is kept automatically synchronized with `src/`, `functions/`, `inf
 
 ## 1. Web Application & UX Flow (`0trust.dev`)
 
-Clean light-mode portfolio hub leading into title-only interactive labs governed by [`docs/LAB_UX_STANDARD.md`](LAB_UX_STANDARD.md) (4-Zone Shell + 4-Phase Cognitive Learning Arc).
+Clean light-mode portfolio hub leading into title-only adaptive labs governed by [`docs/EXPERIENCE_BLUEPRINT.md`](EXPERIENCE_BLUEPRINT.md) (4 Adaptive Learning Archetypes + Sticky Bottom X-Ray Telemetry Drawer).
 
 ```mermaid
 flowchart LR
     subgraph Hub ["Portfolio Hub (HomePage.tsx — Title-Only Cards)"]
         Hero["Hero: Safe AI Agents for Enterprise Business"]
-        Agentic["Controlled AI Financial & Business Actions (/agentic-transaction)"]
-        Workforce["Workforce Identity Lifecycle & 15m JIT (/workforce-journey)"]
+        Agentic["Controlled AI Financial Actions (/agentic-transaction)"]
+        Workforce["Workforce Identity Lifecycle (/workforce-journey)"]
         DataByok["Data Classification, Masking & BYOK Crypto-Shredding (/data-byok)"]
         Resilience["Chaos & Cyber Resilience Tabletop Simulator (/resilience-tabletop)"]
         CaseStudy["AI Supply Chain & Emergency Kill Switch (Case Study Modal)"]
     end
 
-    subgraph Lab ["Target 4-Zone Lab Standard (LAB_UX_STANDARD.md)"]
-        Header["Zone 1: Title-Only Header + Responsive 4-Phase Stepper"]
-        MentalModel["Zone 2: Live Mental-Model Strip + Inline Non-Blocking Inspector"]
-        Workspace["Zone 3: 2-Column Workspace (Unconfigured/Risky Controls | Live Proof & Debrief)"]
-        Telemetry["Zone 4: Sticky Bottom Telemetry Drawer (Audit Feed + W3C/JSON Proof)"]
+    subgraph Lab ["Adaptive Lab Shell (EXPERIENCE_BLUEPRINT.md)"]
+        Header["Title-Only Header + Adaptive Nav (Role Switcher / War Room / POE)"]
+        Canvas["Adaptive Workplace Canvas (Archetypes A–D · Normal Document Scroll)"]
+        Telemetry["Sticky Bottom X-Ray Telemetry Drawer (Audit Feed + Live Decoded Proof)"]
     end
 
     Hero -->|"Try Live Interactive Lab"| Header
@@ -31,8 +30,8 @@ flowchart LR
     Workforce --> Header
     DataByok --> Header
     Resilience --> Header
-    Header --> MentalModel --> Workspace
-    Workspace -.-> Telemetry
+    Header --> Canvas
+    Canvas -.-> Telemetry
     Header -->|"Back to Portfolio"| Hero
 ```
 

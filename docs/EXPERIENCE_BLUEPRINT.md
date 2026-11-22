@@ -1,46 +1,91 @@
 # 0trust.dev Interactive Experience & Operating Model Blueprint
 
-> **Purpose:** Architectural record and UX design specification for the `0trust.dev` interactive security playground portal. Rather than fragmenting the portfolio into 9 isolated point-product pages, `0trust.dev` organizes all **9 Enterprise AI & Cloud Security Capabilities** into **3 End-to-End Value Stream Playgrounds** (User Journeys), backed by a unified **Free-Tier Operating Model ($0/mo)**, **Weekly Stateful Reset**, and **Contract-Driven IaC Correlation**.
+> **Purpose:** Single authoritative Experience Design & Operating Model record for [`0trust.dev`](https://0trust.dev/) and [`lab.0trust.dev`](https://lab.0trust.dev/). Rather than forcing every security topic into one rigid CISO test harness, `0trust.dev` uses an **Adaptive Learning Experience Model**: each lab adopts the interaction archetype that best mirrors reality (multi-role workplace apps, incident war rooms, broken-policy debugging, or audit workbenches), unified by a lightweight `$0/mo` operating model and a universal **X-Ray Telemetry Drawer**.
 
 ---
 
-## 1. Value-Stream Architecture: Combining 9 Capabilities into 3 End-to-End Journeys
+## 1. Adaptive Experience Philosophy & Universal Invariants
 
-Enterprise security failures happen at the seams between systems. By structuring `0trust.dev` around **3 Flagship Value Streams**, visitors can either execute a complete end-to-end transaction from Stage 1 $\to$ Stage 3 with a single `correlation_id`, or jump directly into any stage to inject targeted Red-Team attacks.
+Traditional security labs suffer from two failure modes:
+1. **CISO-Harness Bias:** Abstract `Stage 1 → Stage 2 → Stage 3` control panels feel disconnected from the real enterprise apps (ERP, Access Portal, Manager Inbox, IDE/PR, War Room) where security friction actually occurs.
+2. **Passive `click-wait-see`:** Pre-configured happy paths or single `ON/OFF` toggles let learners collect green checkmarks without understanding *why* a control exists or *how* it behaves under attack.
+
+### 4 Lightweight Universal Invariants (Consistent Across All Labs)
+
+Every lab adapts its main canvas to its domain, while sharing only **4 non-negotiable shell invariants**:
+
+1. **Title-Only Naming (No `Lab N:` Prefix):** Lead directly with descriptive capability titles across the hub, headers, and CTAs (e.g., *Workforce Identity Lifecycle*, *Data Classification, Masking & BYOK Crypto-Shredding*).
+2. **4-Phase Cognitive Learning Arc:** Every lab guides the learner through:
+   - **Acquiring / Discovery** *(Visual mental model or realistic workplace screen—not a prose wall)*
+   - **Processing / Understanding** *(Observe real risk/friction + Predict–Observe–Explain or micro-check)*
+   - **Practicing / Applying** *(Safe-to-fail decisions, broken-policy patching, or cross-role handoffs—never auto-passing defaults)*
+   - **Reflecting / Evaluating** *(Personalized mistake-to-fix recap + architecture debrief)*
+3. **Normal Document Scroll:** Never trap controls or buttons inside viewport-locked `height: 100dvh; overflow: hidden` containers.
+4. **Unified Sticky Bottom X-Ray Telemetry Drawer:** Keep the main viewport 100% authentic to the workplace scenario, while tucking **Security Audit Feed** + **Live Decoded Proof** (JWT claims, WebCrypto envelopes, W3C `traceparent`, CAEP signals) into a collapsible bottom bar (`position: sticky; bottom: 0`) that never blocks buttons.
+
+---
+
+## 2. Learning Experience Taxonomy (4 Adaptive Archetypes)
+
+Instead of one rigid template, every lab selects its **Primary Experience Archetype** (and optional secondary mechanic) based on the real-world security problem it teaches:
+
+| Archetype | Core UX Pattern | Best Used When… | Anti-`click-wait-see` Mechanics |
+| :--- | :--- | :--- | :--- |
+| **A. Multi-Seat Role-Play**<br>*("Switch Seats at Work")* | Top **Role Switcher** (`2–3` personas) with live inbox/alert notification badges (`● 1 Pending`, `● 1 Alert`, `Revoked`). Each seat renders that persona's actual daily SaaS app. | Security governs **handoffs, approvals, or trust boundaries between multiple humans** (requester, manager, analyst, customer, SecOps). | Real in-app `403` access walls, SoD traps in request forms, manager "Grant Permanent Admin" temptation, live cross-seat countdowns. |
+| **B. Incident War Room**<br>*("Crisis & Containment")* | Live **Blast-Radius / Risk Map** + **RTO/RPO or Millisecond Containment Clock**, optionally paired with a **2nd Out-of-Band Co-Signer Seat** (e.g., 2-of-2 FIDO2 Break-Glass). | Time-critical **ransomware recovery, IdP outages, or runtime kill-switch** scenarios where urgency and containment speed dominate. | Fail-closed immutability attacks, solo-bypass denials requiring dual-custody co-signing, quantitative RTO/RPO SLA scoring. |
+| **C. Diagnose & Patch**<br>*("Broken-Policy / POE Lab")* | **Predict → Observe → Explain (POE)** gate + **Telemetry/Diff Hunt** + **Policy/Config Patcher** (selects/rules—not binary `ON/OFF` switches). | Core engineering skill is **spotting subtle misconfigurations** in JWT claims, DLP surfaces, CI/CD pipelines, or DNS/Access policies. | Mandatory hypothesis before execution, clicking the "smoking-gun" trace line to unlock edits, security vs. business-SLA trade-offs. |
+| **D. Audit & Drift Investigation**<br>*("Evidence Workbench")* | **2-Seat Drift ↔ Auditor Lens** (`Cloud Engineer` introduces config drift ↔ `Auditor` maps live posture to regulatory clauses). | Governance, Risk & Compliance (GRC) workflows linking technical telemetry to **BNM RMiT / ISO 27001 / NIST CSF 2.0** evidence. | Live drift injection, clause-to-evidence verification, identifying audit gaps vs. passing controls. |
+
+---
+
+## 3. Per-Lab Experience Type & Persona Mapping
+
+| Lab Title & Route | Status | Suitable Experience Archetype | Workplace Lenses / Seats & Key Mechanics |
+| :--- | :---: | :--- | :--- |
+| **Workforce Identity Lifecycle**<br>`/workforce-journey` | **Live** *(Redesign Target)* | **A. Multi-Seat Role-Play** *(3 Seats)* | 1. **Requester (Finance Ops)** → *FinCore Treasury ERP* (`403` wall) + *Access Hub* (SoD & ZSP traps)<br>2. **Approver (Finance Manager)** → *AccessGuard Inbox* (15m JIT vs. permanent-admin trap)<br>3. **SecOps (IAM Admin)** → *Identity Threat Console* (live countdown + CAEP Universal Logout) |
+| **Controlled AI Financial Actions**<br>`/agentic-transaction` | **Live** | **A. Multi-Seat Role-Play** *(3 Seats)* + **C. Diagnose & Patch (POE)** | 1. **Account Rep (Sales Ops)** → *CRM / Order Portal* + AI Copilot (`#ORD-8842`)<br>2. **Finance Manager** → *ServiceNow Approval Queue* (AI advises; human approves)<br>3. **AI Security Engineer** → *MCP Policy Console* (Telemetry Hunt + broken OBO/DLP patching) |
+| **Data Classification, Masking & BYOK Crypto-Shredding**<br>`/data-byok` | **Live** | **A. Multi-Seat Role-Play** *(3 Seats)* | 1. **Banking Customer** → *Mobile KYC & Privacy Portal* (`Delete My Data`)<br>2. **AI / Data Analyst** → *BI / LLM Workbench* (sees plaintext vs. `tok_*` vs. unreadable shredded backup)<br>3. **DPO / KMS Admin** → *Cloud KMS Console* (`Shared Key` blast-radius trap vs. `Tenant BYOK Revoke`) |
+| **Chaos & Cyber Resilience Tabletop Simulator**<br>`/resilience-tabletop` | **Live** | **B. Incident War Room** *(2-Seat Hybrid)* | 1. **Incident Commander (SRE)** → *PagerDuty / Cloud Failover War Room* (Blast-Radius Map + R2 WORM)<br>2. **Break-Glass Co-Signer (CISO)** → *Out-of-Band FIDO2 Approval* (2-of-2 dual-custody unlock) |
+| **AI Supply Chain & Runtime Kill Switch**<br>`/secops-resilience` | Planned | **B. Incident War Room** + **C. Diagnose & Patch** | Path-to-Production AI-BOM/Cosign gate + Canary Tripwire (`CUST-CANARY-999`) + 3-Tier Kill Switchboard |
+| **DevSecOps & Supply-Chain Gatekeeper**<br>`/devsecops-gatekeeper` | Planned | **C. Diagnose & Patch** *(2 Seats)* | 1. **Developer** → *GitHub PR* (leaked secret / poisoned dep)<br>2. **Platform Security** → *OPA/Rego & Cosign Admission Gate* |
+| **Zero-Trust SASE & Browser-to-Origin Tunnel**<br>`/sase-tunnel` | Planned | **C. Diagnose & Patch** *(2 Seats)* | 1. **Remote Employee** → *Unmanaged vs. Managed Laptop Browser*<br>2. **Network Admin** → *Cloudflare Access & Gateway DNS Policy Patcher* |
+| **Live SecOps Detection & Automated SOAR**<br>`/secops-soar` | Planned | **B. Incident War Room** *(2 Seats)* | 1. **Compromised User / Trigger** → *Anomalous Activity*<br>2. **SOC Analyst** → *SIEM Alert Queue + Sigma/SOAR Containment Playbook* |
+| **Continuous Compliance & BNM RMiT / ISO 27001 Mapper**<br>`/grc-compliance` | Planned | **D. Audit & Drift Investigation** *(2 Seats)* | 1. **Cloud Engineer** → *Infra Drift Injector*<br>2. **Auditor / Risk Officer** → *BNM RMiT / ISO 27001 / NIST CSF 2.0 Evidence Portal* |
+
+---
+
+## 4. End-to-End Platform Architecture & Value-Stream Seams
+
+Enterprise security failures happen at the seams between systems. Underlying the adaptive lab UX, all interactive flows correlate across cloud and identity boundaries using a single `correlation_id` and W3C `traceparent`:
 
 ```mermaid
 flowchart TB
-    Hub["0trust.dev Master Portfolio Hub (/)"]
+    Hub["0trust.dev Portfolio Hub (/) — Title-Only Cards"]
 
-    subgraph VS1 ["Value Stream 1: Workforce-to-Edge Zero Trust (/workforce-journey)"]
-        direction LR
-        S1_1["Stage 1: Lifecycle & JIT PAM<br/>(SCIM 2.0, JML, SoD, 15m JIT)<br/>[iam-demo]"] --> S1_2["Stage 2: SASE Edge & Shadow AI<br/>(Cloudflare SWG, CASB, Prompt DLP)<br/>[managed-infrastructure]"] --> S1_3["Stage 3: Continuous Threat Response<br/>(Okta ITP, SSF/CAEP, Universal Logout)<br/>[Okta Security]"]
+    subgraph A ["Archetype A: Multi-Seat Role-Play"]
+        WF["Workforce Identity Lifecycle<br/>(/workforce-journey · 3 Seats)"]
+        AI["Controlled AI Financial Actions<br/>(/agentic-transaction · 3 Seats + POE)"]
+        BYOK["Data Classification & BYOK Shredding<br/>(/data-byok · 3 Seats)"]
     end
 
-    subgraph VS2 ["Value Stream 2: Autonomous Agent Transaction (/agentic-transaction)"]
-        direction LR
-        S2_1["Stage 1: Delegated Agent Identity<br/>(Okta ID-JAG + GCP ↔ AWS OBO)<br/>[cross-cloud-agent-identity]"] --> S2_2["Stage 2: MCP Policy Interceptor<br/>(RBAC Allowlist, Regex DLP, Thresholds)<br/>[agent-governance]"] --> S2_3["Stage 3: System of Action & HITL<br/>(ServiceNow Fluent + Bedrock SigV4)<br/>[now-erp-overlay-app]"]
+    subgraph B ["Archetype B: Incident War Room"]
+        CHAOS["Chaos & Cyber Resilience Tabletop<br/>(/resilience-tabletop · 2-Seat War Room)"]
+        KILL["AI Supply Chain & Kill Switch<br/>(/secops-resilience)"]
+        SOAR["Live SecOps & SOAR<br/>(/secops-soar)"]
     end
 
-    subgraph VS3 ["Value Stream 3: AI Supply Chain & SecOps Containment (/secops-resilience)"]
-        direction LR
-        S3_1["Stage 1: Path-to-Production Gate<br/>(SLSA L3, Cosign, CycloneDX AI-BOM)<br/>[Supply Chain Protection]"] --> S3_2["Stage 2: Runtime Anomaly Tripwires<br/>(Indirect Prompt Injection & Canary Trap)<br/>[agent-governance]"] --> S3_3["Stage 3: 3-Tier Agentic Kill Switch<br/>(Tool Freeze, Token Revoke, Fleet Cutoff)<br/>[Emergency Containment]"]
+    subgraph CD ["Archetypes C & D: Diagnose/Patch & Audit"]
+        DEV["DevSecOps Gatekeeper (/devsecops-gatekeeper)"]
+        SASE["Zero-Trust SASE Tunnel (/sase-tunnel)"]
+        GRC["Continuous Compliance GRC (/grc-compliance)"]
     end
 
-    Hub --> VS1 & VS2 & VS3
+    Hub --> A & B & CD
 ```
-
-### Value Stream Mapping Matrix (3 Journeys $\times$ 3 Stages = 9 Capabilities)
-
-| Value Stream Route | Stage 1 | Stage 2 | Stage 3 | End-to-End Value Proposition |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. `/workforce-journey`**<br/>*Workforce-to-Edge Zero Trust* | **Workforce IAM & JIT PAM**<br/>(SCIM 2.0, JML, 15m JIT)<br/>[`iam-demo`](https://github.com/c2pig/iam-demo) | **Cloudflare CASB & SASE**<br/>(WARP ZTNA, Shadow AI Block, Inline Prompt DLP) | **Okta for Security (ITP)**<br/>(Shared Signals SSF/CAEP, Entity Risk, Universal Logout) | Secures the human operator from onboarding and device/edge inspection to mid-session threat containment. |
-| **2. `/agentic-transaction`**<br/>*Autonomous Agent Transaction* | **Okta ID-JAG & Cross-Cloud OBO**<br/>(`oauth-id-jag+jwt`, GCP $\leftrightarrow$ AWS STS)<br/>[`cross-cloud-agent-identity`](https://github.com/c2pig/cross-cloud-agent-identity) | **MCP Runtime Governance**<br/>(JSON-RPC `tools/call` RBAC, DLP, HITL Thresholds)<br/>[`agent-governance`](https://github.com/c2pig/agent-governance) | **ServiceNow Agentic ERP Overlay**<br/>(5-Stage O2C, SigV4 Bedrock, Callback Release Gate)<br/>[`now-erp-overlay-app`](https://github.com/c2pig/now-erp-overlay-app) | Traces a single user request across cross-app/cloud delegation, MCP policy enforcement, and audited ERP execution. |
-| **3. `/secops-resilience`**<br/>*Supply Chain & Runtime Kill Switch* | **Supply Chain Path-to-Prod**<br/>(SLSA L3, Sigstore Cosign, CycloneDX **AI-BOM**) | **Runtime Anomaly & Canary Tripwires**<br/>(Indirect Prompt Injection, Velocity Loop Detection) | **3-Tier Agentic Kill Switch**<br/>(Surgical Tool Freeze, Identity Quarantine, Fleet Cutoff) | Pairs pre-deployment cryptographic provenance (*"Trust what you deploy"*) with millisecond runtime containment (*"Kill it when compromised"*). |
 
 ---
 
-## 2. Operating Model: App + Infra Correlation & Weekly Stateful Reset
+## 5. Operating Model: App + Infra Correlation & Weekly Stateful Reset
 
 ### 2.1 How App Deployment and Infrastructure Deployment Work Together
 Infrastructure and Web Experiences are decoupled through **Contract-Driven Handshakes**:
@@ -77,24 +122,27 @@ sequenceDiagram
 
 ---
 
-## 3. Detailed UX Design for the 3 Value Stream Playgrounds
+## 6. Adaptive Lab Shell & Detailed Scenario Reference
 
-Every value stream shares a cohesive **3-Pane Mission Control Layout** topped by an interactive **3-Stage Pipeline Stepper**:
+Each lab adapts its main canvas to its archetype (Role-Play Workplace Apps, Incident War Room, Broken-Policy Patcher, or Audit Workbench), framed by the lightweight shared shell and sticky bottom **X-Ray Telemetry Drawer**:
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-│ 0trust.dev / [Value Stream]         [⚡ Sandbox | ☁️ Live Cloud]  [↺ Reset]  [GitHub ↗] │
+│ [← All Labs]  <Title-Only Lab Name>            [Milestones / Mode]             [↺ Reset] │
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
-│  [ ▶ Run Full Journey ]    ● Stage 1 ──────────────► ● Stage 2 ──────────────► ● Stage 3 │
-├────────────────────────┬────────────────────────────────────────┬────────────────────────┤
-│ 1. STAGE & RED-TEAM    │ 2. INTERACTIVE APPLICATION SURFACE     │ 3. FORENSIC TELEMETRY  │
-│    CONTROLLER (30%)    │    (Center Pane - 45%)                 │    (Right Pane - 25%)  │
-│                        │                                        │                        │
-│ • Guided Stage Actions │ • Domain Workspace / Control Plane     │ • Decoded JWT / ID-JAG │
-│ • Persona Switcher     │ • Live State Machine & Approvals       │ • W3C traceparent      │
-│ • "Inject Attack"      │ • Cross-Stage Correlation Banner       │ • Append-Only Audit    │
-│   Boundary Tests       │                                        │ • Terraform HCL Drawer │
-└────────────────────────┴────────────────────────────────────────┴────────────────────────┘
+│ ADAPTIVE NAVIGATION (Role Switcher w/ Live Badges  OR  War-Room Status  OR  POE Stepper)  │
+├──────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                          │
+│  ADAPTIVE WORKPLACE CANVAS (Normal Document Scroll — tailored per Archetype A/B/C/D)     │
+│  • Archetype A: Realistic SaaS app per seat (ERP / Access Hub / Approval Inbox / SecOps) │
+│  • Archetype B: Blast-Radius Map + Containment Controls + Out-of-Band Co-Signer          │
+│  • Archetype C: Predict-Observe-Explain + Telemetry Hunt + Broken-Policy Patcher         │
+│  • Archetype D: Drift Injector + Regulatory Clause Evidence Workbench                    │
+│                                                                                          │
+├──────────────────────────────────────────────────────────────────────────────────────────┤
+│ STICKY BOTTOM X-RAY TELEMETRY DRAWER (Collapsed 1-line ticker; expands in-flow)          │
+│ [Security Audit Feed]  [Live Decoded Proof: JWT / WebCrypto / W3C traceparent / CAEP]    │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
