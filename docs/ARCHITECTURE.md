@@ -12,10 +12,10 @@ Clean light-mode portfolio hub leading into title-only adaptive labs governed by
 flowchart LR
     subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage.tsx + labManifest.ts)"]
         Hero["Hero: Safe AI Agents for Enterprise Business"]
-        Agentic["Controlled AI Financial Actions (agentic-transaction.lab.0trust.dev)"]
-        Workforce["Workforce Identity Lifecycle (workforce-journey.lab.0trust.dev)"]
-        DataByok["Data Classification, Masking & BYOK Crypto-Shredding (data-byok.lab.0trust.dev)"]
-        Resilience["Chaos & Cyber Resilience Tabletop Simulator (resilience-tabletop.lab.0trust.dev)"]
+        Agentic["Controlled AI Financial Actions (lab-agentic-transaction.0trust.dev)"]
+        Workforce["Workforce Identity Lifecycle (lab-workforce-journey.0trust.dev)"]
+        DataByok["Data Classification, Masking & BYOK Crypto-Shredding (lab-data-byok.0trust.dev)"]
+        Resilience["Chaos & Cyber Resilience Tabletop Simulator (lab-resilience-tabletop.0trust.dev)"]
         CaseStudy["AI Supply Chain & Emergency Kill Switch (Case Study Modal)"]
     end
 
@@ -47,13 +47,13 @@ flowchart TD
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml"]
 
     subgraph Cloudflare ["Cloudflare Edge (Model 1 Master Hub + 4 Lab Pages Projects)"]
-        DNS["Cloudflare DNS (0trust.dev, www, lab, *.lab.0trust.dev)"]
+        DNS["Cloudflare DNS (0trust.dev, www, lab-*.0trust.dev)"]
         Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + src/shell/ + labManifest.ts)"]
         MW["Portable Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
-        FnLab1["0trust-lab-workforce-journey: /api/workforce-journey/* (workforce-journey.lab.0trust.dev)"]
-        FnLab2["0trust-lab-agentic-transaction: /api/agentic-transaction/* (agentic-transaction.lab.0trust.dev)"]
-        FnLab7["0trust-lab-data-byok: /api/data-byok/tokenize (data-byok.lab.0trust.dev)"]
-        FnLab9["0trust-lab-resilience-tabletop: /api/resilience/probe-delete (resilience-tabletop.lab.0trust.dev)"]
+        FnLab1["0trust-lab-workforce-journey: /api/workforce-journey/* (lab-workforce-journey.0trust.dev)"]
+        FnLab2["0trust-lab-agentic-transaction: /api/agentic-transaction/* (lab-agentic-transaction.0trust.dev)"]
+        FnLab7["0trust-lab-data-byok: /api/data-byok/tokenize (lab-data-byok.0trust.dev)"]
+        FnLab9["0trust-lab-resilience-tabletop: /api/resilience/probe-delete (lab-resilience-tabletop.0trust.dev)"]
         FnReset["Master Hub Function: /api/admin/reset"]
         KV["Shared Workers KV (managed-infrastructure STATE_KV: playground + lab1:* + lab2:* + lab7:* + lab9:*)"]
     end
