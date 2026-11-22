@@ -28,7 +28,8 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     summary:
       'Cryptographic On-Behalf-Of (OBO) identity propagation from Cloud Run Frontdoor through Vertex AI Agent Engine to AWS Bedrock AgentCore via GCP OIDC and AWS STS AssumeRoleWithWebIdentity—with zero static keys.',
     invariants: [
-      'Frontdoor strips inbound user Authorization header after verification; raw user JWT never forwarded downstream',
+      'Frontdoor strips inbound user Authorization header after verification (stripped_at_frontdoor: true); raw user JWT never forwarded downstream',
+      'Okta RFC 8693 Token Exchange mints 15-minute (900s) oauth-id-jag+jwt assertion scoped to target agent audience',
       'Vertex AI Agent Engine attaches workload identity OIDC token bound to GCP Service Account sub & aud claims',
       'AWS IAM Trust Policy enforces StringEquals on accounts.google.com:sub and accounts.google.com:aud',
       'End-to-end W3C traceparent and correlation_id preserved across GCP and AWS CloudTrail logs'
