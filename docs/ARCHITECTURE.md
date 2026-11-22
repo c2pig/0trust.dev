@@ -48,13 +48,13 @@ flowchart TD
 
     subgraph Cloudflare ["Cloudflare Edge (0trust.dev)"]
         DNS["Cloudflare DNS (0trust.dev & www)"]
-        Pages["Cloudflare Pages (React Static Bundle + ObservabilityBar.tsx)"]
+        Pages["Cloudflare Pages (React Static Bundle + RoleSwitcherBar.tsx + XRayTelemetryDrawer.tsx + ObservabilityBar.tsx)"]
         MW["Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
-        FnLab1["Lab 1 APIs: /api/workforce-journey/{config, login-provision, request-jit, protected-call, logout, entra/login, entra/callback}"]
+        FnLab1["Lab 1 APIs: /api/workforce-journey/{config, login-provision, jit-submit, jit-decision, request-jit (compat), protected-call, logout, entra/login, entra/callback}"]
         FnState["Pages Function: /api/state"]
         FnReset["Pages Function: /api/admin/reset"]
         IdP["Pluggable IdpAdapter (Edge WebCrypto / Entra External ID + Graph + pam-api)"]
-        KV["Workers KV (STATE_KV: playground + lab1:dir + lab1:revoked)"]
+        KV["Workers KV (STATE_KV: playground + lab1:dir + lab1:jit-req + lab1:revoked)"]
     end
 
     Deploy --> Pages
@@ -73,13 +73,15 @@ flowchart TD
     ResetWF --> FnReset
 ```
 
+> **Lab 1 Compatibility Note:** `/api/workforce-journey/request-jit` remains intact for backward compatibility alongside the 2-step `jit-submit` / `jit-decision` approval queue backed by `STATE_KV` (`lab1:jit-req:<sid>:<reqId>`).
+
 ---
 
 ## 3. Zoom-In Lab Architectures (Lab + `managed-infrastructure`)
 
 | Lab Route | Status | Deep-Dive Architecture |
 | :--- | :--- | :--- |
-| **`lab.0trust.dev/workforce-journey`** | **Live (Lab 1 · Focused Wizard)** | [`docs/diagrams/workforce_journey_blueprint_topdown.svg`](diagrams/workforce_journey_blueprint_topdown.svg) · [`docs/diagrams/workforce_journey_platform_capability_zoomin.svg`](diagrams/workforce_journey_platform_capability_zoomin.svg) |
+| **`lab.0trust.dev/workforce-journey`** | **Live (Lab 1 · 3-Seat Role-Play: Maya Lin, Marcus Chen, Priya Nair)** | [`docs/diagrams/workforce_journey_blueprint_topdown.svg`](diagrams/workforce_journey_blueprint_topdown.svg) · [`docs/diagrams/workforce_journey_platform_capability_zoomin.svg`](diagrams/workforce_journey_platform_capability_zoomin.svg) |
 | **`lab.0trust.dev/agentic-transaction`** | **Live (Lab 2)** | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
 | **`lab.0trust.dev/secops-resilience`** | Case Study (Lab 3) | *Planned (`docs/labs/secops-resilience.md`)* |
 | **`lab.0trust.dev/data-byok`** | **Live (Lab 7 · Focused Wizard)** | [`docs/labs/data-byok.md`](labs/data-byok.md) · [`docs/diagrams/data_byok_architecture.svg`](diagrams/data_byok_architecture.svg) |

@@ -26,6 +26,24 @@ const PERSONAS: Record<string, PersonaConfig> = {
     name: 'Jordan Patel',
     email: 'jordan.patel@acme-corp.io',
     department: 'Security Audit'
+  },
+  'maya-lin': {
+    id: 'maya-lin',
+    name: 'Maya Lin',
+    email: 'maya.lin@acme-corp.io',
+    department: 'Finance Operations'
+  },
+  'marcus-chen': {
+    id: 'marcus-chen',
+    name: 'Marcus Chen',
+    email: 'marcus.chen@acme-corp.io',
+    department: 'Finance Management'
+  },
+  'priya-nair': {
+    id: 'priya-nair',
+    name: 'Priya Nair',
+    email: 'priya.nair@acme-corp.io',
+    department: 'SecOps & IAM'
   }
 };
 

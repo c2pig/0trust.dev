@@ -94,15 +94,36 @@ export async function onRequestPost(context: {
   const sessionId = sanitizeSessionId(
     context.request.headers.get('X-Session-Id') || body.sessionId || claims.sid
   );
+  if (claims.sid && claims.sid !== sessionId) {
+    return jsonResponse(
+      {
+        error: 'SESSION_MISMATCH',
+        resource: rule.resource,
+        message: 'Token does not belong to this visitor session.'
+      },
+      403
+    );
+  }
 
   // 2. Check KV Revocation List (CAEP session-revoked)
   const idp = createIdpAdapter(context.env);
-  const isJitRevoked = await idp.isJtiRevoked(sessionId, claims.jti);
-  const isParentRevoked = claims.elevated_from_jti
-    ? await idp.isJtiRevoked(sessionId, claims.elevated_from_jti)
-    : false;
+  const tokenSessionId = claims.sid ? sanitizeSessionId(claims.sid) : sessionId;
+  const sessionIdsToCheck =
+    tokenSessionId !== sessionId ? [sessionId, tokenSessionId] : [sessionId];
 
-  if (isJitRevoked || isParentRevoked) {
+  const [revokedResults, dirRecords] = await Promise.all([
+    Promise.all(
+      sessionIdsToCheck.flatMap((sid) => [
+        idp.isJtiRevoked(sid, claims.jti),
+        claims.elevated_from_jti
+          ? idp.isJtiRevoked(sid, claims.elevated_from_jti)
+          : Promise.resolve(false)
+      ])
+    ),
+    Promise.all(sessionIdsToCheck.map((sid) => idp.getDirectoryRecord(sid)))
+  ]);
+
+  if (revokedResults.some(Boolean) || dirRecords.some((rec) => rec?.status === 'REVOKED')) {
     return jsonResponse(
       {
         error: 'TOKEN_REVOKED',
