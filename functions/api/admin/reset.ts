@@ -60,6 +60,7 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     next_weekly_reset_utc: getNextSundayUtcIso(now),
     reset_reason: 'SCHEDULED_WEEKLY_CANONICAL_RESET',
     selected_order_id: 'ORD-1042',
+    covered_kv_prefixes: ['playground:v1:', 'lab1:', 'lab2:', 'lab7:', 'lab9:'],
     erp_records_status: {
       'ORD-1042': 'BLOCKED',
       'ORD-1049': 'BLOCKED',
@@ -72,6 +73,11 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
 
   if (context.env.STATE_KV) {
     await context.env.STATE_KV.put('playground:v1:canonical', JSON.stringify(canonicalBaseline));
+    await context.env.STATE_KV.put(
+      'playground:v1:reset-epoch',
+      JSON.stringify({ reset_at_utc: now.toISOString(), prefixes: canonicalBaseline.covered_kv_prefixes }),
+      { expirationTtl: 604800 }
+    );
   }
 
   return jsonResponse({

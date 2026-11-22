@@ -1,5 +1,14 @@
-import type { WorkforceJourneyEnv } from './lib/idpAdapter';
-import { sanitizeSessionId } from './lib/workforceJourneyCrypto';
+export interface EdgeMiddlewareEnv {
+  ENVIRONMENT?: string;
+  OTLP_ENDPOINT?: string;
+  OTLP_AUTH_HEADER?: string;
+}
+
+function sanitizeSessionId(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return 'demo-visitor';
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  return cleaned || 'demo-visitor';
+}
 
 export interface TelemetrySpanMetadata {
   traceparent: string;
@@ -65,7 +74,7 @@ export function redactJwtSignatures(input: string): { redacted: string; changed:
 }
 
 async function exportOtlpTrace(
-  env: WorkforceJourneyEnv,
+  env: EdgeMiddlewareEnv,
   telemetry: TelemetrySpanMetadata,
   startUnixNano: string,
   endUnixNano: string
@@ -132,7 +141,7 @@ async function exportOtlpTrace(
 
 export async function onRequest(context: {
   request: Request;
-  env: WorkforceJourneyEnv;
+  env: EdgeMiddlewareEnv;
   next: () => Promise<Response>;
   waitUntil?: (promise: Promise<unknown>) => void;
 }): Promise<Response> {
