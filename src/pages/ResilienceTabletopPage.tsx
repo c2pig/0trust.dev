@@ -286,7 +286,7 @@ export function ResilienceTabletopPage({ onBack }: ResilienceTabletopPageProps) 
 
           <div>
             <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Lab 9: Chaos &amp; Cyber Resilience Tabletop Simulator
+              Chaos &amp; Cyber Resilience Tabletop Simulator
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
               Interactive Continuity Workbench · Test R2 Object Lock WORM, Warm-Standby Failover,
@@ -346,7 +346,7 @@ export function ResilienceTabletopPage({ onBack }: ResilienceTabletopPageProps) 
       </div>
 
       {/* 3-Step Visual Progress Stepper */}
-      <div className="stepper-bar" role="tablist" aria-label="Lab 9 Workflow Steps">
+      <div className="stepper-bar" role="tablist" aria-label="Chaos &amp; Cyber Resilience Workflow Steps">
         <button
           type="button"
           role="tab"

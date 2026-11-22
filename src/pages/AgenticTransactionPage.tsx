@@ -278,7 +278,7 @@ export function AgenticTransactionPage({
 
           <div>
             <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Lab 1: Controlled AI Financial Actions
+              Controlled AI Financial Actions
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
               Interactive Zero Trust Simulator · Test how AI is allowed to assist without risking
