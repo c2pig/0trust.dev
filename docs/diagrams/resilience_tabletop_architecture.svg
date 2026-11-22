@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+    </marker>
+    <marker id="arr-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="760" fill="#f8fafc" />
+
+  <!-- Header -->
+  <text x="40" y="40" fill="#0f172a" font-size="20" font-weight="700">Lab 9 Architecture — Chaos &amp; Cyber Resilience Tabletop Simulator (/resilience-tabletop)</text>
+  <text x="40" y="62" fill="#64748b" font-size="13">Tier 3 Lab Zoom-In · R2 Object Lock COMPLIANCE (403) · Warm-Standby Failover · 2-of-2 FIDO2 Break-Glass · Deterministic RTO/RPO</text>
+
+  <!-- ====================================================================== -->
+  <!-- STAGE 1: CRISIS INJECTION & BLAST RADIUS -->
+  <!-- ====================================================================== -->
+  <rect x="40" y="88" width="350" height="390" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="58" y="104" width="250" height="22" rx="4" fill="#fef2f2" />
+  <text x="68" y="119" fill="#991b1b" font-size="11" font-weight="700">STAGE 1 · CRISIS INJECTION</text>
+
+  <rect x="58" y="140" width="314" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="72" y="162" fill="#0f172a" font-size="13" font-weight="700">Crisis Scenario State Machine</text>
+  <text x="72" y="180" fill="#475569" font-size="11.5">• RANSOMWARE_PRIMARY_DB</text>
+  <text x="72" y="196" fill="#475569" font-size="11.5">• PRIMARY_REGION_IDP_OUTAGE (503)</text>
+  <text x="72" y="212" fill="#475569" font-size="11.5">• INSIDER_BACKUP_TAMPER</text>
+  <text x="72" y="226" fill="#2563eb" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · src/engine/</text>
+
+  <rect x="58" y="248" width="314" height="106" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="72" y="270" fill="#0f172a" font-size="13" font-weight="700">5-Tier Blast Radius Map</text>
+  <text x="72" y="288" fill="#475569" font-size="11.5">Primary DB · Okta/Entra IdP · App Edge</text>
+  <text x="72" y="304" fill="#475569" font-size="11.5">R2 Immutable Vault · Warm-Standby Region</text>
+  <text x="72" y="324" fill="#d97706" font-size="11" font-weight="600">STEADY_STATE → INCIDENT_DECLARED</text>
+  <text x="72" y="344" fill="#2563eb" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · src/contracts/</text>
+
+  <rect x="58" y="370" width="314" height="90" rx="8" fill="#fef2f2" stroke="#fecaca" />
+  <text x="72" y="392" fill="#991b1b" font-size="12.5" font-weight="700">Red-Team Triggers (9A / 9B / 9C)</text>
+  <text x="72" y="410" fill="#7f1d1d" font-size="11.5">9A: Delete R2 COMPLIANCE snapshot</text>
+  <text x="72" y="426" fill="#7f1d1d" font-size="11.5">9B: IdP 503 + Single-Admin Bypass</text>
+  <text x="72" y="442" fill="#7f1d1d" font-size="11.5">9C: Unlocked Backup + Cold Rebuild</text>
+
+  <!-- Connector Stage 1 -> Stage 2 -->
+  <line x1="390" y1="280" x2="425" y2="280" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)" />
+
+  <!-- ====================================================================== -->
+  <!-- STAGE 2: RECOVERY & CONTAINMENT CONTROLS -->
+  <!-- ====================================================================== -->
+  <rect x="425" y="88" width="370" height="390" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="1.5" />
+  <rect x="443" y="104" width="290" height="22" rx="4" fill="#ecfdf5" />
+  <text x="453" y="119" fill="#047857" font-size="11" font-weight="700">STAGE 2 · CONTAINMENT &amp; RECOVERY</text>
+
+  <!-- Gate 1: R2 Object Lock -->
+  <rect x="443" y="140" width="334" height="96" rx="8" fill="#ecfdf5" stroke="#a7f3d0" />
+  <text x="457" y="162" fill="#065f46" font-size="13" font-weight="700">Gate 1: R2 Object Lock (COMPLIANCE)</text>
+  <text x="457" y="180" fill="#047857" font-size="11.5">30d WORM retention · RPO = 5 min</text>
+  <text x="457" y="198" fill="#dc2626" font-size="11" font-weight="700">DELETE → 403 ObjectLockComplianceViolation</text>
+  <text x="457" y="224" fill="#2563eb" font-size="10.5" font-family="monospace">repo: c2pig/managed-infrastructure · r2</text>
+
+  <!-- Gate 2: Warm-Standby -->
+  <rect x="443" y="248" width="334" height="96" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="457" y="270" fill="#0f172a" font-size="13" font-weight="700">Gate 2: Warm-Standby Failover</text>
+  <text x="457" y="288" fill="#475569" font-size="11.5">Quorum &gt;= 2 consecutive failed probes</text>
+  <text x="457" y="306" fill="#059669" font-size="11" font-weight="600">Promotes us-west-2 (RTO +12m vs +240m Cold)</text>
+  <text x="457" y="332" fill="#2563eb" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · infra/terraform/</text>
+
+  <!-- Gate 3: Break-Glass -->
+  <rect x="443" y="356" width="334" height="104" rx="8" fill="#eff6ff" stroke="#bfdbfe" />
+  <text x="457" y="378" fill="#1e40af" font-size="13" font-weight="700">Gate 3: Dual-Custody Break-Glass</text>
+  <text x="457" y="396" fill="#1e3a8a" font-size="11.5">2-of-2 Hardware FIDO2 · 15m Max TTL (+8m)</text>
+  <text x="457" y="414" fill="#dc2626" font-size="11" font-weight="700">Single-Admin → 403 BREAK_GLASS_QUORUM_REQUIRED</text>
+  <text x="457" y="444" fill="#2563eb" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · src/pages/</text>
+
+  <!-- Connector Stage 2 -> Stage 3 -->
+  <line x1="795" y1="280" x2="830" y2="280" stroke="#059669" stroke-width="2" marker-end="url(#arr-emerald)" />
+
+  <!-- ====================================================================== -->
+  <!-- STAGE 3: DETERMINISTIC SCORECARD & TIMELINE -->
+  <!-- ====================================================================== -->
+  <rect x="830" y="88" width="330" height="390" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="1.5" />
+  <rect x="848" y="104" width="275" height="22" rx="4" fill="#eff6ff" />
+  <text x="858" y="119" fill="#1d4ed8" font-size="11" font-weight="700">STAGE 3 · RTO/RPO SCORECARD</text>
+
+  <rect x="848" y="140" width="294" height="130" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="862" y="162" fill="#0f172a" font-size="13" font-weight="700">evaluateTabletopOutcome()</text>
+  <text x="862" y="182" fill="#059669" font-size="11.5" font-weight="600">PLATINUM: RTO &lt;= 30m, RPO &lt;= 15m, Score &gt;= 85</text>
+  <text x="862" y="200" fill="#d97706" font-size="11.5" font-weight="600">GOLD: RTO &lt;= 60m, RPO &lt;= 60m, Score &gt;= 65</text>
+  <text x="862" y="218" fill="#dc2626" font-size="11.5" font-weight="600">BREACH: Unlocked R2 / Cold Rebuild / Lockout</text>
+  <text x="862" y="256" fill="#2563eb" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · resilienceTabletopEngine.ts</text>
+
+  <rect x="848" y="286" width="294" height="174" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="862" y="308" fill="#0f172a" font-size="13" font-weight="700">Post-Incident Timeline &amp; Export</text>
+  <text x="862" y="328" fill="#475569" font-size="11.5">• T+0m DETECTION → T+2m CONTAINMENT</text>
+  <text x="862" y="346" fill="#475569" font-size="11.5">• T+4m BREAK-GLASS → T+6m FAILOVER</text>
+  <text x="862" y="364" fill="#475569" font-size="11.5">• T+20m VERIFICATION (SLA MET)</text>
+  <text x="862" y="390" fill="#0f172a" font-size="11.5" font-weight="600">Exportable JSON Report + Proof Drawers</text>
+  <text x="862" y="446" fill="#2563eb" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · ResilienceTabletopPage.tsx</text>
+
+  <!-- ====================================================================== -->
+  <!-- BOTTOM: SHARED OBSERVABILITY & AUDIT PLANE -->
+  <!-- ====================================================================== -->
+  <line x1="215" y1="478" x2="215" y2="520" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)" />
+  <line x1="610" y1="478" x2="610" y2="520" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)" />
+  <line x1="995" y1="478" x2="995" y2="520" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)" />
+
+  <rect x="40" y="520" width="1120" height="200" rx="12" fill="#0f172a" />
+  <rect x="60" y="538" width="380" height="22" rx="4" fill="#1e293b" />
+  <text x="72" y="553" fill="#38bdf8" font-size="11" font-weight="700">SHARED OBSERVABILITY &amp; SECURITY AUDIT PLANE ($0.00 SANDBOX)</text>
+
+  <rect x="60" y="576" width="340" height="122" rx="8" fill="#1e293b" stroke="#334155" />
+  <text x="76" y="598" fill="#f8fafc" font-size="13" font-weight="700">W3C Trace Context</text>
+  <text x="76" y="618" fill="#94a3b8" font-size="11.5" font-family="monospace">correlation_id: corr-lab9-&lt;hex&gt;</text>
+  <text x="76" y="636" fill="#94a3b8" font-size="11.5" font-family="monospace">traceparent: 00-&lt;32hex&gt;-&lt;16hex&gt;-01</text>
+  <text x="76" y="676" fill="#38bdf8" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · _middleware.ts</text>
+
+  <rect x="420" y="576" width="360" height="122" rx="8" fill="#1e293b" stroke="#334155" />
+  <text x="436" y="598" fill="#f8fafc" font-size="13" font-weight="700">Live Security Audit Events</text>
+  <text x="436" y="618" fill="#34d399" font-size="11.5" font-family="monospace">R2_IMMUTABILITY_HELD (403)</text>
+  <text x="436" y="636" fill="#34d399" font-size="11.5" font-family="monospace">BREAK_GLASS_INVOKED (2-of-2)</text>
+  <text x="436" y="654" fill="#f87171" font-size="11.5" font-family="monospace">BREAK_GLASS_DENIED (403) / SLA_BREACHED</text>
+  <text x="436" y="676" fill="#38bdf8" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · Live Audit Log</text>
+
+  <rect x="800" y="576" width="340" height="122" rx="8" fill="#1e293b" stroke="#334155" />
+  <text x="816" y="598" fill="#f8fafc" font-size="13" font-weight="700">Reset &amp; Session Isolation</text>
+  <text x="816" y="618" fill="#94a3b8" font-size="11.5">Instant ↺ Reset restores STEADY_STATE</text>
+  <text x="816" y="636" fill="#94a3b8" font-size="11.5">Mints fresh correlation_id &amp; traceparent</text>
+  <text x="816" y="676" fill="#38bdf8" font-size="10.5" font-family="monospace">repo: c2pig/0trust.dev · $0 Guided Mode</text>
+</svg>
