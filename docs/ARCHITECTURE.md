@@ -12,10 +12,10 @@ Clean light-mode portfolio hub leading into title-only adaptive labs governed by
 flowchart LR
     subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage.tsx + labManifest.ts)"]
         Hero["Hero: Safe AI Agents for Enterprise Business"]
-        Agentic["Controlled AI Financial Actions (lab-agentic-transaction.0trust.dev)"]
-        Workforce["Workforce Identity Lifecycle (lab-workforce-journey.0trust.dev)"]
-        DataByok["Data Classification, Masking & BYOK Crypto-Shredding (lab-data-byok.0trust.dev)"]
-        Resilience["Chaos & Cyber Resilience Tabletop Simulator (lab-resilience-tabletop.0trust.dev)"]
+        Agentic["Controlled AI Financial Actions (lab.0trust.dev/agentic-transaction)"]
+        Workforce["Workforce Identity Lifecycle (lab.0trust.dev/workforce-journey)"]
+        DataByok["Data Classification, Masking & BYOK Crypto-Shredding (lab.0trust.dev/data-byok)"]
+        Resilience["Chaos & Cyber Resilience Tabletop Simulator (lab.0trust.dev/resilience-tabletop)"]
         CaseStudy["AI Supply Chain & Emergency Kill Switch (Case Study Modal)"]
     end
 
@@ -46,14 +46,15 @@ flowchart TD
     InfraPR["Terraform Changes (infra/terraform/)"] -->|"Push / Dispatch"| TF["terraform.yml (Cloudflare Provider v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml"]
 
-    subgraph Cloudflare ["Cloudflare Edge (Model 1 Master Hub + 4 Lab Pages Projects)"]
-        DNS["Cloudflare DNS (0trust.dev, www, lab-*.0trust.dev)"]
+    subgraph Cloudflare ["Cloudflare Edge (Model 1 Master Hub + lab.0trust.dev Router Worker + 4 Lab Pages Projects)"]
+        DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
+        Router["Router Worker: 0trust-lab-router (workers/lab-router/ · lab.0trust.dev/* -> *.pages.dev)"]
         Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + src/shell/ + labManifest.ts)"]
         MW["Portable Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
-        FnLab1["0trust-lab-workforce-journey: /api/workforce-journey/* (lab-workforce-journey.0trust.dev)"]
-        FnLab2["0trust-lab-agentic-transaction: /api/agentic-transaction/* (lab-agentic-transaction.0trust.dev)"]
-        FnLab7["0trust-lab-data-byok: /api/data-byok/tokenize (lab-data-byok.0trust.dev)"]
-        FnLab9["0trust-lab-resilience-tabletop: /api/resilience/probe-delete (lab-resilience-tabletop.0trust.dev)"]
+        FnLab1["0trust-lab-workforce-journey: /workforce-journey & /api/workforce-journey/*"]
+        FnLab2["0trust-lab-agentic-transaction: /agentic-transaction & /api/agentic-transaction/*"]
+        FnLab7["0trust-lab-data-byok: /data-byok & /api/data-byok/tokenize"]
+        FnLab9["0trust-lab-resilience-tabletop: /resilience-tabletop & /api/resilience/probe-delete"]
         FnReset["Master Hub Function: /api/admin/reset"]
         KV["Shared Workers KV (managed-infrastructure STATE_KV: playground + lab1:* + lab2:* + lab7:* + lab9:*)"]
     end
@@ -63,6 +64,11 @@ flowchart TD
     TF --> Pages
     TF --> KV
     DNS --> Pages
+    DNS --> Router
+    Router --> FnLab1
+    Router --> FnLab2
+    Router --> FnLab7
+    Router --> FnLab9
     Pages --> MW
     MW --> FnReset
     FnLab1 <--> KV

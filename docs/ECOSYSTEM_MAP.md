@@ -10,10 +10,10 @@ Each Model 1 lab repository owns its full vertical slice: Seat UI, browser fallb
 
 | Repository | Standalone URL | Archetype | `STATE_KV` Prefixes | Local Architecture Target |
 | :--- | :--- | :---: | :--- | :--- |
-| **`c2pig/0trust-lab-workforce-journey`** | `https://lab-workforce-journey.0trust.dev` | **A** (3-Seat) | `lab1:dir:`, `lab1:jit-req:`, `lab1:revoked:` | `0trust-lab-workforce-journey/docs/ARCHITECTURE.md` |
-| **`c2pig/0trust-lab-agentic-transaction`** | `https://lab-agentic-transaction.0trust.dev` | **A + C** (3-Seat + POE) | `lab2:agentic:`, `lab2:cap:`, `playground:v1:` | `0trust-lab-agentic-transaction/docs/ARCHITECTURE.md` |
-| **`c2pig/0trust-lab-data-byok`** | `https://lab-data-byok.0trust.dev` | **A** (3-Seat) | `lab7:byok:` | `0trust-lab-data-byok/docs/ARCHITECTURE.md` |
-| **`c2pig/0trust-lab-resilience-tabletop`** | `https://lab-resilience-tabletop.0trust.dev` | **B** (2-Seat War Room) | `lab9:resilience:` | `0trust-lab-resilience-tabletop/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-workforce-journey`** | `https://lab.0trust.dev/workforce-journey` | **A** (3-Seat) | `lab1:dir:`, `lab1:jit-req:`, `lab1:revoked:` | `0trust-lab-workforce-journey/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-agentic-transaction`** | `https://lab.0trust.dev/agentic-transaction` | **A + C** (3-Seat + POE) | `lab2:agentic:`, `lab2:cap:`, `playground:v1:` | `0trust-lab-agentic-transaction/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-data-byok`** | `https://lab.0trust.dev/data-byok` | **A** (3-Seat) | `lab7:byok:` | `0trust-lab-data-byok/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-lab-resilience-tabletop`** | `https://lab.0trust.dev/resilience-tabletop` | **B** (2-Seat War Room) | `lab9:resilience:` | `0trust-lab-resilience-tabletop/docs/ARCHITECTURE.md` |
 
 ---
 
