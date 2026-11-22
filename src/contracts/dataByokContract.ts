@@ -89,11 +89,43 @@ export interface DecryptVerificationResult {
   verified_at: string;
 }
 
+export type DataByokSeatId = 'customer-kyc' | 'ai-analyst' | 'dpo-kms';
+
+export type DataByokApiAction =
+  | 'tokenize'
+  | 'store_envelope'
+  | 'revoke_kek'
+  | 'revoke_shared_kek_trap';
+
+export interface SharedKeyTrapResult {
+  status: 'SHARED_KEY_BLAST_RADIUS_BLOCKED';
+  http_status: 409;
+  error_code: 'SHARED_KEK_COLLATERAL_BLAST_RADIUS';
+  target_tenant: string;
+  collateral_tenants_affected: string[];
+  collateral_records_at_risk: number;
+  invariant: 'BYOK_PER_TENANT_KEK_ISOLATION';
+  message: string;
+  correlation_id: string;
+  traceparent: string;
+  triggered_at: string;
+}
+
+export interface SiblingTenantSummary {
+  tenant_id: string;
+  region_label: string;
+  key_id: string;
+  records_count: number;
+  status: 'ACTIVE' | 'REVOKED';
+}
+
 export type DataByokAuditEventType =
   | 'DLP_TOKENIZED'
   | 'DLP_SECRET_BLOCKED'
   | 'ENVELOPE_ENCRYPTED'
+  | 'ERASURE_REQUESTED'
   | 'KEK_REVOKED'
+  | 'SHARED_KEY_BLAST_RADIUS_TRAPPED'
   | 'CRYPTO_SHRED_VERIFIED'
   | 'TENANT_MISMATCH_BLOCKED'
   | 'INTEGRITY_CHECK_FAILED'

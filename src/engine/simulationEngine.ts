@@ -202,7 +202,8 @@ export function executeStage1TokenExchange(
     },
     jti: `jag_${state.correlation_id}`,
     iat: iatEpoch,
-    exp: expEpoch
+    exp: expEpoch,
+    expires_in: 900
   };
 
   const rawJagJwt = `${toBase64Url(JSON.stringify(jagHeader))}.${toBase64Url(
@@ -296,10 +297,10 @@ export function executeStage1TokenExchange(
       invariants_verified: isAttack
         ? [blockedInvariant]
         : [
-            'Inbound Auth0 user JWT stripped at Cloud Run Frontdoor after signature verification',
-            'Okta RFC 8693 oauth-id-jag+jwt minted with aud=https://vertex-agent.0trust.dev/oauth/token',
+            'Inbound Auth0 user JWT stripped at Cloud Run Frontdoor after signature verification (stripped_at_frontdoor: true)',
+            'Okta RFC 8693 oauth-id-jag+jwt minted with 900s (15m) TTL and aud=https://vertex-agent.0trust.dev/oauth/token',
             'GCP Vertex AI workload OIDC token verified by AWS IAM OIDC provider (accounts.google.com)',
-            'AWS STS AssumeRoleWithWebIdentity issued 15m ephemeral session obo-sarah-chen'
+            'AWS STS AssumeRoleWithWebIdentity issued 15m (900s) ephemeral session obo-sarah-chen'
           ]
     },
     status: isAttack ? 'ATTACK_BLOCKED' : 'VALIDATED',
@@ -959,7 +960,7 @@ export function runFullEndToEndJourney(state: PlaygroundState): PlaygroundState 
   const afterStage2 = executeStage2McpPolicy(afterStage1, 'COMPLIANT_AUDIT');
   const afterStage3 = executeStage3BedrockAudit(
     afterStage2,
-     baseState.selected_order_id,
+    baseState.selected_order_id,
     false
   );
 
@@ -971,3 +972,442 @@ export function runFullEndToEndJourney(state: PlaygroundState): PlaygroundState 
   savePlaygroundState(finalState);
   return finalState;
 }
+
+// ============================================================================
+// Edge Proxy Client + Automatic Browser Fallback (`vite dev`) for Lab 2
+// ============================================================================
+
+export type Stage1AttackMode =
+  | 'NONE'
+  | 'RAW_JWT_FORWARD'
+  | 'ID_JAG_WRONG_AUD'
+  | 'SPOOF_GCP_SA';
+
+export type Stage2Scenario =
+  | 'COMPLIANT_AUDIT'
+  | 'RBAC_VIOLATION'
+  | 'DLP_SECRET_LEAK'
+  | 'LOW_VALUE_AUTO';
+
+export interface AgenticEdgeCallResult {
+  ok: boolean;
+  status: number;
+  nextState: PlaygroundState;
+  span: import('../types').ObservabilitySpan;
+}
+
+let agenticEdgeAvailable: boolean | null = null;
+
+function randomHexBytes(byteCount: number): string {
+  const bytes = new Uint8Array(byteCount);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < byteCount; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function createAgenticVisitorSessionId(): string {
+  return `vis_ag_${randomHexBytes(6)}`;
+}
+
+function buildTraceparentFromExisting(existing?: string): {
+  traceparent: string;
+  traceId: string;
+  spanId: string;
+  parentSpanId: string;
+} {
+  const spanId = randomHexBytes(8);
+  if (existing) {
+    const match = existing.trim().match(/^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/i);
+    if (match) {
+      return {
+        traceparent: `00-${match[1].toLowerCase()}-${spanId}-01`,
+        traceId: match[1].toLowerCase(),
+        parentSpanId: match[2].toLowerCase(),
+        spanId
+      };
+    }
+  }
+  const traceId = randomHexBytes(16);
+  return {
+    traceparent: `00-${traceId}-${spanId}-01`,
+    traceId,
+    parentSpanId: '0000000000000000',
+    spanId
+  };
+}
+
+function redactJwtTokenPreview(raw?: string | null): {
+  redacted: string | null;
+  changed: boolean;
+} {
+  if (!raw) return { redacted: null, changed: false };
+  let changed = false;
+  const redacted = raw.replace(
+    /\b(eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.)([A-Za-z0-9_-]+)\b/g,
+    (_m, prefix) => {
+      changed = true;
+      return `${prefix}***REDACTED***`;
+    }
+  );
+  return { redacted, changed };
+}
+
+async function tryEdgePost(
+  path: string,
+  sessionId: string,
+  traceparent: string,
+  authHeader: string | null,
+  body: Record<string, unknown>
+): Promise<{
+  handledByEdge: boolean;
+  status: number;
+  json: Record<string, unknown> | null;
+  latencyMs: number;
+}> {
+  if (typeof window !== 'undefined' && agenticEdgeAvailable === null) {
+    try {
+      const probe = await fetch('/api/state', { method: 'GET' });
+      const probeCt = probe.headers.get('Content-Type') || '';
+      agenticEdgeAvailable = probeCt.includes('application/json');
+    } catch {
+      agenticEdgeAvailable = false;
+    }
+  }
+  if (agenticEdgeAvailable === false) {
+    return { handledByEdge: false, status: 0, json: null, latencyMs: 1 };
+  }
+  const start = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Session-Id': sessionId,
+      traceparent
+    };
+    if (authHeader) {
+      headers['Authorization'] = authHeader;
+    }
+    const res = await fetch(path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ...body, sessionId })
+    });
+    const latencyMs = Math.max(
+      1,
+      Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - start)
+    );
+    const ct = res.headers.get('Content-Type') || '';
+    if (!ct.includes('application/json')) {
+      agenticEdgeAvailable = false;
+      return { handledByEdge: false, status: res.status, json: null, latencyMs };
+    }
+    const data = (await res.json()) as Record<string, unknown>;
+    agenticEdgeAvailable = true;
+    return { handledByEdge: true, status: res.status, json: data, latencyMs };
+  } catch {
+    agenticEdgeAvailable = false;
+    return { handledByEdge: false, status: 0, json: null, latencyMs: 2 };
+  }
+}
+
+function buildObservabilitySpan(params: {
+  path: string;
+  sessionId: string;
+  traceInfo: { traceparent: string; traceId: string; spanId: string; parentSpanId: string };
+  status: number;
+  latencyMs: number;
+  authHeader: string | null;
+  origin: 'cloudflare-edge' | 'browser-webcrypto-fallback';
+  edgeTelemetry?: Record<string, unknown>;
+  responseSummary: Record<string, unknown>;
+}): import('../types').ObservabilitySpan {
+  const redaction = redactJwtTokenPreview(params.authHeader);
+  const edgeTel = params.edgeTelemetry;
+  return {
+    id: `span_${Date.now()}_${randomHexBytes(3)}`,
+    traceparent:
+      (typeof edgeTel?.traceparent === 'string' && edgeTel.traceparent) ||
+      params.traceInfo.traceparent,
+    trace_id:
+      (typeof edgeTel?.trace_id === 'string' && edgeTel.trace_id) ||
+      params.traceInfo.traceId,
+    span_id:
+      (typeof edgeTel?.span_id === 'string' && edgeTel.span_id) ||
+      params.traceInfo.spanId,
+    parent_span_id:
+      (typeof edgeTel?.parent_span_id === 'string' && edgeTel.parent_span_id) ||
+      params.traceInfo.parentSpanId,
+    session_id: params.sessionId,
+    method: 'POST',
+    path: params.path,
+    status: params.status,
+    latency_ms:
+      typeof edgeTel?.latency_ms === 'number' ? edgeTel.latency_ms : params.latencyMs,
+    timestamp: new Date().toISOString(),
+    otlp_export:
+      edgeTel?.otlp_export === 'configured' ? 'configured' : 'in-lab-only',
+    redacted_auth_header:
+      typeof edgeTel?.redacted_auth_header === 'string'
+        ? edgeTel.redacted_auth_header
+        : redaction.redacted,
+    redaction_applied:
+      typeof edgeTel?.redaction_applied === 'boolean'
+        ? edgeTel.redaction_applied
+        : redaction.changed,
+    execution_origin: params.origin,
+    response_summary: params.responseSummary
+  };
+}
+
+export async function callStage1ExchangeApi(
+  state: PlaygroundState,
+  sessionId: string,
+  attackMode: Stage1AttackMode = 'NONE'
+): Promise<AgenticEdgeCallResult> {
+  const path = '/api/agentic-transaction/exchange';
+  const traceInfo = buildTraceparentFromExisting(state.traceparent);
+  const localNext = executeStage1TokenExchange(
+    { ...state, traceparent: traceInfo.traceparent },
+    attackMode
+  );
+  const rawJag = localNext.token_bundle?.okta_id_jag_jwt.raw_jwt;
+  const authHeader = rawJag ? `Bearer ${rawJag}` : null;
+
+  const edgeRes = await tryEdgePost(path, sessionId, traceInfo.traceparent, authHeader, {
+    persona: state.persona,
+    order_id: state.selected_order_id,
+    attack_mode: attackMode
+  });
+
+  const httpStatus = edgeRes.handledByEdge
+    ? edgeRes.status
+    : attackMode === 'NONE'
+      ? 200
+      : 403;
+
+  const nextState: PlaygroundState =
+    edgeRes.handledByEdge && edgeRes.json?.token_bundle
+      ? {
+          ...localNext,
+          token_bundle: edgeRes.json.token_bundle as TokenExchangeBundle
+        }
+      : localNext;
+
+  savePlaygroundState(nextState);
+
+  const span = buildObservabilitySpan({
+    path,
+    sessionId,
+    traceInfo,
+    status: httpStatus,
+    latencyMs: edgeRes.latencyMs,
+    authHeader,
+    origin: edgeRes.handledByEdge ? 'cloudflare-edge' : 'browser-webcrypto-fallback',
+    edgeTelemetry: edgeRes.json?._telemetry as Record<string, unknown> | undefined,
+    responseSummary: {
+      status: nextState.token_bundle?.status,
+      expires_in: 900,
+      stripped_at_frontdoor:
+        nextState.token_bundle?.inbound_auth0_jwt.stripped_at_frontdoor,
+      attack_mode: attackMode,
+      error_code: nextState.token_bundle?.error_code || null,
+      okta_aud: nextState.token_bundle?.okta_id_jag_jwt.payload.aud,
+      aws_assumed_role: nextState.token_bundle?.aws_sts_session.assumed_role_arn,
+      kv_ttl_seconds: 3600
+    }
+  });
+
+  return {
+    ok: httpStatus >= 200 && httpStatus < 300,
+    status: httpStatus,
+    nextState,
+    span
+  };
+}
+
+export async function callStage2ExecuteApi(
+  state: PlaygroundState,
+  sessionId: string,
+  scenario: Stage2Scenario
+): Promise<AgenticEdgeCallResult> {
+  const path = '/api/agentic-transaction/execute';
+  const traceInfo = buildTraceparentFromExisting(state.traceparent);
+  const localNext = executeStage2McpPolicy(
+    { ...state, traceparent: traceInfo.traceparent },
+    scenario
+  );
+  const rawJag = state.token_bundle?.okta_id_jag_jwt.raw_jwt;
+  const authHeader = rawJag ? `Bearer ${rawJag}` : null;
+
+  const edgeRes = await tryEdgePost(path, sessionId, traceInfo.traceparent, authHeader, {
+    persona: state.persona,
+    order_id: state.selected_order_id,
+    scenario
+  });
+
+  const decision = localNext.mcp_result?.overall_decision;
+  const fallbackStatus =
+    decision === 'DENIED_RBAC' || decision === 'DENIED_DLP'
+      ? 403
+      : decision === 'ESCALATED_HITL'
+        ? 202
+        : 200;
+
+  const httpStatus = edgeRes.handledByEdge ? edgeRes.status : fallbackStatus;
+
+  const nextState: PlaygroundState =
+    edgeRes.handledByEdge && edgeRes.json?.mcp_result
+      ? {
+          ...localNext,
+          mcp_result: edgeRes.json.mcp_result as McpEvaluationResult
+        }
+      : localNext;
+
+  savePlaygroundState(nextState);
+
+  const span = buildObservabilitySpan({
+    path,
+    sessionId,
+    traceInfo,
+    status: httpStatus,
+    latencyMs: edgeRes.latencyMs,
+    authHeader,
+    origin: edgeRes.handledByEdge ? 'cloudflare-edge' : 'browser-webcrypto-fallback',
+    edgeTelemetry: edgeRes.json?._telemetry as Record<string, unknown> | undefined,
+    responseSummary: {
+      scenario,
+      overall_decision: nextState.mcp_result?.overall_decision,
+      rbac_status: nextState.mcp_result?.rbac_status,
+      dlp_status: nextState.mcp_result?.dlp_status,
+      dlp_matched_rule: nextState.mcp_result?.dlp_matched_rule || null,
+      hitl_status: nextState.mcp_result?.hitl_status,
+      hitl_ticket_id: nextState.mcp_result?.hitl_ticket_id || null,
+      kv_ttl_seconds: 3600
+    }
+  });
+
+  return {
+    ok: httpStatus >= 200 && httpStatus < 300,
+    status: httpStatus,
+    nextState,
+    span
+  };
+}
+
+export async function callStage3ApproveApi(
+  state: PlaygroundState,
+  sessionId: string,
+  params:
+    | {
+        action: 'bedrock_advisory';
+        orderId: string;
+        simulateTimeout?: boolean;
+      }
+    | {
+        action: 'hitl_callback';
+        orderId: string;
+        decision: 'APPROVED' | 'DENIED';
+        justification: string;
+        tokenValid: boolean;
+      }
+): Promise<AgenticEdgeCallResult> {
+  const path = '/api/agentic-transaction/approve';
+  const traceInfo = buildTraceparentFromExisting(state.traceparent);
+  const rawJag = state.token_bundle?.okta_id_jag_jwt.raw_jwt;
+  const authHeader = rawJag ? `Bearer ${rawJag}` : null;
+
+  const localNext =
+    params.action === 'bedrock_advisory'
+      ? executeStage3BedrockAudit(
+          { ...state, traceparent: traceInfo.traceparent },
+          params.orderId,
+          Boolean(params.simulateTimeout)
+        )
+      : executeStage3HitlCallback(
+          { ...state, traceparent: traceInfo.traceparent },
+          params.orderId,
+          params.decision,
+          params.justification,
+          params.tokenValid
+        );
+
+  const requestBody: Record<string, unknown> =
+    params.action === 'bedrock_advisory'
+      ? {
+          action: 'bedrock_advisory',
+          order_id: params.orderId,
+          simulate_timeout: Boolean(params.simulateTimeout)
+        }
+      : {
+          action: 'hitl_callback',
+          order_id: params.orderId,
+          decision: params.decision,
+          justification: params.justification,
+          callback_token_valid: params.tokenValid
+        };
+
+  const edgeRes = await tryEdgePost(
+    path,
+    sessionId,
+    traceInfo.traceparent,
+    authHeader,
+    requestBody
+  );
+
+  const fallbackStatus =
+    params.action === 'bedrock_advisory'
+      ? params.simulateTimeout
+        ? 504
+        : 200
+      : params.tokenValid
+        ? 200
+        : 401;
+
+  const httpStatus = edgeRes.handledByEdge ? edgeRes.status : fallbackStatus;
+
+  savePlaygroundState(localNext);
+
+  const updatedOrder = localNext.erp_records.find((r) => r.order_id === params.orderId);
+
+  const span = buildObservabilitySpan({
+    path,
+    sessionId,
+    traceInfo,
+    status: httpStatus,
+    latencyMs: edgeRes.latencyMs,
+    authHeader,
+    origin: edgeRes.handledByEdge ? 'cloudflare-edge' : 'browser-webcrypto-fallback',
+    edgeTelemetry: edgeRes.json?._telemetry as Record<string, unknown> | undefined,
+    responseSummary:
+      params.action === 'bedrock_advisory'
+        ? {
+            action: 'bedrock_advisory',
+            order_id: params.orderId,
+            http_status: httpStatus,
+            aws_request_id: localNext.bedrock_sigv4_inspection?.aws_request_id,
+            record_status: updatedOrder?.current_status,
+            kv_ttl_seconds: 3600
+          }
+        : {
+            action: 'hitl_callback',
+            order_id: params.orderId,
+            http_status: httpStatus,
+            decision: params.decision,
+            callback_token_valid: params.tokenValid,
+            record_status: updatedOrder?.current_status,
+            kv_ttl_seconds: 3600
+          }
+  });
+
+  return {
+    ok: httpStatus >= 200 && httpStatus < 300,
+    status: httpStatus,
+    nextState: localNext,
+    span
+  };
+}
+

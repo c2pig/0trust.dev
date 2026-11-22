@@ -1,11 +1,14 @@
 import {
+  DataByokApiAction,
   DlpEvaluationResult,
   DlpFinding,
   DecryptVerificationResult,
   EncryptedEnvelopeRecord,
   LAB7_DLP_RULES,
+  SharedKeyTrapResult,
   TenantKeyState
 } from '../contracts/dataByokContract';
+import { ObservabilitySpan } from '../types';
 
 const tenantKekStore = new Map<string, CryptoKey>();
 const tokenVault = new Map<string, { classification: string; masked_preview: string }>();
@@ -395,4 +398,238 @@ export function getTokenVaultSnapshot(): Array<{
     classification: info.classification,
     masked_preview: info.masked_preview
   }));
+}
+
+export function createDataByokSessionId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return `vis_byok_${toHex(bytes)}`;
+}
+
+export function evaluateSharedKeyBlastRadiusTrap(
+  tenantId: string,
+  correlationId: string,
+  traceparent: string
+): SharedKeyTrapResult {
+  return {
+    status: 'SHARED_KEY_BLAST_RADIUS_BLOCKED',
+    http_status: 409,
+    error_code: 'SHARED_KEK_COLLATERAL_BLAST_RADIUS',
+    target_tenant: tenantId,
+    collateral_tenants_affected: ['tenant-emea-99', 'tenant-amer-42'],
+    collateral_records_at_risk: 14820,
+    invariant: 'BYOK_PER_TENANT_KEK_ISOLATION',
+    message:
+      'Blast-Radius Trap Triggered: Revoking a Shared Global KEK to erase one customer destroys data for 2 innocent sibling tenants (tenant-emea-99, tenant-amer-42). Enforce per-tenant AES-KW-256 KEK isolation with tenant-bound AAD.',
+    correlation_id: correlationId,
+    traceparent,
+    triggered_at: new Date().toISOString()
+  };
+}
+
+export function createDataByokLocalSpan(options: {
+  sessionId: string;
+  method: string;
+  path: string;
+  status: number;
+  latencyMs: number;
+  traceparent: string;
+  responseSummary: Record<string, unknown>;
+}): ObservabilitySpan {
+  const spanBytes = crypto.getRandomValues(new Uint8Array(5));
+  const traceParts = options.traceparent.split('-');
+  return {
+    id: `span_${toHex(spanBytes)}`,
+    traceparent: options.traceparent,
+    trace_id: traceParts[1] || toHex(crypto.getRandomValues(new Uint8Array(16))),
+    span_id: traceParts[2] || toHex(crypto.getRandomValues(new Uint8Array(8))),
+    parent_span_id: '0000000000000000',
+    session_id: options.sessionId,
+    method: options.method,
+    path: options.path,
+    status: options.status,
+    latency_ms: Math.max(1, options.latencyMs),
+    timestamp: new Date().toISOString(),
+    otlp_export: 'in-lab-only',
+    redacted_auth_header: null,
+    redaction_applied: false,
+    execution_origin: 'browser-webcrypto-fallback',
+    response_summary: options.responseSummary
+  };
+}
+
+export interface DataByokApiCallResult<T = Record<string, unknown>> {
+  ok: boolean;
+  status: number;
+  data: T;
+  span: ObservabilitySpan;
+}
+
+let byokEdgeApiAvailable: boolean | null = null;
+
+function sanitizeSummary(data: Record<string, unknown>): Record<string, unknown> {
+  const clone: Record<string, unknown> = { ...data };
+  delete clone._telemetry;
+  return clone;
+}
+
+export async function callDataByokApi<T = Record<string, unknown>>(options: {
+  sessionId: string;
+  action: DataByokApiAction;
+  tenantId?: string;
+  correlationId?: string;
+  traceparent?: string;
+  rawPayload?: Record<string, string>;
+  envelope?: EncryptedEnvelopeRecord;
+}): Promise<DataByokApiCallResult<T>> {
+  const path = '/api/data-byok/tokenize';
+  const freshTrace = createTraceContext();
+  const traceparent = options.traceparent || freshTrace.traceparent;
+  const correlationId = options.correlationId || freshTrace.correlation_id;
+  const tenantId = options.tenantId || 'tenant-apac-01';
+  const start = performance.now();
+
+  if (typeof window !== 'undefined' && byokEdgeApiAvailable === null) {
+    try {
+      const probe = await fetch('/api/state', { method: 'GET' });
+      const probeCt = probe.headers.get('Content-Type') || '';
+      byokEdgeApiAvailable = probeCt.includes('application/json');
+    } catch {
+      byokEdgeApiAvailable = false;
+    }
+  }
+
+  if (!(typeof window !== 'undefined' && byokEdgeApiAvailable === false)) {
+    try {
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Session-Id': options.sessionId,
+          traceparent
+        },
+        body: JSON.stringify({
+          action: options.action,
+          sessionId: options.sessionId,
+          tenant_id: tenantId,
+          correlation_id: correlationId,
+          raw_payload: options.rawPayload,
+          envelope: options.envelope
+        })
+      });
+
+      const contentType = res.headers.get('Content-Type') || '';
+      if (contentType.includes('application/json')) {
+        if (typeof window !== 'undefined' && byokEdgeApiAvailable === null) {
+          byokEdgeApiAvailable = true;
+        }
+        const json = (await res.json()) as Record<string, unknown>;
+        const t = json._telemetry as Record<string, unknown> | undefined;
+        const traceParts = traceparent.split('-');
+        const span: ObservabilitySpan = {
+          id: `span_${toHex(crypto.getRandomValues(new Uint8Array(5)))}`,
+          traceparent: String(t?.traceparent || traceparent),
+          trace_id: String(t?.trace_id || traceParts[1]),
+          span_id: String(t?.span_id || traceParts[2]),
+          parent_span_id: String(t?.parent_span_id || '0000000000000000'),
+          session_id: String(t?.session_id || options.sessionId),
+          method: 'POST',
+          path: `${path} (${options.action})`,
+          status: res.status,
+          latency_ms: Number(t?.latency_ms || Math.max(1, Math.round(performance.now() - start))),
+          timestamp: String(t?.timestamp || new Date().toISOString()),
+          otlp_export: t?.otlp_export === 'configured' ? 'configured' : 'in-lab-only',
+          redacted_auth_header: null,
+          redaction_applied: false,
+          execution_origin: 'cloudflare-edge',
+          response_summary: sanitizeSummary(json)
+        };
+        return {
+          ok: res.ok,
+          status: res.status,
+          data: json as T,
+          span
+        };
+      }
+      if (typeof window !== 'undefined' && byokEdgeApiAvailable === null) {
+        byokEdgeApiAvailable = false;
+      }
+    } catch {
+      if (typeof window !== 'undefined' && byokEdgeApiAvailable === null) {
+        byokEdgeApiAvailable = false;
+      }
+    }
+  }
+
+  // Browser WebCrypto Fallback (for `vite dev`)
+  let fbStatus = 200;
+  let fbData: Record<string, unknown> = {};
+
+  if (options.action === 'revoke_shared_kek_trap') {
+    const trap = evaluateSharedKeyBlastRadiusTrap(tenantId, correlationId, traceparent);
+    fbStatus = 409;
+    fbData = { ...trap };
+  } else if (options.action === 'revoke_kek') {
+    fbStatus = 200;
+    fbData = {
+      status: 'KEK_REVOKED',
+      http_status: 200,
+      tenant_id: tenantId,
+      key_id: `kek-${tenantId}-v1`,
+      sibling_tenants_impacted: 0,
+      sibling_tenants: [
+        { tenant_id: 'tenant-emea-99', status: 'ACTIVE' },
+        { tenant_id: 'tenant-amer-42', status: 'ACTIVE' }
+      ],
+      storage: 'browser-fallback',
+      kv_ttl_seconds: 3600,
+      correlation_id: correlationId,
+      traceparent,
+      revoked_at: new Date().toISOString()
+    };
+  } else if (options.action === 'store_envelope') {
+    fbStatus = 200;
+    fbData = {
+      status: 'ENVELOPE_STORED',
+      http_status: 200,
+      record_id: options.envelope?.record_id || 'rec-unknown',
+      tenant_id: options.envelope?.tenant_id || tenantId,
+      key_id: options.envelope?.key_id || `kek-${tenantId}-v1`,
+      envelope: options.envelope,
+      storage: 'browser-fallback',
+      kv_ttl_seconds: 3600,
+      correlation_id: correlationId,
+      traceparent,
+      stored_at: new Date().toISOString()
+    };
+  } else {
+    const dlp = await evaluateEdgeDlp(
+      options.rawPayload || {},
+      correlationId,
+      traceparent
+    );
+    fbStatus = dlp.http_status;
+    fbData = {
+      ...dlp,
+      error_code: dlp.status === 'BLOCK' ? 'DLP_SECRET_BLOCKED' : undefined,
+      storage: 'browser-fallback',
+      kv_ttl_seconds: 3600
+    };
+  }
+
+  const span = createDataByokLocalSpan({
+    sessionId: options.sessionId,
+    method: 'POST',
+    path: `${path} (${options.action})`,
+    status: fbStatus,
+    latencyMs: Math.round(performance.now() - start),
+    traceparent,
+    responseSummary: fbData
+  });
+
+  return {
+    ok: fbStatus >= 200 && fbStatus < 300,
+    status: fbStatus,
+    data: fbData as unknown as T,
+    span
+  };
 }
