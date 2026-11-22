@@ -43,20 +43,21 @@ flowchart LR
 flowchart TD
     Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml (PR Drift Gate)"]
     Dev -->|"Merge to main"| Deploy["deploy.yml (Vite Build + Wrangler Direct Upload)"]
+    LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch)"| SyncHub["sync-from-lab.yml (Manifest & Shell Gate)"]
     InfraPR["Terraform Changes (infra/terraform/)"] -->|"Push / Dispatch"| TF["terraform.yml (Cloudflare Provider v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml"]
 
     subgraph Cloudflare ["Cloudflare Edge (Model 1 Master Hub + lab.0trust.dev Router Worker + 4 Lab Pages Projects)"]
         DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
         Router["Router Worker: 0trust-lab-router (workers/lab-router/ · lab.0trust.dev/* -> *.pages.dev)"]
-        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + src/shell/ + labManifest.ts)"]
+        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + packages/lab-shell + labManifest.ts)"]
         MW["Portable Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
         FnLab1["0trust-lab-workforce-journey: /workforce-journey & /api/workforce-journey/*"]
         FnLab2["0trust-lab-agentic-transaction: /agentic-transaction & /api/agentic-transaction/*"]
         FnLab7["0trust-lab-data-byok: /data-byok & /api/data-byok/tokenize"]
         FnLab9["0trust-lab-resilience-tabletop: /resilience-tabletop & /api/resilience/probe-delete"]
         FnReset["Master Hub Function: /api/admin/reset"]
-        KV["Shared Workers KV (managed-infrastructure STATE_KV: playground + lab1:* + lab2:* + lab7:* + lab9:*)"]
+        KV["Shared Workers KV (c2pig/managed-infrastructure STATE_KV + modules/cloudflare-pages-lab)"]
     end
 
     Deploy --> Pages

@@ -1,0 +1,55 @@
+name: Sync & Validate From Standalone Lab
+
+on:
+  repository_dispatch:
+    types: [lab_contract_updated]
+  workflow_dispatch:
+    inputs:
+      lab_repo:
+        description: Optional lab repository (e.g. c2pig/0trust-lab-workforce-journey) to validate; leave empty for all labs
+        required: false
+        default: ''
+
+jobs:
+  validate-lab-sync:
+    name: Validate Lab Manifest & Shell Alignment
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout hub repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate lab.manifest.json alignment
+        env:
+          DISPATCH_REPO: ${{ github.event.client_payload.repo || github.event.inputs.lab_repo }}
+          DISPATCH_SHA: ${{ github.event.client_payload.sha }}
+          DISPATCH_FILES: ${{ github.event.client_payload.changed_files }}
+        run: |
+          if [ -n "$DISPATCH_REPO" ]; then
+            echo "Triggered for lab repo: $DISPATCH_REPO (sha: ${DISPATCH_SHA:-n/a})"
+            echo "Changed files: ${DISPATCH_FILES:-n/a}"
+            node scripts/validate-lab-manifests.mjs --repo "$DISPATCH_REPO"
+          else
+            node scripts/validate-lab-manifests.mjs
+          fi
+
+      - name: Verify @0trust/lab-shell parity across labs
+        env:
+          DISPATCH_REPO: ${{ github.event.client_payload.repo || github.event.inputs.lab_repo }}
+        run: |
+          if [ -n "$DISPATCH_REPO" ]; then
+            node scripts/sync-lab-shell.mjs --check --remote --repo "$DISPATCH_REPO"
+          else
+            node scripts/sync-lab-shell.mjs --check --remote
+          fi
