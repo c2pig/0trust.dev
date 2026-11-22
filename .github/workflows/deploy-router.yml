@@ -1,0 +1,33 @@
+name: Deploy Lab Router Worker (lab.0trust.dev)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'workers/lab-router/**'
+      - '.github/workflows/deploy-router.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: "cloudflare-worker-0trust-lab-router"
+  cancel-in-progress: true
+
+jobs:
+  deploy-router:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 0trust.dev
+        uses: actions/checkout@v4
+
+      - name: Deploy 0trust-lab-router Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/lab-router
+          command: deploy
