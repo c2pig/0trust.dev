@@ -68,15 +68,15 @@
   <!-- Vertical Arrows: Experience -> Platform -->
   <line x1="218" y1="264" x2="218" y2="322" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
   <rect x="115" y="278" width="206" height="22" rx="4" fill="#eff6ff" stroke="#bfdbfe" />
-  <text x="218" y="293" fill="#1e40af" font-size="10.5" font-weight="600" font-family="monospace" text-anchor="middle">POST /api/lab1/login-provision</text>
+  <text x="218" y="293" fill="#1e40af" font-size="10.5" font-weight="600" font-family="monospace" text-anchor="middle">POST /api/workforce-journey/login-provision</text>
 
   <line x1="600" y1="264" x2="600" y2="322" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
   <rect x="512" y="278" width="176" height="22" rx="4" fill="#eff6ff" stroke="#bfdbfe" />
-  <text x="600" y="293" fill="#1e40af" font-size="10.5" font-weight="600" font-family="monospace" text-anchor="middle">POST /api/lab1/request-jit</text>
+  <text x="600" y="293" fill="#1e40af" font-size="10.5" font-weight="600" font-family="monospace" text-anchor="middle">POST /api/workforce-journey/request-jit</text>
 
   <line x1="982" y1="264" x2="982" y2="322" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
   <rect x="862" y="278" width="240" height="22" rx="4" fill="#eff6ff" stroke="#bfdbfe" />
-  <text x="982" y="293" fill="#1e40af" font-size="10.5" font-weight="600" font-family="monospace" text-anchor="middle">POST /api/lab1/protected &amp; /logout</text>
+  <text x="982" y="293" fill="#1e40af" font-size="10.5" font-weight="600" font-family="monospace" text-anchor="middle">POST /api/workforce-journey/protected &amp; /logout</text>
 
   <!-- ====================================================================== -->
   <!-- LAYER 2 (MIDDLE): PLATFORM & IDP LAYER -->

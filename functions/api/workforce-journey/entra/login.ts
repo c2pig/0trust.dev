@@ -34,7 +34,7 @@ export async function onRequestGet(context: {
   const state = randomBase64Url(16);
   const codeVerifier = randomBase64Url(32);
   const codeChallenge = await pkceS256Challenge(codeVerifier);
-  const redirectUri = `${origin}/api/lab1/entra/callback`;
+  const redirectUri = `${origin}/api/workforce-journey/entra/callback`;
 
   if (context.env.STATE_KV) {
     await context.env.STATE_KV.put(

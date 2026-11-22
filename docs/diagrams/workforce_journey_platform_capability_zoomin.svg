@@ -43,7 +43,7 @@
   <rect x="454" y="124" width="372" height="78" rx="7" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="468" y="143" fill="#0f172a" font-size="12.5" font-weight="700">Step 2: Request 15m JIT Elevation Token</text>
   <text x="468" y="160" fill="#475569" font-size="11.5">Single-Column Wizard · Authorization: Bearer · ttl: 900s</text>
-  <text x="468" y="176" fill="#1d4ed8" font-size="10.5" font-weight="600" font-family="monospace">POST /api/lab1/request-jit</text>
+  <text x="468" y="176" fill="#1d4ed8" font-size="10.5" font-weight="600" font-family="monospace">POST /api/workforce-journey/request-jit</text>
   <rect x="468" y="182" width="344" height="16" rx="3" fill="#e2e8f0" />
   <text x="474" y="193" fill="#334155" font-size="9.5" font-family="monospace">repo: c2pig/0trust.dev · src/pages/WorkforceLabPage.tsx</text>
 
@@ -54,7 +54,7 @@
   <rect x="856" y="124" width="372" height="78" rx="7" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="870" y="143" fill="#0f172a" font-size="12.5" font-weight="700">Step 3: Protected Call → Universal Logout → Replay</text>
   <text x="870" y="160" fill="#475569" font-size="11.5">Test token (200) → Revoke session → Replay same token (401)</text>
-  <text x="870" y="176" fill="#1d4ed8" font-size="10.5" font-weight="600" font-family="monospace">POST /api/lab1/protected-call &amp; /logout</text>
+  <text x="870" y="176" fill="#1d4ed8" font-size="10.5" font-weight="600" font-family="monospace">POST /api/workforce-journey/protected-call &amp; /logout</text>
   <rect x="870" y="182" width="344" height="16" rx="3" fill="#e2e8f0" />
   <text x="876" y="193" fill="#334155" font-size="9.5" font-family="monospace">repo: c2pig/0trust.dev · src/pages/WorkforceLabPage.tsx</text>
 
@@ -100,7 +100,7 @@
   <rect x="52" y="424" width="372" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
   <text x="68" y="446" fill="#0f172a" font-size="13.5" font-weight="700">A. Joiner Provisioning &amp; SoD Engine</text>
   <rect x="68" y="454" width="340" height="17" rx="3" fill="#dbeafe" />
-  <text x="74" y="466" fill="#1e40af" font-size="9.5" font-family="monospace">c2pig/0trust.dev · functions/api/lab1/login-provision.ts</text>
+  <text x="74" y="466" fill="#1e40af" font-size="9.5" font-family="monospace">c2pig/0trust.dev · functions/api/workforce-journey/login-provision.ts</text>
 
   <rect x="68" y="478" width="340" height="42" rx="6" fill="#ffffff" stroke="#e2e8f0" />
   <text x="78" y="495" fill="#dc2626" font-size="11.5" font-weight="700">1. Separation of Duties (SoD) Rule Matrix</text>
@@ -118,7 +118,7 @@
   <rect x="454" y="424" width="372" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
   <text x="470" y="446" fill="#0f172a" font-size="13.5" font-weight="700">B. JIT Elevation Authority (15m PIM)</text>
   <rect x="470" y="454" width="340" height="17" rx="3" fill="#dbeafe" />
-  <text x="476" y="466" fill="#1e40af" font-size="9.5" font-family="monospace">c2pig/0trust.dev · functions/api/lab1/request-jit.ts</text>
+  <text x="476" y="466" fill="#1e40af" font-size="9.5" font-family="monospace">c2pig/0trust.dev · functions/api/workforce-journey/request-jit.ts</text>
 
   <rect x="470" y="478" width="340" height="42" rx="6" fill="#ffffff" stroke="#e2e8f0" />
   <text x="480" y="495" fill="#0f172a" font-size="11.5" font-weight="700">1. Verify Presented Session JWT</text>
@@ -136,7 +136,7 @@
   <rect x="856" y="424" width="372" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
   <text x="872" y="446" fill="#0f172a" font-size="13.5" font-weight="700">C. Protected API &amp; CAEP Revocation</text>
   <rect x="872" y="454" width="340" height="17" rx="3" fill="#dbeafe" />
-  <text x="878" y="466" fill="#1e40af" font-size="9.5" font-family="monospace">c2pig/0trust.dev · functions/api/lab1/protected &amp; logout</text>
+  <text x="878" y="466" fill="#1e40af" font-size="9.5" font-family="monospace">c2pig/0trust.dev · functions/api/workforce-journey/protected &amp; logout</text>
 
   <rect x="872" y="478" width="340" height="42" rx="6" fill="#ffffff" stroke="#e2e8f0" />
   <text x="882" y="495" fill="#0f172a" font-size="11.5" font-weight="700">1. Protected Resource Gatekeeper</text>

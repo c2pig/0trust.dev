@@ -38,7 +38,7 @@ export async function onRequestGet(context: {
   }
 
   let codeVerifier = '';
-  let redirectUri = `${origin}/api/lab1/entra/callback`;
+  let redirectUri = `${origin}/api/workforce-journey/entra/callback`;
   if (context.env.STATE_KV) {
     const raw = await context.env.STATE_KV.get(`lab1:pkce:${state}`);
     if (!raw) {
