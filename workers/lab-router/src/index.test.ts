@@ -193,6 +193,14 @@ describe('0trust-lab-router worker', () => {
     );
   });
 
+  it('normalizes double slashes after /<slug> to prevent scheme-relative SSRF', async () => {
+    const req = new Request('https://lab.0trust.dev/workforce-journey//evil.com/steal');
+    await worker.fetch(req, {});
+
+    assert.ok(captured);
+    assert.equal(captured.url, 'https://0trust-lab-workforce-journey.pages.dev/evil.com/steal');
+  });
+
   it('returns 404 JSON for unknown routes', async () => {
     const res = await worker.fetch(new Request('https://lab.0trust.dev/unknown-lab/test'));
     assert.equal(res.status, 404);

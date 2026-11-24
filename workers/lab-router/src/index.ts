@@ -123,7 +123,7 @@ export function resolveUpstream(url: URL, routes: LabRouteTarget[]): ResolvedUps
   for (const route of routes) {
     const slugPrefix = `/${route.slug}`;
     if (pathname === slugPrefix || pathname.startsWith(`${slugPrefix}/`)) {
-      const strippedPath = pathname.slice(slugPrefix.length) || '/';
+      const strippedPath = (pathname.slice(slugPrefix.length) || '/').replace(/^\/+/, '/');
       if (isApiPath(strippedPath)) {
         const targetOrigin = route.cloudRunOrigin || route.pagesOrigin;
         return {
