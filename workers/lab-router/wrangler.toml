@@ -11,7 +11,7 @@ routes = [
 # Leave empty ("") to fall back to the lab's Cloudflare Pages origin (*.pages.dev).
 # Provision LAB_ROUTER_SECRET via `wrangler secret put LAB_ROUTER_SECRET` (never commit secrets).
 [vars]
-CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY = "https://0trust-lab-workforce-journey-u62y2eekra-uc.a.run.app"
+CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY = "https://zerotrust-lab-workforce-journey-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION = ""
 CLOUD_RUN_ORIGIN_DATA_BYOK = ""
 CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP = ""
