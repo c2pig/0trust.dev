@@ -6,3 +6,17 @@ workers_dev = true
 routes = [
   { pattern = "lab.0trust.dev/*", zone_name = "0trust.dev" }
 ]
+
+# Per-lab GCP Cloud Run API origins for incremental cutover.
+# Leave empty ("") to fall back to the lab's Cloudflare Pages origin (*.pages.dev).
+# Provision LAB_ROUTER_SECRET via `wrangler secret put LAB_ROUTER_SECRET` (never commit secrets).
+[vars]
+CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY = ""
+CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION = ""
+CLOUD_RUN_ORIGIN_DATA_BYOK = ""
+CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP = ""
+CLOUD_RUN_ORIGIN_SECOPS_RESILIENCE = ""
+CLOUD_RUN_ORIGIN_DEVSECOPS_GATEKEEPER = ""
+CLOUD_RUN_ORIGIN_SASE_TUNNEL = ""
+CLOUD_RUN_ORIGIN_SECOPS_SOAR = ""
+CLOUD_RUN_ORIGIN_GRC_COMPLIANCE = ""

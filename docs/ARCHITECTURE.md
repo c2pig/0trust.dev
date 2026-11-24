@@ -1,6 +1,6 @@
 # 0trust.dev Architecture Diagrams
 
-This document is kept automatically synchronized with `src/`, `functions/`, `infra/`, and `.github/workflows/`.
+This document is kept automatically synchronized with `src/`, `functions/`, `workers/`, `infra/`, and `.github/workflows/`.
 
 ---
 
@@ -52,59 +52,45 @@ flowchart LR
 flowchart TD
     Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml (PR Drift Gate)"]
     Dev -->|"Merge to main"| Deploy["deploy.yml (Vite Build + Wrangler Direct Upload)"]
+    RouterPR["Router Changes (workers/lab-router/)"] -->|"Push to main"| DeployRouter["deploy-router.yml (Wrangler Worker Deploy)"]
     LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch)"| SyncHub["sync-from-lab.yml (Manifest & Shell Gate)"]
     InfraPR["Terraform Changes (infra/terraform/)"] -->|"Push / Dispatch"| TF["terraform.yml (Cloudflare Provider v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml"]
 
-    subgraph Cloudflare ["Cloudflare Edge (Model 1 Master Hub + lab.0trust.dev Router Worker + 9 Lab Pages Projects)"]
+    subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + 9 Lab Static SPAs)"]
         DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
-        Router["Router Worker: 0trust-lab-router (workers/lab-router/ · lab.0trust.dev/* -> *.pages.dev)"]
+        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Splits static SPA -> *.pages.dev & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)"]
         Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + packages/lab-shell + labManifest.ts)"]
         MW["Portable Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
-        FnLab1["0trust-lab-workforce-journey: /workforce-journey & /api/workforce-journey/*"]
-        FnLab2["0trust-lab-agentic-transaction: /agentic-transaction & /api/agentic-transaction/*"]
-        FnLab3["0trust-lab-secops-resilience: /secops-resilience & /api/secops-resilience/*"]
-        FnLab4["0trust-lab-devsecops-gatekeeper: /devsecops-gatekeeper & /api/devsecops-gatekeeper/*"]
-        FnLab5["0trust-lab-sase-tunnel: /sase-tunnel & /api/sase-tunnel/*"]
-        FnLab6["0trust-lab-secops-soar: /secops-soar & /api/secops-soar/*"]
-        FnLab7["0trust-lab-data-byok: /data-byok & /api/data-byok/tokenize"]
-        FnLab8["0trust-lab-grc-compliance: /grc-compliance & /api/grc-compliance/*"]
-        FnLab9["0trust-lab-resilience-tabletop: /resilience-tabletop & /api/resilience/probe-delete"]
+        LabPages["9 Lab Static SPAs (0trust-lab-*.pages.dev)<br/>workforce-journey · agentic-transaction · secops-resilience · devsecops-gatekeeper<br/>sase-tunnel · secops-soar · data-byok · grc-compliance · resilience-tabletop"]
         FnReset["Master Hub Function: /api/admin/reset"]
-        KV["Shared Workers KV (c2pig/managed-infrastructure STATE_KV + modules/cloudflare-pages-lab)"]
+        KV["Shared Workers KV (c2pig/managed-infrastructure STATE_KV · Hub & Legacy Fallback)"]
+    end
+
+    subgraph GCP ["GCP Serverless Lab Backends (Incremental Rollout: Wave 0 Lab 1 -> Labs 2-9)"]
+        CloudRun["Cloud Run Lab APIs (*.run.app · Node 22 Hono · min_instance_count=0)<br/>Routes: /api/workforce-journey/* .. /api/grc-compliance/* & /api/resilience/*<br/>Enforces constant-time X-Lab-Router-Secret & trusted X-Forwarded-Host"]
+        Firestore["Firestore Native (c2pig/managed-infrastructure · expireAt TTL)<br/>Per-session state & synchronous TTL expiry check"]
     end
 
     Deploy --> Pages
+    DeployRouter --> Router
     TF --> DNS
     TF --> Pages
     TF --> KV
     DNS --> Pages
     DNS --> Router
-    Router --> FnLab1
-    Router --> FnLab2
-    Router --> FnLab3
-    Router --> FnLab4
-    Router --> FnLab5
-    Router --> FnLab6
-    Router --> FnLab7
-    Router --> FnLab8
-    Router --> FnLab9
+    Router -->|"Static SPA: /<slug>/* & /<slug>/assets/*"| LabPages
+    Router -->|"API (when CLOUD_RUN_ORIGIN_* set): /api/<lab>/*, /api/resilience/*, /<slug>/api/*"| CloudRun
+    Router -.->|"API fallback (when CLOUD_RUN_ORIGIN_* unset)"| LabPages
     Pages --> MW
     MW --> FnReset
-    FnLab1 <--> KV
-    FnLab2 <--> KV
-    FnLab3 <--> KV
-    FnLab4 <--> KV
-    FnLab5 <--> KV
-    FnLab6 <--> KV
-    FnLab7 <--> KV
-    FnLab8 <--> KV
-    FnLab9 <--> KV
+    LabPages <-->|"Legacy fallback"| KV
+    CloudRun <--> Firestore
     FnReset --> KV
     ResetWF --> FnReset
 ```
 
-> **Lab 1 Compatibility Note:** `/api/workforce-journey/request-jit` remains intact for backward compatibility alongside the 2-step `jit-submit` / `jit-decision` approval queue backed by `STATE_KV` (`lab1:jit-req:<sid>:<reqId>`).
+> **Lab 1 Compatibility Note:** `/api/workforce-journey/request-jit` remains intact for backward compatibility alongside the 2-step `jit-submit` / `jit-decision` approval queue (`lab1:jit-req:<sid>:<reqId>`), backed by Firestore Native (`expireAt` TTL) on Cloud Run (with `STATE_KV` fallback while `CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY` is unset).
 
 ---
 
