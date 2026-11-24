@@ -62,7 +62,7 @@ describe('0trust-lab-router worker', () => {
     assert.equal(captured.init.redirect, 'manual');
 
     const headers = new Headers(captured.init.headers);
-    assert.equal(headers.get('host'), null);
+    assert.equal(headers.get('host'), '0trust-lab-workforce-journey-abc.a.run.app');
     assert.equal(headers.get('x-forwarded-host'), 'lab.0trust.dev');
     assert.equal(headers.get('x-forwarded-proto'), 'https');
     assert.equal(headers.get('x-lab-router-secret'), 'super-secret-value');

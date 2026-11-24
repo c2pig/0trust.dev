@@ -169,7 +169,7 @@ export default {
     }
 
     const headers = new Headers(request.headers);
-    headers.delete('host');
+    headers.set('host', resolved.url.host);
     headers.delete('x-lab-router-secret');
     headers.set('x-forwarded-host', incomingUrl.host);
     headers.set('x-forwarded-proto', 'https');
