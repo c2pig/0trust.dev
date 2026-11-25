@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Activity, ArrowLeft, ExternalLink, ShieldCheck, Layers, EyeOff, Radio } from 'lucide-react';
+import { LIVE_LAB_MANIFESTS, type LabManifest } from '../contracts/labManifest';
 
 export interface ObservabilityPageProps {
   onBackHome: () => void;
@@ -10,17 +11,26 @@ const PUBLIC_DASHBOARD_URL = (
     ?.VITE_GRAFANA_PUBLIC_DASHBOARD_URL || ''
 ).trim();
 
-const LAB_TELEMETRY_SERVICES = [
-  { slug: 'workforce-journey', label: 'Lab 1 · Workforce Identity', service: 'zerotrust-lab-workforce-journey' },
-  { slug: 'agentic-transaction', label: 'Lab 2 · Agentic ERP Overlay', service: 'zerotrust-lab-agentic-transaction' },
-  { slug: 'secops-resilience', label: 'Lab 3 · AI Threat Defense', service: 'zerotrust-lab-secops-resilience' },
-  { slug: 'devsecops-gatekeeper', label: 'Lab 4 · DevSecOps Gatekeeper', service: 'zerotrust-lab-devsecops-gatekeeper' },
-  { slug: 'sase-tunnel', label: 'Lab 5 · SASE Browser Tunnel', service: 'zerotrust-lab-sase-tunnel' },
-  { slug: 'secops-soar', label: 'Lab 6 · Automated SOAR', service: 'zerotrust-lab-secops-soar' },
-  { slug: 'data-byok', label: 'Lab 7 · Data BYOK Shredding', service: 'zerotrust-lab-data-byok' },
-  { slug: 'grc-compliance', label: 'Lab 8 · GRC & BNM RMiT', service: 'zerotrust-lab-grc-compliance' },
-  { slug: 'resilience-tabletop', label: 'Lab 9 · Chaos Tabletop', service: 'zerotrust-lab-resilience-tabletop' }
+const ORDERED_LAB_IDS: LabManifest['id'][] = [
+  'workforce-journey',
+  'agentic-transaction',
+  'secops-resilience',
+  'devsecops-gatekeeper',
+  'sase-tunnel',
+  'secops-soar',
+  'data-byok',
+  'grc-compliance',
+  'resilience-tabletop'
 ];
+
+const LAB_TELEMETRY_SERVICES = ORDERED_LAB_IDS.map((id, idx) => {
+  const manifest = LIVE_LAB_MANIFESTS[id];
+  return {
+    slug: manifest.id,
+    label: `Lab ${idx + 1} · ${manifest.domainLabel}`,
+    service: `zerotrust-lab-${manifest.id}`
+  };
+});
 
 export const ObservabilityPage: React.FC<ObservabilityPageProps> = ({ onBackHome }) => {
   const [iframeFailed, setIframeFailed] = useState(false);

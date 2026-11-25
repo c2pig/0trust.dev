@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AppRoute } from './types';
-import { LIVE_LAB_MANIFESTS, resolveLabTargetUrl } from './contracts/labManifest';
+import { LIVE_LAB_MANIFESTS, resolveLabTargetUrl, type LabManifest } from './contracts/labManifest';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { ObservabilityPage } from './pages/ObservabilityPage';
@@ -11,32 +11,10 @@ function detectInitialRoute(): AppRoute {
   if (hash.includes('observability') || path.includes('/observability')) {
     return 'observability';
   }
-  if (hash.includes('workforce-journey') || path.includes('workforce-journey')) {
-    return 'workforce-journey';
-  }
-  if (hash.includes('agentic-transaction') || path.includes('agentic-transaction')) {
-    return 'agentic-transaction';
-  }
-  if (hash.includes('data-byok') || path.includes('data-byok')) {
-    return 'data-byok';
-  }
-  if (hash.includes('resilience-tabletop') || path.includes('resilience-tabletop')) {
-    return 'resilience-tabletop';
-  }
-  if (hash.includes('secops-resilience') || path.includes('secops-resilience')) {
-    return 'secops-resilience';
-  }
-  if (hash.includes('devsecops-gatekeeper') || path.includes('devsecops-gatekeeper')) {
-    return 'devsecops-gatekeeper';
-  }
-  if (hash.includes('sase-tunnel') || path.includes('sase-tunnel')) {
-    return 'sase-tunnel';
-  }
-  if (hash.includes('secops-soar') || path.includes('secops-soar')) {
-    return 'secops-soar';
-  }
-  if (hash.includes('grc-compliance') || path.includes('grc-compliance')) {
-    return 'grc-compliance';
+  for (const labId of Object.keys(LIVE_LAB_MANIFESTS) as LabManifest['id'][]) {
+    if (hash.includes(labId) || path.includes(labId)) {
+      return labId;
+    }
   }
   return 'home';
 }
@@ -91,17 +69,7 @@ export default function App() {
       {route === 'observability' ? (
         <ObservabilityPage onBackHome={() => navigate('home')} />
       ) : (
-        <HomePage
-          onLaunchExperience={() => navigate('agentic-transaction')}
-          onLaunchWorkforceLab={() => navigate('workforce-journey')}
-          onLaunchDataByokLab={() => navigate('data-byok')}
-          onLaunchResilienceLab={() => navigate('resilience-tabletop')}
-          onLaunchSecopsResilienceLab={() => navigate('secops-resilience')}
-          onLaunchDevsecopsGatekeeperLab={() => navigate('devsecops-gatekeeper')}
-          onLaunchSaseTunnelLab={() => navigate('sase-tunnel')}
-          onLaunchSecopsSoarLab={() => navigate('secops-soar')}
-          onLaunchGrcComplianceLab={() => navigate('grc-compliance')}
-        />
+        <HomePage onLaunchLab={(labId) => navigate(labId)} />
       )}
     </div>
   );

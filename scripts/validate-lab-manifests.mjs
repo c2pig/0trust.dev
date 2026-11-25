@@ -6,6 +6,7 @@
  * Usage:
  *   node scripts/validate-lab-manifests.mjs            # Fetch from GitHub main
  *   node scripts/validate-lab-manifests.mjs --local    # Read from sibling ../0trust-lab-* dirs
+ *   node scripts/validate-lab-manifests.mjs --local --labs-dir <dir>
  *   node scripts/validate-lab-manifests.mjs --repo c2pig/0trust-lab-workforce-journey
  */
 import fs from 'node:fs';
@@ -15,9 +16,13 @@ import ts from 'typescript';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HUB_ROOT = path.resolve(__dirname, '..');
-const WORKSPACE_ROOT = path.resolve(HUB_ROOT, '..');
-
 const args = process.argv.slice(2);
+const labsDirIdx = args.indexOf('--labs-dir');
+const WORKSPACE_ROOT =
+  labsDirIdx !== -1 && args[labsDirIdx + 1]
+    ? path.resolve(args[labsDirIdx + 1])
+    : path.resolve(HUB_ROOT, '..');
+
 const localMode = args.includes('--local');
 const repoArgIdx = args.indexOf('--repo');
 const repoFilter = repoArgIdx !== -1 ? args[repoArgIdx + 1] : null;
@@ -73,6 +78,7 @@ const COMPARED_FIELDS = [
   'description',
   'repo',
   'routePath',
+  'apiPrefix',
   'standaloneUrl',
   'localDevPort',
   'archetype',

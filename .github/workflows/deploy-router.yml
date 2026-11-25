@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'workers/lab-router/**'
+      - 'src/contracts/labManifest.ts'
+      - 'functions/api/_telemetry.ts'
       - '.github/workflows/deploy-router.yml'
   workflow_dispatch:
 

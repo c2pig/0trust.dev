@@ -24,7 +24,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'cross-cloud-agent-identity',
     pillar: 'Pillar 1: Cross-Cloud Federated Agent Identity',
     status: 'PRODUCTION_POC',
-    url: 'https://github.com/dremdem/cross-cloud-agent-identity',
+    url: 'https://github.com/c2pig/cross-cloud-agent-identity',
     summary:
       'Cryptographic On-Behalf-Of (OBO) identity propagation from Cloud Run Frontdoor through Vertex AI Agent Engine to AWS Bedrock AgentCore via GCP OIDC and AWS STS AssumeRoleWithWebIdentity—with zero static keys.',
     invariants: [
@@ -40,7 +40,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'iam-demo',
     pillar: 'Pillar 2: Enterprise Workforce & Agent IAM (Okta + Auth0)',
     status: 'PRODUCTION_POC',
-    url: 'https://github.com/dremdem/iam-demo',
+    url: 'https://github.com/c2pig/iam-demo',
     summary:
       'Dual-IdP reference architecture uniting Auth0 B2C/CIAM with Okta Workforce Identity, RFC 8693 OAuth 2.0 Token Exchange (ID-JAG), SCIM 2.0 lifecycle automation, and SSF/CAEP continuous session revocation.',
     invariants: [
@@ -55,7 +55,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'agent-governance',
     pillar: 'Pillar 3: MCP Runtime Governance & Policy Interceptor',
     status: 'PRODUCTION_POC',
-    url: 'https://github.com/dremdem/agent-governance',
+    url: 'https://github.com/c2pig/agent-governance',
     summary:
       'Deterministic JSON-RPC 2.0 Model Context Protocol (MCP) policy interceptor enforcing persona-based tool allowlists, regex DLP payload inspection, and financial threshold Human-in-the-Loop (HITL) escalation gates.',
     invariants: [
@@ -70,7 +70,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'now-erp-overlay-app',
     pillar: 'Pillar 4: ServiceNow Order-to-Cash AI Exception Overlay',
     status: 'PRODUCTION_POC',
-    url: 'https://github.com/dremdem/now-erp-overlay-app',
+    url: 'https://github.com/c2pig/now-erp-overlay-app',
     summary:
       'Scoped ServiceNow application (x_ent_erp_ovl) covering all 5 Order-to-Cash stages with Outbound AWS SigV4 Bedrock reasoning and constant-time authenticated asynchronous HITL callback release.',
     invariants: [
@@ -85,7 +85,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'managed-infrastructure',
     pillar: 'Pillar 5: Ephemeral Multi-Cloud IaC & Zero-Drift Contracts',
     status: 'VERIFIED_CONTRACT',
-    url: 'https://github.com/dremdem/managed-infrastructure',
+    url: 'https://github.com/c2pig/managed-infrastructure',
     summary:
       'Modular Terraform stacks codifying AWS-GCP OIDC federation, least-privilege IAM roles, automated .env contract generation, and scheduled weekly canonical state resets to maintain zero-cost hygiene.',
     invariants: [
@@ -100,7 +100,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'attack-vector-navigator',
     pillar: 'Specialized Security Tooling: Adversarial Simulation',
     status: 'ACTIVE_HARNESS',
-    url: 'https://github.com/dremdem/attack-vector-navigator',
+    url: 'https://github.com/c2pig/attack-vector-navigator',
     summary:
       'Interactive MITRE ATLAS & OWASP LLM Top 10 threat modeling navigator mapped to concrete IAM, MCP, and cross-cloud Confused Deputy controls.',
     invariants: [
@@ -113,7 +113,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'ai-test-harness',
     pillar: 'Specialized Security Tooling: Deterministic Eval & Red-Teaming',
     status: 'ACTIVE_HARNESS',
-    url: 'https://github.com/dremdem/ai-test-harness',
+    url: 'https://github.com/c2pig/ai-test-harness',
     summary:
       'Automated regression and adversarial red-team harness verifying agent policy compliance, prompt injection resistance, and schema determinism prior to production release.',
     invariants: [
@@ -126,7 +126,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'quality-gate-demo',
     pillar: 'Specialized Security Tooling: DevSecOps Supply Chain Gates',
     status: 'VERIFIED_CONTRACT',
-    url: 'https://github.com/dremdem/quality-gate-demo',
+    url: 'https://github.com/c2pig/quality-gate-demo',
     summary:
       'CI/CD DevSecOps quality gate enforcing SLSA Level 3 provenance, Cosign container signing, CycloneDX AI-BOM generation, and zero-high-CVE admission policies.',
     invariants: [
@@ -139,7 +139,7 @@ export const PILLAR_REPOSITORIES: PillarRepository[] = [
     name: 'terminal-gpt-mini',
     pillar: 'Specialized Security Tooling: Sandboxed CLI Agent Runtime',
     status: 'ACTIVE_HARNESS',
-    url: 'https://github.com/dremdem/terminal-gpt-mini',
+    url: 'https://github.com/c2pig/terminal-gpt-mini',
     summary:
       'Minimalist, zero-trust CLI agent runtime demonstrating explicit human confirmation gates and strict local command allowlisting for developer workstations.',
     invariants: [

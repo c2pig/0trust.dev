@@ -1,45 +1,83 @@
 #!/usr/bin/env node
 /**
- * Syncs or verifies canonical @0trust/lab-shell files across 0trust.dev and all 4 Model 1 0trust-lab-* repositories.
+ * Syncs or verifies canonical @0trust/lab-shell, observability middleware, and Cloud Run
+ * runtime template files across 0trust.dev and all 9 0trust-lab-* repositories.
  *
  * Usage:
- *   node scripts/sync-lab-shell.mjs --check           # Check local sibling ../0trust-lab-* repos
- *   node scripts/sync-lab-shell.mjs --check --remote  # Check remote GitHub main branches (CI mode)
- *   node scripts/sync-lab-shell.mjs --write           # Copy canonical shell files to local sibling repos
+ *   node scripts/sync-lab-shell.mjs --check                        # Check local sibling ../0trust-lab-* repos
+ *   node scripts/sync-lab-shell.mjs --check --remote               # Check remote GitHub main branches (CI mode)
+ *   node scripts/sync-lab-shell.mjs --write                        # Copy canonical files to local sibling repos
+ *   node scripts/sync-lab-shell.mjs --write --repo <repo-name>     # Sync a single lab repository
+ *   node scripts/sync-lab-shell.mjs --write --labs-dir <dir>       # Override parent directory for sibling repos
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import ts from 'typescript';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HUB_ROOT = path.resolve(__dirname, '..');
-const WORKSPACE_ROOT = path.resolve(HUB_ROOT, '..');
+const DEFAULT_WORKSPACE_ROOT = path.resolve(HUB_ROOT, '..');
 
-const LAB_REPOS = [
-  '0trust-lab-workforce-journey',
-  '0trust-lab-agentic-transaction',
-  '0trust-lab-data-byok',
-  '0trust-lab-resilience-tabletop',
-  '0trust-lab-secops-resilience',
-  '0trust-lab-devsecops-gatekeeper',
-  '0trust-lab-sase-tunnel',
-  '0trust-lab-secops-soar',
-  '0trust-lab-grc-compliance'
-];
+async function loadLabReposFromManifest() {
+  const tsPath = path.join(HUB_ROOT, 'src/contracts/labManifest.ts');
+  const source = fs.readFileSync(tsPath, 'utf8');
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022
+    }
+  }).outputText;
 
-const SHELL_FILES = [
+  const tmpDir = path.join(HUB_ROOT, `.tmp-sync-shell-${process.pid}`);
+  fs.mkdirSync(tmpDir, { recursive: true });
+  const tmpFile = path.join(tmpDir, 'labManifest.mjs');
+  fs.writeFileSync(tmpFile, transpiled, 'utf8');
+  try {
+    const mod = await import(`${pathToFileURL(tmpFile).href}?t=${Date.now()}`);
+    return Object.values(mod.LIVE_LAB_MANIFESTS).map((m) =>
+      String(m.repo).replace(/^c2pig\//, '')
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+const DIRECT_SYNC_FILES = [
   'src/components/RoleSwitcherBar.tsx',
   'src/components/XRayTelemetryDrawer.tsx',
   'src/shell/index.ts',
-  'src/index.css'
+  'src/index.css',
+  'functions/api/_middleware.ts',
+  'functions/api/_telemetry.ts'
+].map((relPath) => ({ source: relPath, target: relPath }));
+
+const TEMPLATE_SYNC_FILES = [
+  { source: 'templates/lab-runtime/kvAdapter.ts', target: 'server/kvAdapter.ts' },
+  { source: 'templates/lab-runtime/origin.ts', target: 'server/origin.ts' },
+  { source: 'templates/lab-runtime/runtime.ts', target: 'server/runtime.ts' },
+  { source: 'templates/lab-runtime/index.ts', target: 'server/index.ts' },
+  { source: 'templates/lab-runtime/Dockerfile', target: 'Dockerfile' }
 ];
+
+const ALL_SYNC_ENTRIES = [...DIRECT_SYNC_FILES, ...TEMPLATE_SYNC_FILES];
+
+const LAB_REPOS = await loadLabReposFromManifest();
 
 const args = new Set(process.argv.slice(2));
 const writeMode = args.has('--write');
 const remoteMode = args.has('--remote');
 const repoArgIdx = process.argv.indexOf('--repo');
-const targetRepoFilter = repoArgIdx !== -1 ? process.argv[repoArgIdx + 1]?.replace(/^c2pig\//, '') : null;
+const targetRepoFilter =
+  repoArgIdx !== -1 ? process.argv[repoArgIdx + 1]?.replace(/^c2pig\//, '') : null;
+const labsDirIdx = process.argv.indexOf('--labs-dir');
+const targetRootIdx = process.argv.indexOf('--target-root');
+const explicitDirIdx = labsDirIdx !== -1 ? labsDirIdx : targetRootIdx;
+const explicitTargetRoot =
+  explicitDirIdx !== -1 && process.argv[explicitDirIdx + 1]
+    ? path.resolve(process.argv[explicitDirIdx + 1])
+    : null;
 
 const reposToProcess = targetRepoFilter
   ? LAB_REPOS.filter((r) => r === targetRepoFilter)
@@ -48,6 +86,23 @@ const reposToProcess = targetRepoFilter
 if (reposToProcess.length === 0) {
   console.error(`Unknown lab repository filter: ${targetRepoFilter}`);
   process.exit(1);
+}
+
+function resolveLocalRepoDir(repo) {
+  if (explicitTargetRoot) {
+    return path.join(explicitTargetRoot, repo);
+  }
+  const candidates = [
+    path.join(DEFAULT_WORKSPACE_ROOT, repo),
+    path.join(process.cwd(), repo),
+    path.resolve(process.cwd(), '..', repo)
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return candidates[0];
 }
 
 function sha256(content) {
@@ -66,10 +121,10 @@ async function fetchRemoteFile(repo, relPath) {
 let driftCount = 0;
 let updatedCount = 0;
 
-for (const relPath of SHELL_FILES) {
-  const canonicalPath = path.join(HUB_ROOT, relPath);
+for (const { source, target } of ALL_SYNC_ENTRIES) {
+  const canonicalPath = path.join(HUB_ROOT, source);
   if (!fs.existsSync(canonicalPath)) {
-    console.error(`Missing canonical shell file: ${canonicalPath}`);
+    console.error(`Missing canonical file: ${canonicalPath}`);
     process.exit(1);
   }
   const canonicalBytes = fs.readFileSync(canonicalPath);
@@ -78,26 +133,30 @@ for (const relPath of SHELL_FILES) {
   for (const repo of reposToProcess) {
     if (remoteMode) {
       try {
-        const remoteBytes = await fetchRemoteFile(repo, relPath);
+        const remoteBytes = await fetchRemoteFile(repo, target);
         const remoteHash = sha256(remoteBytes);
         if (!canonicalBytes.equals(remoteBytes)) {
           driftCount++;
-          console.error(`DRIFT: c2pig/${repo}/${relPath} (${remoteHash}) != 0trust.dev (${canonicalHash})`);
+          console.error(
+            `DRIFT: c2pig/${repo}/${target} (${remoteHash}) != 0trust.dev/${source} (${canonicalHash})`
+          );
         } else {
-          console.log(`OK: c2pig/${repo}/${relPath} (${canonicalHash})`);
+          console.log(`OK: c2pig/${repo}/${target} (${canonicalHash})`);
         }
       } catch (err) {
         driftCount++;
-        console.error(`ERROR: c2pig/${repo}/${relPath} -> ${err.message}`);
+        console.error(`ERROR: c2pig/${repo}/${target} -> ${err.message}`);
       }
       continue;
     }
 
-    const targetPath = path.join(WORKSPACE_ROOT, repo, relPath);
-    if (!fs.existsSync(path.join(WORKSPACE_ROOT, repo))) {
-      console.warn(`SKIP (not cloned locally): ../${repo}`);
+    const repoDir = resolveLocalRepoDir(repo);
+    if (!fs.existsSync(repoDir)) {
+      console.warn(`SKIP (not cloned locally): ${repoDir}`);
       continue;
     }
+
+    const targetPath = path.join(repoDir, target);
 
     if (writeMode) {
       fs.mkdirSync(path.dirname(targetPath), { recursive: true });
@@ -105,21 +164,23 @@ for (const relPath of SHELL_FILES) {
       if (!existing || !canonicalBytes.equals(existing)) {
         fs.writeFileSync(targetPath, canonicalBytes);
         updatedCount++;
-        console.log(`SYNCED: ${repo}/${relPath} (${canonicalHash})`);
+        console.log(`SYNCED: ${repo}/${target} <- ${source} (${canonicalHash})`);
       } else {
-        console.log(`OK: ${repo}/${relPath} (${canonicalHash})`);
+        console.log(`OK: ${repo}/${target} (${canonicalHash})`);
       }
     } else {
       if (!fs.existsSync(targetPath)) {
         driftCount++;
-        console.error(`MISSING: ${repo}/${relPath}`);
+        console.error(`MISSING: ${repo}/${target}`);
       } else {
         const targetBytes = fs.readFileSync(targetPath);
         if (!canonicalBytes.equals(targetBytes)) {
           driftCount++;
-          console.error(`DRIFT: ${repo}/${relPath} (${sha256(targetBytes)}) != 0trust.dev (${canonicalHash})`);
+          console.error(
+            `DRIFT: ${repo}/${target} (${sha256(targetBytes)}) != 0trust.dev/${source} (${canonicalHash})`
+          );
         } else {
-          console.log(`OK: ${repo}/${relPath} (${canonicalHash})`);
+          console.log(`OK: ${repo}/${target} (${canonicalHash})`);
         }
       }
     }
@@ -127,13 +188,15 @@ for (const relPath of SHELL_FILES) {
 }
 
 if (writeMode) {
-  console.log(`\nShell sync complete. Files updated: ${updatedCount}`);
+  console.log(`\nShell & runtime sync complete. Files updated: ${updatedCount}`);
   process.exit(0);
 }
 
 if (driftCount > 0) {
-  console.error(`\nShell sync check failed with ${driftCount} drift/missing item(s). Run: node scripts/sync-lab-shell.mjs --write`);
+  console.error(
+    `\nShell & runtime sync check failed with ${driftCount} drift/missing item(s). Run: node scripts/sync-lab-shell.mjs --write`
+  );
   process.exit(1);
 }
 
-console.log('\nAll @0trust/lab-shell files are in sync.');
+console.log('\nAll @0trust/lab-shell and runtime files are in sync.');

@@ -23,6 +23,7 @@ export interface LabManifest {
   description: string;
   repo: `c2pig/0trust-lab-${string}`;
   routePath: `/${string}`;
+  apiPrefix: `/api/${string}`;
   standaloneUrl: string;
   localDevPort: number;
   archetype: LabArchetype;
@@ -46,6 +47,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Test SCIM 2.0 Joiner/SoD rules, mint a 15-minute JIT token, and prove instant Universal Logout (CAEP) revocation.',
     repo: 'c2pig/0trust-lab-workforce-journey',
     routePath: '/workforce-journey',
+    apiPrefix: '/api/workforce-journey',
     standaloneUrl: 'https://lab.0trust.dev/workforce-journey',
     localDevPort: 5174,
     archetype: 'A',
@@ -99,6 +101,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Let AI assistants help review high-value customer orders while ensuring they never bypass spending limits or human approval.',
     repo: 'c2pig/0trust-lab-agentic-transaction',
     routePath: '/agentic-transaction',
+    apiPrefix: '/api/agentic-transaction',
     standaloneUrl: 'https://lab.0trust.dev/agentic-transaction',
     localDevPort: 5175,
     archetype: 'A+C',
@@ -146,6 +149,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Tokenize PII/PCI at the edge, encrypt with real browser WebCrypto envelope keys, and prove irreversible tenant key revocation.',
     repo: 'c2pig/0trust-lab-data-byok',
     routePath: '/data-byok',
+    apiPrefix: '/api/data-byok',
     standaloneUrl: 'https://lab.0trust.dev/data-byok',
     localDevPort: 5176,
     archetype: 'A',
@@ -185,6 +189,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Simulate ransomware and primary IdP outages with immutable R2 Object Lock, 2-of-2 break-glass quorum, and live RTO/RPO scoring.',
     repo: 'c2pig/0trust-lab-resilience-tabletop',
     routePath: '/resilience-tabletop',
+    apiPrefix: '/api/resilience',
     standaloneUrl: 'https://lab.0trust.dev/resilience-tabletop',
     localDevPort: 5177,
     archetype: 'B',
@@ -221,6 +226,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Enforce CycloneDX AI-BOM prompt/model hash pinning, detect CUST-CANARY-999 exfiltration, and execute a 3-Tier Agentic Kill Switch with CISO dual-custody.',
     repo: 'c2pig/0trust-lab-secops-resilience',
     routePath: '/secops-resilience',
+    apiPrefix: '/api/secops-resilience',
     standaloneUrl: 'https://lab.0trust.dev/secops-resilience',
     localDevPort: 5178,
     archetype: 'B+C',
@@ -268,6 +274,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Diagnose poisoned pull requests across Syft SBOM, Gitleaks, Checkov, and unpinned GitHub Actions, then patch OPA/Rego admission policies and achieve keyless Cosign OIDC attestation.',
     repo: 'c2pig/0trust-lab-devsecops-gatekeeper',
     routePath: '/devsecops-gatekeeper',
+    apiPrefix: '/api/devsecops-gatekeeper',
     standaloneUrl: 'https://lab.0trust.dev/devsecops-gatekeeper',
     localDevPort: 5179,
     archetype: 'C',
@@ -305,6 +312,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Enforce Cloudflare Access device posture, outbound-only cloudflared tunnels with zero public ingress, and Gateway DNS Shadow-AI egress filtering.',
     repo: 'c2pig/0trust-lab-sase-tunnel',
     routePath: '/sase-tunnel',
+    apiPrefix: '/api/sase-tunnel',
     standaloneUrl: 'https://lab.0trust.dev/sase-tunnel',
     localDevPort: 5180,
     archetype: 'C',
@@ -342,6 +350,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Inject live attack telemetry, match Sigma detection rules in real time, and execute automated SOAR containment (CAEP Universal Logout, WAF IP/ASN Block, Agent Kill Switch) with deterministic MTTD/MTTR timelines.',
     repo: 'c2pig/0trust-lab-secops-soar',
     routePath: '/secops-soar',
+    apiPrefix: '/api/secops-soar',
     standaloneUrl: 'https://lab.0trust.dev/secops-soar',
     localDevPort: 5181,
     archetype: 'B',
@@ -378,6 +387,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Inject live multi-cloud configuration drift, observe cross-framework impact across BNM RMiT, ISO/IEC 27001:2022, and NIST CSF 2.0, and enforce fail-closed evidence verification.',
     repo: 'c2pig/0trust-lab-grc-compliance',
     routePath: '/grc-compliance',
+    apiPrefix: '/api/grc-compliance',
     standaloneUrl: 'https://lab.0trust.dev/grc-compliance',
     localDevPort: 5182,
     archetype: 'D',
