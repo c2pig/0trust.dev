@@ -1,0 +1,153 @@
+{
+  "uid": "zerotrust-dev-observability",
+  "title": "0trust.dev — Zero Trust Live Observability",
+  "tags": ["0trust", "zero-trust", "opentelemetry", "security"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Zero Trust Allow vs. Deny (2xx vs 401/403) Across Labs",
+      "description": "Real-time enforcement ratio proving Zero Trust gates actively block unauthorized requests across Cloudflare Edge and Cloud Run lab APIs.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "loki", "uid": "grafanacloud-logs" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Allowed (2xx)" },
+            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Denied (401/403)" },
+            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate({service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | http_status_code=~\"2..\" [$__auto]))",
+          "legendFormat": "Allowed (2xx)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate({service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | http_status_code=~\"401|403\" [$__auto]))",
+          "legendFormat": "Denied (401/403)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Edge -> Cloud Run Latency (P50 / P95) by service.name",
+      "description": "End-to-end latency distribution across Cloudflare Edge Router and Cloud Run lab backends.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "loki", "uid": "grafanacloud-logs" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | unwrap 0trust_latency_ms [$__auto]) by (service_name)",
+          "legendFormat": "P50 {{service_name}}"
+        },
+        {
+          "refId": "B",
+          "expr": "quantile_over_time(0.95, {service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | unwrap 0trust_latency_ms [$__auto]) by (service_name)",
+          "legendFormat": "P95 {{service_name}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Request Volume Breakdown Across All 9 Lab Services",
+      "description": "Traffic distribution across 0trust-dev-edge, 0trust-lab-router, and all 9 zerotrust-lab-* Cloud Run services.",
+      "type": "barchart",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "loki", "uid": "grafanacloud-logs" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service_name) (count_over_time({service_name=~\"0trust-dev-edge|0trust-lab-router|zerotrust-lab-workforce-journey|zerotrust-lab-agentic-transaction|zerotrust-lab-secops-resilience|zerotrust-lab-devsecops-gatekeeper|zerotrust-lab-sase-tunnel|zerotrust-lab-secops-soar|zerotrust-lab-data-byok|zerotrust-lab-grc-compliance|zerotrust-lab-resilience-tabletop\"} [$__range]))",
+          "legendFormat": "{{service_name}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Live Redacted Audit Log Stream (Loki) with Tempo trace_id Correlation",
+      "description": "Strictly non-PII redacted audit logs with W3C trace_id links into Grafana Cloud Tempo.",
+      "type": "logs",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "loki", "uid": "grafanacloud-logs" },
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | line_format \"[{{.service_name}}] {{.http_method}} {{.http_target}} -> {{.http_status_code}} ({{.0trust_latency_ms}}ms) redacted={{.0trust_redaction_applied}} trace_id={{.trace_id}}\""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "title": "View Correlated Trace in Tempo",
+              "url": "",
+              "internal": {
+                "datasourceUid": "grafanacloud-traces",
+                "datasourceName": "grafanacloud-traces",
+                "query": {
+                  "query": "${__data.fields.trace_id}",
+                  "queryType": "traceql"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

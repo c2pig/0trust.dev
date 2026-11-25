@@ -6,3 +6,9 @@ pages_project_name    = "0trust-dev"
 
 # Provide via TF_VAR_reset_webhook_secret or secret tfvars (never commit real secret)
 reset_webhook_secret  = "replace-with-strong-random-secret"
+
+# Grafana Cloud OTLP/HTTP endpoint (non-secret)
+otlp_endpoint         = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"
+
+# Provide via TF_VAR_otlp_auth_header (format: "Basic <base64(instanceId:glc_token)>", never commit real token)
+# otlp_auth_header    = "Basic <base64(instanceId:glc_token)>"

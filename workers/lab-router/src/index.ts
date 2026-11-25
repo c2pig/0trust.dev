@@ -7,6 +7,9 @@ export interface LabRouteTarget {
 
 export interface Env {
   LAB_ROUTER_SECRET?: string;
+  OTLP_ENDPOINT?: string;
+  OTLP_AUTH_HEADER?: string;
+  ENVIRONMENT?: string;
   CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY?: string;
   CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION?: string;
   CLOUD_RUN_ORIGIN_DATA_BYOK?: string;
@@ -18,6 +21,10 @@ export interface Env {
   CLOUD_RUN_ORIGIN_GRC_COMPLIANCE?: string;
 }
 
+export interface ExecutionContextLike {
+  waitUntil?: (promise: Promise<unknown>) => void;
+}
+
 export interface ResolvedUpstream {
   url: URL;
   isCloudRun: boolean;
@@ -25,7 +32,7 @@ export interface ResolvedUpstream {
 }
 
 interface BaseLabRoute extends Omit<LabRouteTarget, 'cloudRunOrigin'> {
-  cloudRunEnvKey: Exclude<keyof Env, 'LAB_ROUTER_SECRET'>;
+  cloudRunEnvKey: Exclude<keyof Env, 'LAB_ROUTER_SECRET' | 'OTLP_ENDPOINT' | 'OTLP_AUTH_HEADER' | 'ENVIRONMENT'>;
 }
 
 const BASE_LAB_ROUTES: BaseLabRoute[] = [
@@ -144,8 +151,135 @@ export function resolveUpstream(url: URL, routes: LabRouteTarget[]): ResolvedUps
   return null;
 }
 
+function randomHex(byteCount: number): string {
+  const bytes = new Uint8Array(byteCount);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function parseOrCreateTraceparent(incoming: string | null): {
+  traceparent: string;
+  traceId: string;
+  parentSpanId?: string;
+  edgeSpanId: string;
+} {
+  const edgeSpanId = randomHex(8);
+  if (incoming) {
+    const match = incoming.trim().match(/^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/i);
+    if (match) {
+      const traceId = match[1].toLowerCase();
+      const parentSpanId = match[2].toLowerCase();
+      if (!/^0+$/.test(traceId) && !/^0+$/.test(parentSpanId)) {
+        return {
+          traceparent: `00-${traceId}-${edgeSpanId}-01`,
+          traceId,
+          parentSpanId,
+          edgeSpanId
+        };
+      }
+    }
+  }
+  const traceId = randomHex(16);
+  return {
+    traceparent: `00-${traceId}-${edgeSpanId}-01`,
+    traceId,
+    edgeSpanId
+  };
+}
+
+function sanitizeSessionId(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return 'demo-visitor';
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  return cleaned || 'demo-visitor';
+}
+
+function hasJwtSignature(input: string | null): boolean {
+  if (!input) return false;
+  return /\beyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/.test(input);
+}
+
+async function exportRouterOtlpSpan(
+  env: Env,
+  details: {
+    traceId: string;
+    spanId: string;
+    parentSpanId?: string;
+    method: string;
+    pathname: string;
+    status: number;
+    latencyMs: number;
+    sessionId: string;
+    labSlug: string;
+    upstreamType: 'cloud_run' | 'pages';
+    redactionApplied: boolean;
+    startUnixNano: string;
+    endUnixNano: string;
+  }
+): Promise<void> {
+  if (!env.OTLP_ENDPOINT) return;
+  const endpoint = env.OTLP_ENDPOINT.replace(/\/$/, '') + '/v1/traces';
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json'
+  };
+  if (env.OTLP_AUTH_HEADER) {
+    headers['Authorization'] = env.OTLP_AUTH_HEADER;
+  }
+
+  const payload = {
+    resourceSpans: [
+      {
+        resource: {
+          attributes: [
+            { key: 'service.name', value: { stringValue: '0trust-lab-router' } },
+            { key: 'deployment.environment', value: { stringValue: env.ENVIRONMENT || 'production' } }
+          ]
+        },
+        scopeSpans: [
+          {
+            scope: { name: 'workers/lab-router/src/index.ts', version: '1.0.0' },
+            spans: [
+              {
+                traceId: details.traceId,
+                spanId: details.spanId,
+                parentSpanId: details.parentSpanId,
+                name: `${details.method} ${details.pathname}`,
+                kind: 2,
+                startTimeUnixNano: details.startUnixNano,
+                endTimeUnixNano: details.endUnixNano,
+                attributes: [
+                  { key: 'http.method', value: { stringValue: details.method } },
+                  { key: 'http.target', value: { stringValue: details.pathname } },
+                  { key: 'http.status_code', value: { intValue: details.status } },
+                  { key: '0trust.session_id', value: { stringValue: details.sessionId } },
+                  { key: '0trust.latency_ms', value: { intValue: details.latencyMs } },
+                  { key: '0trust.lab_slug', value: { stringValue: details.labSlug } },
+                  { key: '0trust.upstream_type', value: { stringValue: details.upstreamType } },
+                  { key: '0trust.redaction_applied', value: { boolValue: details.redactionApplied } }
+                ],
+                status: { code: details.status >= 500 ? 2 : 1 }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+
+  try {
+    await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    // Non-blocking best-effort OTLP export; never fail user request
+  }
+}
+
 export default {
-  async fetch(request: Request, env: Env = {}): Promise<Response> {
+  async fetch(request: Request, env: Env = {}, ctx?: ExecutionContextLike): Promise<Response> {
+    const startMs = Date.now();
+    const startPerf = performance.now();
     const incomingUrl = new URL(request.url);
 
     if (incomingUrl.pathname === '/' || incomingUrl.pathname === '') {
@@ -168,11 +302,18 @@ export default {
       );
     }
 
+    const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
+    const sessionId = sanitizeSessionId(
+      request.headers.get('X-Session-Id') || incomingUrl.searchParams.get('session')
+    );
+    const redactionApplied = hasJwtSignature(request.headers.get('Authorization'));
+
     const headers = new Headers(request.headers);
     headers.set('host', resolved.url.host);
     headers.delete('x-lab-router-secret');
     headers.set('x-forwarded-host', incomingUrl.host);
     headers.set('x-forwarded-proto', 'https');
+    headers.set('traceparent', traceInfo.traceparent);
 
     if (resolved.isCloudRun && env.LAB_ROUTER_SECRET) {
       headers.set('x-lab-router-secret', env.LAB_ROUTER_SECRET);
@@ -188,6 +329,30 @@ export default {
       init.body = request.body;
     }
 
-    return fetch(resolved.url.toString(), init);
+    const response = await fetch(resolved.url.toString(), init);
+
+    if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
+      const endMs = Date.now();
+      const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));
+      ctx.waitUntil(
+        exportRouterOtlpSpan(env, {
+          traceId: traceInfo.traceId,
+          spanId: traceInfo.edgeSpanId,
+          parentSpanId: traceInfo.parentSpanId,
+          method: request.method,
+          pathname: incomingUrl.pathname,
+          status: response.status,
+          latencyMs,
+          sessionId,
+          labSlug: resolved.route.slug,
+          upstreamType: resolved.isCloudRun ? 'cloud_run' : 'pages',
+          redactionApplied,
+          startUnixNano: `${startMs}000000`,
+          endUnixNano: `${endMs}000000`
+        })
+      );
+    }
+
+    return response;
   }
 };

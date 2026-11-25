@@ -10,7 +10,9 @@ routes = [
 # Per-lab GCP Cloud Run API origins for incremental cutover.
 # Leave empty ("") to fall back to the lab's Cloudflare Pages origin (*.pages.dev).
 # Provision LAB_ROUTER_SECRET via `wrangler secret put LAB_ROUTER_SECRET` (never commit secrets).
+# Provision OTLP_AUTH_HEADER via `wrangler secret put OTLP_AUTH_HEADER` (format: "Basic <base64(instanceId:glc_token)>").
 [vars]
+OTLP_ENDPOINT = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"
 CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY = "https://zerotrust-lab-workforce-journey-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION = "https://zerotrust-lab-agentic-transaction-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_DATA_BYOK = "https://zerotrust-lab-data-byok-cgiulaam4q-uc.a.run.app"

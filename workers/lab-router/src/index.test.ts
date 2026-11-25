@@ -209,4 +209,111 @@ describe('0trust-lab-router worker', () => {
     assert.equal(body.path, '/unknown-lab/test');
     assert.equal(body.available_labs.length, 9);
   });
+
+  it('generates fresh W3C traceparent when absent and forwards it upstream', async () => {
+    const req = new Request('https://lab.0trust.dev/api/workforce-journey/config');
+    await worker.fetch(req, {
+      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app'
+    });
+
+    assert.ok(captured);
+    const forwardedTraceparent = new Headers(captured.init.headers).get('traceparent');
+    assert.ok(forwardedTraceparent);
+    assert.match(forwardedTraceparent, /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
+  });
+
+  it('preserves incoming traceId with a new edgeSpanId and exports non-blocking OTLP span without secrets/PII', async () => {
+    const otlpRequests: Array<{ url: string; headers: Headers; body: any }> = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/v1/traces')) {
+        otlpRequests.push({
+          url,
+          headers: new Headers(init?.headers),
+          body: JSON.parse(String(init?.body || '{}'))
+        });
+        return new Response(null, { status: 200 });
+      }
+      captured = { url, init: init ?? {} };
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+
+    const incomingTraceId = '4bf92f3577b34da6a3ce929d0e0e4736';
+    const incomingSpanId = '00f067aa0ba902b7';
+    const waitUntilPromises: Promise<unknown>[] = [];
+
+    const req = new Request(
+      'https://lab.0trust.dev/api/agentic-transaction/mcp/call?token=leak123&session=sess_42',
+      {
+        method: 'POST',
+        headers: {
+          traceparent: `00-${incomingTraceId}-${incomingSpanId}-01`,
+          Authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.RAW_SIG_MUST_NOT_LEAK',
+          Cookie: 'secret_cookie=abc',
+          'CF-Connecting-IP': '198.51.100.10'
+        }
+      }
+    );
+
+    const res = await worker.fetch(
+      req,
+      {
+        CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
+        LAB_ROUTER_SECRET: 'router-secret-xyz',
+        OTLP_ENDPOINT: 'https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp',
+        OTLP_AUTH_HEADER: 'Basic b3RscF90ZXN0OnRva2Vu'
+      },
+      {
+        waitUntil: (p) => waitUntilPromises.push(p)
+      }
+    );
+
+    assert.equal(res.status, 200);
+    assert.ok(captured);
+    const upstreamTraceparent = new Headers(captured.init.headers).get('traceparent')!;
+    const match = upstreamTraceparent.match(/^00-([0-9a-f]{32})-([0-9a-f]{16})-01$/);
+    assert.ok(match);
+    assert.equal(match[1], incomingTraceId);
+    assert.notEqual(match[2], incomingSpanId);
+
+    await Promise.all(waitUntilPromises);
+    assert.equal(otlpRequests.length, 1);
+    const otlp = otlpRequests[0];
+    assert.equal(otlp.url, 'https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp/v1/traces');
+    assert.equal(otlp.headers.get('authorization'), 'Basic b3RscF90ZXN0OnRva2Vu');
+
+    const serialized = JSON.stringify(otlp.body);
+    assert.ok(!serialized.includes('RAW_SIG_MUST_NOT_LEAK'));
+    assert.ok(!serialized.includes('router-secret-xyz'));
+    assert.ok(!serialized.includes('b3RscF90ZXN0OnRva2Vu'));
+    assert.ok(!serialized.includes('leak123'));
+    assert.ok(!serialized.includes('secret_cookie'));
+    assert.ok(!serialized.includes('198.51.100.10'));
+
+    const resourceSpan = otlp.body.resourceSpans[0];
+    assert.equal(
+      resourceSpan.resource.attributes.find((a: any) => a.key === 'service.name').value.stringValue,
+      '0trust-lab-router'
+    );
+    const span = resourceSpan.scopeSpans[0].spans[0];
+    assert.equal(span.traceId, incomingTraceId);
+    assert.equal(span.spanId, match[2]);
+    assert.equal(span.parentSpanId, incomingSpanId);
+    assert.equal(
+      span.attributes.find((a: any) => a.key === 'http.target').value.stringValue,
+      '/api/agentic-transaction/mcp/call'
+    );
+    assert.equal(
+      span.attributes.find((a: any) => a.key === '0trust.lab_slug').value.stringValue,
+      'agentic-transaction'
+    );
+    assert.equal(
+      span.attributes.find((a: any) => a.key === '0trust.upstream_type').value.stringValue,
+      'cloud_run'
+    );
+    assert.equal(
+      span.attributes.find((a: any) => a.key === '0trust.redaction_applied').value.boolValue,
+      true
+    );
+  });
 });

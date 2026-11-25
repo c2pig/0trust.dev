@@ -10,8 +10,9 @@ Clean light-mode portfolio hub leading into title-only adaptive labs governed by
 
 ```mermaid
 flowchart LR
-    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage.tsx + labManifest.ts)"]
+    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage.tsx + ObservabilityPage.tsx + labManifest.ts)"]
         Hero["Hero: Safe AI Agents for Enterprise Business"]
+        Obs["Global Live Observability (/observability · Grafana Cloud Public Dashboard + $0 Sandbox)"]
         Agentic["Controlled AI Financial Actions (lab.0trust.dev/agentic-transaction)"]
         Workforce["Workforce Identity Lifecycle (lab.0trust.dev/workforce-journey)"]
         SecopsRes["AI Supply Chain & Runtime Kill Switch (lab.0trust.dev/secops-resilience)"]
@@ -41,6 +42,8 @@ flowchart LR
     Resilience --> Header
     Header --> Canvas
     Canvas -.-> Telemetry
+    Telemetry -->|"Global Live Dashboard ↗"| Obs
+    Hero -->|"Navbar: Observability"| Obs
     Header -->|"Back to Portfolio"| Hero
 ```
 
@@ -59,9 +62,9 @@ flowchart TD
 
     subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + 9 Lab Static SPAs)"]
         DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
-        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Splits static SPA -> *.pages.dev & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)"]
-        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + packages/lab-shell + labManifest.ts)"]
-        MW["Portable Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP)"]
+        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Splits static SPA -> *.pages.dev & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces (0trust-lab-router)"]
+        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + ObservabilityPage + labManifest.ts)"]
+        MW["Portable Middleware: functions/api/_middleware.ts (W3C traceparent + JWT Redactor + OTLP /v1/traces & /v1/logs)"]
         LabPages["9 Lab Static SPAs (0trust-lab-*.pages.dev)<br/>workforce-journey · agentic-transaction · secops-resilience · devsecops-gatekeeper<br/>sase-tunnel · secops-soar · data-byok · grc-compliance · resilience-tabletop"]
         FnReset["Master Hub Function: /api/admin/reset"]
         KV["Shared Workers KV (c2pig/managed-infrastructure STATE_KV · Hub & Legacy Fallback)"]
@@ -70,6 +73,10 @@ flowchart TD
     subgraph GCP ["GCP Serverless Lab Backends (Incremental Rollout: Wave 0 Lab 1 -> Labs 2-9)"]
         CloudRun["Cloud Run Lab APIs (*.run.app · Node 22 Hono · min_instance_count=0)<br/>Routes: /api/workforce-journey/* .. /api/grc-compliance/* & /api/resilience/*<br/>Enforces constant-time X-Lab-Router-Secret & trusted X-Forwarded-Host"]
         Firestore["Firestore Native (c2pig/managed-infrastructure · expireAt TTL)<br/>Per-session state & synchronous TTL expiry check"]
+    end
+
+    subgraph Observability ["Grafana Cloud Observability (Tempo Traces + Loki Logs · $0/mo)"]
+        Grafana["Grafana Cloud OTLP Gateway (/v1/traces + /v1/logs) & Public Dashboard (/observability)"]
     end
 
     Deploy --> Pages
@@ -82,10 +89,13 @@ flowchart TD
     Router -->|"Static SPA: /<slug>/* & /<slug>/assets/*"| LabPages
     Router -->|"API (when CLOUD_RUN_ORIGIN_* set): /api/<lab>/*, /api/resilience/*, /<slug>/api/*"| CloudRun
     Router -.->|"API fallback (when CLOUD_RUN_ORIGIN_* unset)"| LabPages
+    Router -.->|"waitUntil OTLP /v1/traces"| Grafana
     Pages --> MW
     MW --> FnReset
+    MW -.->|"waitUntil OTLP /v1/traces & /v1/logs"| Grafana
     LabPages <-->|"Legacy fallback"| KV
     CloudRun <--> Firestore
+    CloudRun -.->|"OTLP /v1/traces & /v1/logs (zerotrust-lab-*)"| Grafana
     FnReset --> KV
     ResetWF --> FnReset
 ```
