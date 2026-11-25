@@ -3,10 +3,14 @@ import { AppRoute } from './types';
 import { LIVE_LAB_MANIFESTS, resolveLabTargetUrl } from './contracts/labManifest';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
+import { ObservabilityPage } from './pages/ObservabilityPage';
 
 function detectInitialRoute(): AppRoute {
   const hash = window.location.hash.replace('#', '');
   const path = window.location.pathname;
+  if (hash.includes('observability') || path.includes('/observability')) {
+    return 'observability';
+  }
   if (hash.includes('workforce-journey') || path.includes('workforce-journey')) {
     return 'workforce-journey';
   }
@@ -37,7 +41,7 @@ function detectInitialRoute(): AppRoute {
   return 'home';
 }
 
-function redirectToStandaloneLab(route: Exclude<AppRoute, 'home'>): void {
+function redirectToStandaloneLab(route: Exclude<AppRoute, 'home' | 'observability'>): void {
   const manifest = LIVE_LAB_MANIFESTS[route];
   if (!manifest) return;
   const target = resolveLabTargetUrl(manifest);
@@ -51,7 +55,7 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => detectInitialRoute());
 
   useEffect(() => {
-    if (route !== 'home') {
+    if (route !== 'home' && route !== 'observability') {
       redirectToStandaloneLab(route);
       return;
     }
@@ -68,14 +72,15 @@ export default function App() {
   }, [route]);
 
   const navigate = (nextRoute: AppRoute) => {
-    if (nextRoute !== 'home') {
+    if (nextRoute !== 'home' && nextRoute !== 'observability') {
       redirectToStandaloneLab(nextRoute);
       return;
     }
 
-    setRoute('home');
-    if (window.location.pathname !== '/' || window.location.hash) {
-      window.history.pushState(null, '', '/');
+    setRoute(nextRoute);
+    const targetPath = nextRoute === 'observability' ? '/observability' : '/';
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.pushState(null, '', targetPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -83,17 +88,21 @@ export default function App() {
   return (
     <div>
       <Navbar activeRoute={route} onNavigate={navigate} />
-      <HomePage
-        onLaunchExperience={() => navigate('agentic-transaction')}
-        onLaunchWorkforceLab={() => navigate('workforce-journey')}
-        onLaunchDataByokLab={() => navigate('data-byok')}
-        onLaunchResilienceLab={() => navigate('resilience-tabletop')}
-        onLaunchSecopsResilienceLab={() => navigate('secops-resilience')}
-        onLaunchDevsecopsGatekeeperLab={() => navigate('devsecops-gatekeeper')}
-        onLaunchSaseTunnelLab={() => navigate('sase-tunnel')}
-        onLaunchSecopsSoarLab={() => navigate('secops-soar')}
-        onLaunchGrcComplianceLab={() => navigate('grc-compliance')}
-      />
+      {route === 'observability' ? (
+        <ObservabilityPage onBackHome={() => navigate('home')} />
+      ) : (
+        <HomePage
+          onLaunchExperience={() => navigate('agentic-transaction')}
+          onLaunchWorkforceLab={() => navigate('workforce-journey')}
+          onLaunchDataByokLab={() => navigate('data-byok')}
+          onLaunchResilienceLab={() => navigate('resilience-tabletop')}
+          onLaunchSecopsResilienceLab={() => navigate('secops-resilience')}
+          onLaunchDevsecopsGatekeeperLab={() => navigate('devsecops-gatekeeper')}
+          onLaunchSaseTunnelLab={() => navigate('sase-tunnel')}
+          onLaunchSecopsSoarLab={() => navigate('secops-soar')}
+          onLaunchGrcComplianceLab={() => navigate('grc-compliance')}
+        />
+      )}
     </div>
   );
 }

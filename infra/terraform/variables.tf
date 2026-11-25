@@ -28,13 +28,13 @@ variable "reset_webhook_secret" {
 
 variable "otlp_endpoint" {
   type        = string
-  default     = ""
-  description = "Optional: OTLP/HTTP trace endpoint (Grafana Cloud / New Relic) for _middleware.ts."
+  default     = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"
+  description = "OTLP/HTTP base endpoint for Grafana Cloud (traces + logs) exported by functions/api/_middleware.ts."
 }
 
 variable "otlp_auth_header" {
   type        = string
   sensitive   = true
   default     = ""
-  description = "Optional: Authorization header for OTLP/HTTP endpoint."
+  description = "Authorization header for OTLP/HTTP endpoint in format 'Basic <base64(instanceId:glc_token)>'. Set via TF_VAR_otlp_auth_header; never commit real credentials."
 }
