@@ -111,7 +111,7 @@ interface MemoryKvEntry {
   labSlug: string;
 }
 
-const DEFAULT_MEMORY_KV_MAX_ENTRIES = 1000;
+const DEFAULT_MEMORY_KV_MAX_ENTRIES = 2000;
 
 export class MemoryKvAdapter implements KVNamespace {
   private readonly store = new Map<string, MemoryKvEntry>();
