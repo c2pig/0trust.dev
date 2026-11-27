@@ -1,14 +1,18 @@
-# Values from managed-infrastructure/design/cloudflare.md (never commit real IDs)
+# Values from managed-infrastructure/stacks/global/cloudflare/platform outputs (never commit real IDs)
 cloudflare_account_id = "<your-cloudflare-account-id>"
 cloudflare_zone_id    = "<your-cloudflare-zone-id>"
+state_kv_namespace_id = "<your-state-kv-namespace-id>"
 domain_name           = "0trust.dev"
 pages_project_name    = "0trust-dev"
 
+# Optional: isolated KV namespace for Cloudflare Pages preview deployments (empty by default)
+# preview_state_kv_namespace_id = "<optional-preview-state-kv-namespace-id>"
+
 # Provide via TF_VAR_reset_webhook_secret or secret tfvars (never commit real secret)
-reset_webhook_secret  = "replace-with-strong-random-secret"
+reset_webhook_secret = "replace-with-strong-random-secret"
 
 # Grafana Cloud OTLP/HTTP endpoint (non-secret)
-otlp_endpoint         = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"
+otlp_endpoint = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"
 
 # Provide via TF_VAR_otlp_auth_header (format: "Basic <base64(instanceId:glc_token)>", never commit real token)
-# otlp_auth_header    = "Basic <base64(instanceId:glc_token)>"
+# otlp_auth_header = "Basic <base64(instanceId:glc_token)>"

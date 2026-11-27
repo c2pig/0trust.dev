@@ -8,6 +8,17 @@ variable "cloudflare_zone_id" {
   description = "Cloudflare Zone ID for 0trust.dev (from managed-infrastructure outputs)."
 }
 
+variable "state_kv_namespace_id" {
+  type        = string
+  description = "Shared Cloudflare Workers KV Namespace ID for STATE_KV (provisioned and owned exclusively by managed-infrastructure/stacks/global/cloudflare/platform)."
+}
+
+variable "preview_state_kv_namespace_id" {
+  type        = string
+  default     = ""
+  description = "Optional isolated Cloudflare Workers KV Namespace ID bound to STATE_KV in preview deployments. Empty by default so previews never mutate production STATE_KV."
+}
+
 variable "domain_name" {
   type        = string
   default     = "0trust.dev"
