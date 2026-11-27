@@ -183,7 +183,7 @@ describe('functions/api/admin/reset.ts', () => {
     assert.equal(canonicalReq.method, 'PATCH');
     assert.equal(
       canonicalReq.url,
-      'https://firestore.googleapis.com/v1/projects/zerotrust-prod-123/databases/(default)/documents/kv_state/hub:playground%3Av1%3Acanonical'
+      'https://firestore.googleapis.com/v1/projects/zerotrust-prod-123/databases/(default)/documents/kv_state/hub%3Aplayground%253Av1%253Acanonical'
     );
     assert.equal(canonicalReq.headers['authorization'], `Bearer ${mintedToken}`);
     const canonicalDoc = JSON.parse(canonicalReq.body);
@@ -194,7 +194,7 @@ describe('functions/api/admin/reset.ts', () => {
     assert.equal(epochReq.method, 'PATCH');
     assert.equal(
       epochReq.url,
-      'https://firestore.googleapis.com/v1/projects/zerotrust-prod-123/databases/(default)/documents/kv_state/hub:playground%3Av1%3Areset-epoch'
+      'https://firestore.googleapis.com/v1/projects/zerotrust-prod-123/databases/(default)/documents/kv_state/hub%3Aplayground%253Av1%253Areset-epoch'
     );
     const epochDoc = JSON.parse(epochReq.body);
     assert.equal(epochDoc.fields.labSlug.stringValue, 'hub');
@@ -205,5 +205,58 @@ describe('functions/api/admin/reset.ts', () => {
     assert.equal(kvWrites[0].key, 'playground:v1:canonical');
     assert.equal(kvWrites[1].key, 'playground:v1:reset-epoch');
     assert.equal(kvWrites[1].ttl, 604800);
+  });
+
+  it('rejects mismatched-length and same-length invalid tokens with 401 and logs sanitized Firestore errors', async () => {
+    const env: ResetAdminEnv = {
+      RESET_WEBHOOK_SECRET: 'exact-secret-123',
+      GCP_PROJECT_ID: 'zerotrust-prod-123',
+      GCP_ACCESS_TOKEN: 'ya29.leaked-access-token'
+    };
+
+    const resShort = await onRequestPost({
+      request: new Request('https://0trust.dev/api/admin/reset', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer x' }
+      }),
+      env
+    });
+    assert.equal(resShort.status, 401);
+
+    const resSameLen = await onRequestPost({
+      request: new Request('https://0trust.dev/api/admin/reset', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer exact-secret-999' }
+      }),
+      env
+    });
+    assert.equal(resSameLen.status, 401);
+
+    const originalConsoleError = console.error;
+    const loggedErrors: string[] = [];
+    console.error = (...args: unknown[]) => {
+      loggedErrors.push(args.map(String).join(' '));
+    };
+
+    globalThis.fetch = (async () => {
+      throw new Error('Upstream failed with Bearer ya29.leaked-access-token and eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzYSJ9.SECRET_SIG_123');
+    }) as typeof fetch;
+
+    try {
+      const resErr = await onRequestPost({
+        request: new Request('https://0trust.dev/api/admin/reset', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer exact-secret-123' }
+        }),
+        env
+      });
+      assert.equal(resErr.status, 502);
+      assert.equal(loggedErrors.length, 1);
+      assert.ok(!loggedErrors[0].includes('ya29.leaked-access-token'));
+      assert.ok(!loggedErrors[0].includes('SECRET_SIG_123'));
+      assert.ok(loggedErrors[0].includes('***REDACTED***'));
+    } finally {
+      console.error = originalConsoleError;
+    }
   });
 });

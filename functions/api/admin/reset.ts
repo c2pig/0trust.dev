@@ -1,3 +1,5 @@
+import { redactJwtSignatures } from '../_telemetry.ts';
+
 interface KVNamespace {
   get(key: string): Promise<string | null>;
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
@@ -22,13 +24,17 @@ const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
 const DEFAULT_TOKEN_URI = 'https://oauth2.googleapis.com/token';
 const EPOCH_TTL_SECONDS = 604800; // 7 days
 
-function constantTimeEqual(a: string, b: string): boolean {
-  const encoder = new TextEncoder();
-  const aBytes = encoder.encode(a);
-  const bBytes = encoder.encode(b);
-  if (aBytes.length !== bBytes.length) {
+async function constantTimeEqual(a: string, b: string): Promise<boolean> {
+  if (!a || !b) {
     return false;
   }
+  const encoder = new TextEncoder();
+  const [aDigest, bDigest] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(a)),
+    crypto.subtle.digest('SHA-256', encoder.encode(b))
+  ]);
+  const aBytes = new Uint8Array(aDigest);
+  const bBytes = new Uint8Array(bDigest);
   let diff = 0;
   for (let i = 0; i < aBytes.length; i += 1) {
     diff |= aBytes[i] ^ bBytes[i];
@@ -155,7 +161,7 @@ async function writeFirestoreKvDoc(options: {
   updatedAtIso: string;
   expireAtIso: string | null;
 }): Promise<void> {
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(options.projectId)}/databases/(default)/documents/${encodeURIComponent(options.collection)}/${options.docId}`;
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(options.projectId)}/databases/(default)/documents/${encodeURIComponent(options.collection)}/${encodeURIComponent(options.docId)}`;
   const body = {
     fields: {
       value: { stringValue: options.value },
@@ -191,7 +197,7 @@ export async function onRequestPost(context: {
   const authHeader = context.request.headers.get('Authorization') || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
-  if (!token || !constantTimeEqual(token, expectedSecret)) {
+  if (!token || !(await constantTimeEqual(token, expectedSecret))) {
     return jsonResponse({ error: 'Unauthorized: Invalid reset webhook token' }, 401);
   }
 
@@ -261,7 +267,12 @@ export async function onRequestPost(context: {
         });
         firestoreUpdated = true;
       }
-    } catch {
+    } catch (err) {
+      const rawMessage = err instanceof Error ? err.message : 'Unknown Firestore error';
+      const sanitizedMessage = redactJwtSignatures(rawMessage)
+        .redacted.replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer ***REDACTED***')
+        .replace(/-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----/g, '***REDACTED_PEM***');
+      console.error('[admin/reset] Firestore canonical reset write failed:', sanitizedMessage);
       return jsonResponse({ error: 'Firestore canonical reset write failed' }, 502);
     }
   }
