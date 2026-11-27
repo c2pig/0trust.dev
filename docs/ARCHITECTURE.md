@@ -158,3 +158,9 @@ The `templates/lab-runtime/tests/` directory provides the canonical, zero-depend
 3. **Layer 3 (`tests/engine.test.ts` & `tests/selectors.test.ts`)**: Pure simulation engine state-transition invariants and deterministic UI selector derivations.
 
 `0trust.dev` CI (`.github/workflows/ci.yml`) enforces `npm run test:coverage` (`node --test --experimental-test-coverage --test-coverage-lines=70`).
+
+---
+
+## Lease-Boundary State Isolation (`LabLeaseGuard`)
+
+- **Lifecycle Hook (`src/components/LabLeaseGuard.tsx`)**: Exposes `onLeaseEnded?: () => void`, invoked when the user clicks **End Lab** (`handleRelease()`) or when the 3-minute lease transitions away from `'active'` on expiry. Lab apps use this hook and unmount cleanup to purge in-memory/browser state between leases.
