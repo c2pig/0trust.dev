@@ -316,4 +316,162 @@ describe('0trust-lab-router worker', () => {
       true
     );
   });
+
+  it('enforces Turnstile verification, single-session 3m lease lock, and per-lease quota for gated labs', async () => {
+    const { LabLeaseDO } = await import('./lease.ts');
+
+    const doMap = new Map<string, InstanceType<typeof LabLeaseDO>>();
+    const createMemoryDo = () => {
+      const store = new Map<string, unknown>();
+      return new LabLeaseDO({
+        storage: {
+          async get<T>(k: string) {
+            return store.get(k) as T | undefined;
+          },
+          async put<T>(k: string, v: T) {
+            store.set(k, v);
+          },
+          async delete(k: string) {
+            return store.delete(k);
+          }
+        }
+      });
+    };
+
+    const leaseNamespace = {
+      idFromName(name: string) {
+        return name;
+      },
+      get(id: unknown) {
+        const key = String(id);
+        let instance = doMap.get(key);
+        if (!instance) {
+          instance = createMemoryDo();
+          doMap.set(key, instance);
+        }
+        return {
+          fetch(input: string | Request, init?: RequestInit) {
+            const req = typeof input === 'string' ? new Request(input, init) : input;
+            return instance!.fetch(req);
+          }
+        };
+      }
+    };
+
+    let turnstileShouldPass = true;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+        return new Response(
+          JSON.stringify(
+            turnstileShouldPass
+              ? { success: true, hostname: 'lab.0trust.dev', action: 'lease_sase_tunnel' }
+              : { success: false, 'error-codes': ['invalid-input-response'] }
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      captured = { url, init: init ?? {} };
+      return mockResponse;
+    }) as typeof fetch;
+
+    const env: Env = {
+      LAB_LEASE: leaseNamespace,
+      LEASE_GATED_LABS: 'sase-tunnel',
+      LEASE_DURATION_SECONDS: '180',
+      LEASE_MAX_CALLS: '2',
+      LEASE_DAILY_MAX_CALLS: '10',
+      TURNSTILE_SITE_KEY: '0x4AAAAAAGVF1oWC5CsFWn-J',
+      TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
+      CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app',
+      LAB_ROUTER_SECRET: 'router-secret'
+    };
+
+    // 1. Unauthenticated API call fails closed with 423 LEASE_REQUIRED
+    const unauthApi = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/sase-tunnel/evaluate-access', { method: 'POST' }),
+      env
+    );
+    assert.equal(unauthApi.status, 423);
+    assert.equal(captured, null);
+
+    // 2. Failed Turnstile verification returns 403
+    turnstileShouldPass = false;
+    const failedAcquire = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnstileToken: 'bad-token' })
+      }),
+      env
+    );
+    assert.equal(failedAcquire.status, 403);
+
+    // 3. Valid Turnstile acquires exclusive lease and sets HttpOnly cookie
+    turnstileShouldPass = true;
+    const acquireRes = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.5' },
+        body: JSON.stringify({ turnstileToken: 'valid-token' })
+      }),
+      env
+    );
+    assert.equal(acquireRes.status, 200);
+    const setCookie = acquireRes.headers.get('Set-Cookie') || '';
+    assert.ok(setCookie.includes('lab_lease_sase-tunnel='));
+    assert.ok(setCookie.includes('HttpOnly'));
+    const cookiePair = setCookie.split(';')[0];
+
+    // 4. Second visitor cannot acquire while lease is active (423)
+    const secondVisitor = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnstileToken: 'valid-token-2' })
+      }),
+      env
+    );
+    assert.equal(secondVisitor.status, 423);
+
+    // 5. Lease owner can call API up to LEASE_MAX_CALLS (2), then gets 429
+    for (let i = 0; i < 2; i++) {
+      const okCall = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+          method: 'POST',
+          headers: { Cookie: cookiePair }
+        }),
+        env
+      );
+      assert.equal(okCall.status, 200);
+    }
+    const overQuota = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+        method: 'POST',
+        headers: { Cookie: cookiePair }
+      }),
+      env
+    );
+    assert.equal(overQuota.status, 429);
+
+    // 6. Owner releases lease -> second visitor can now acquire
+    const releaseRes = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/lease/sase-tunnel/release', {
+        method: 'POST',
+        headers: { Cookie: cookiePair }
+      }),
+      env
+    );
+    assert.equal(releaseRes.status, 200);
+
+    const nextVisitor = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnstileToken: 'valid-token-3' })
+      }),
+      env
+    );
+    assert.equal(nextVisitor.status, 200);
+  });
 });

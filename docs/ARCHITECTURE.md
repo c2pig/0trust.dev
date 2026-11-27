@@ -62,7 +62,7 @@ flowchart TD
 
     subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + 9 Lab Static SPAs)"]
         DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
-        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Derives routes from LIVE_LAB_MANIFESTS (apiPrefix) + imports functions/api/_telemetry.ts<br/>Splits static SPA -> *.pages.dev & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces (0trust-lab-router)"]
+        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Derives routes from LIVE_LAB_MANIFESTS (apiPrefix) + imports functions/api/_telemetry.ts<br/>Splits static SPA -> *.pages.dev & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Cloudflare Turnstile siteverify + SQLite Durable Object LabLeaseDO (3m hard-cap single-session lock + per-lease/daily quota)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces (0trust-lab-router)"]
         Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + ObservabilityPage + labManifest.ts SSoT)"]
         MW["Portable Middleware: functions/api/_middleware.ts + _telemetry.ts (W3C traceparent + JWT Redactor + OTLP /v1/traces & /v1/logs)"]
         LabPages["9 Lab Static SPAs (0trust-lab-*.pages.dev)<br/>workforce-journey · agentic-transaction · secops-resilience · devsecops-gatekeeper<br/>sase-tunnel · secops-soar · data-byok · grc-compliance · resilience-tabletop"]

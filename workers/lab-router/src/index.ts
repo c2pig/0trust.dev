@@ -6,6 +6,20 @@ import {
   postOtlpPayload,
   sanitizeSessionId
 } from '../../../functions/api/_telemetry.ts';
+import {
+  buildLeaseCookieHeader,
+  DEFAULT_LEASE_DURATION_MS,
+  DEFAULT_MAX_CALLS_PER_DAY,
+  DEFAULT_MAX_CALLS_PER_LEASE,
+  type DurableObjectNamespaceLike,
+  extractCookieValue,
+  getLeaseCookieName,
+  LabLeaseDO,
+  parseLeaseGatedLabs
+} from './lease.ts';
+import { verifyTurnstileToken } from './turnstile.ts';
+
+export { LabLeaseDO };
 
 export interface LabRouteTarget {
   slug: string;
@@ -19,6 +33,13 @@ export interface Env {
   OTLP_ENDPOINT?: string;
   OTLP_AUTH_HEADER?: string;
   ENVIRONMENT?: string;
+  LAB_LEASE?: DurableObjectNamespaceLike;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  LEASE_GATED_LABS?: string;
+  LEASE_DURATION_SECONDS?: string;
+  LEASE_MAX_CALLS?: string;
+  LEASE_DAILY_MAX_CALLS?: string;
   CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY?: string;
   CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION?: string;
   CLOUD_RUN_ORIGIN_DATA_BYOK?: string;
@@ -42,7 +63,17 @@ export interface ResolvedUpstream {
 
 type CloudRunOriginKey = Exclude<
   keyof Env,
-  'LAB_ROUTER_SECRET' | 'OTLP_ENDPOINT' | 'OTLP_AUTH_HEADER' | 'ENVIRONMENT'
+  | 'LAB_ROUTER_SECRET'
+  | 'OTLP_ENDPOINT'
+  | 'OTLP_AUTH_HEADER'
+  | 'ENVIRONMENT'
+  | 'LAB_LEASE'
+  | 'TURNSTILE_SITE_KEY'
+  | 'TURNSTILE_SECRET_KEY'
+  | 'LEASE_GATED_LABS'
+  | 'LEASE_DURATION_SECONDS'
+  | 'LEASE_MAX_CALLS'
+  | 'LEASE_DAILY_MAX_CALLS'
 >;
 
 interface BaseLabRoute extends Omit<LabRouteTarget, 'cloudRunOrigin'> {
@@ -175,6 +206,154 @@ async function exportRouterOtlpSpan(
   await postOtlpPayload(env, '/v1/traces', payload);
 }
 
+function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...extraHeaders
+    }
+  });
+}
+
+function isLabLeaseGated(slug: string, env: Env): boolean {
+  const gated = parseLeaseGatedLabs(env.LEASE_GATED_LABS);
+  return gated.has('all') || gated.has(slug.toLowerCase());
+}
+
+function buildLeaseDoQuery(env: Env): string {
+  const durationSec = Number(env.LEASE_DURATION_SECONDS);
+  const durationMs =
+    Number.isFinite(durationSec) && durationSec > 0
+      ? Math.round(durationSec * 1000)
+      : DEFAULT_LEASE_DURATION_MS;
+  const maxPerLease = Number(env.LEASE_MAX_CALLS) || DEFAULT_MAX_CALLS_PER_LEASE;
+  const maxPerDay = Number(env.LEASE_DAILY_MAX_CALLS) || DEFAULT_MAX_CALLS_PER_DAY;
+  return `durationMs=${durationMs}&maxPerLease=${maxPerLease}&maxPerDay=${maxPerDay}`;
+}
+
+async function handleLeaseEndpoint(
+  request: Request,
+  incomingUrl: URL,
+  env: Env,
+  routes: LabRouteTarget[]
+): Promise<Response | null> {
+  const match = incomingUrl.pathname.match(/^\/api\/lease\/([a-z0-9-]+)\/(status|acquire|release)$/);
+  if (!match) return null;
+
+  const [, labSlug, action] = match;
+  const knownLab = routes.some((r) => r.slug === labSlug);
+  if (!knownLab) {
+    return jsonResponse({ error: 'UNKNOWN_LAB', lab: labSlug }, 404);
+  }
+
+  const gated = isLabLeaseGated(labSlug, env);
+  const siteKey = env.TURNSTILE_SITE_KEY?.trim() || '';
+  if (!gated || !env.LAB_LEASE) {
+    return jsonResponse({
+      enabled: false,
+      lab: labSlug,
+      state: 'available',
+      turnstileSiteKey: siteKey
+    });
+  }
+
+  const cookieToken = extractCookieValue(
+    request.headers.get('Cookie'),
+    getLeaseCookieName(labSlug)
+  );
+  const stub = env.LAB_LEASE.get(env.LAB_LEASE.idFromName(labSlug));
+  const query = buildLeaseDoQuery(env);
+
+  if (action === 'status' && request.method === 'GET') {
+    const doRes = await stub.fetch(`https://lease.internal/status?${query}`, {
+      method: 'GET',
+      headers: cookieToken ? { 'X-Lease-Token': cookieToken } : undefined
+    });
+    const data = (await doRes.json()) as Record<string, unknown>;
+    return jsonResponse(
+      {
+        enabled: true,
+        lab: labSlug,
+        turnstileSiteKey: siteKey,
+        ...data
+      },
+      doRes.status
+    );
+  }
+
+  if (action === 'acquire' && request.method === 'POST') {
+    let body: { turnstileToken?: string } = {};
+    try {
+      body = (await request.json()) as { turnstileToken?: string };
+    } catch {
+      return jsonResponse({ error: 'INVALID_JSON', message: 'Expected JSON body.' }, 400);
+    }
+
+    const turnstileRes = await verifyTurnstileToken({
+      secretKey: env.TURNSTILE_SECRET_KEY,
+      token: body.turnstileToken,
+      remoteIp: request.headers.get('CF-Connecting-IP'),
+      expectedAction: `lease_${labSlug.replace(/-/g, '_')}`
+    });
+
+    if (!turnstileRes.ok) {
+      return jsonResponse(
+        {
+          error: turnstileRes.errorCode || 'TURNSTILE_VERIFICATION_FAILED',
+          errorCodes: turnstileRes.errorCodes,
+          message: 'Human verification failed. Please complete the Turnstile challenge and try again.'
+        },
+        403
+      );
+    }
+
+    const doRes = await stub.fetch(`https://lease.internal/acquire?${query}`, {
+      method: 'POST'
+    });
+    const data = (await doRes.json()) as Record<string, unknown>;
+    if (!doRes.ok || typeof data.ownerToken !== 'string') {
+      return jsonResponse({ enabled: true, lab: labSlug, ...data }, doRes.status);
+    }
+
+    const durationSec =
+      typeof data.durationSec === 'number'
+        ? data.durationSec
+        : Math.ceil(DEFAULT_LEASE_DURATION_MS / 1000);
+    const setCookie = buildLeaseCookieHeader(labSlug, data.ownerToken, durationSec);
+    const { ownerToken: _redacted, ...publicPayload } = data;
+    return jsonResponse(
+      {
+        enabled: true,
+        lab: labSlug,
+        ...publicPayload
+      },
+      200,
+      { 'Set-Cookie': setCookie }
+    );
+  }
+
+  if (action === 'release' && request.method === 'POST') {
+    const doRes = await stub.fetch(`https://lease.internal/release?${query}`, {
+      method: 'POST',
+      headers: cookieToken ? { 'X-Lease-Token': cookieToken } : undefined
+    });
+    const data = (await doRes.json()) as Record<string, unknown>;
+    return jsonResponse(
+      {
+        enabled: true,
+        lab: labSlug,
+        ...data
+      },
+      doRes.status,
+      { 'Set-Cookie': buildLeaseCookieHeader(labSlug, '', 0) }
+    );
+  }
+
+  return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
+}
+
 export default {
   async fetch(request: Request, env: Env = {}, ctx?: ExecutionContextLike): Promise<Response> {
     const startMs = Date.now();
@@ -186,6 +365,12 @@ export default {
     }
 
     const routes = buildLabRoutes(env);
+
+    const leaseResponse = await handleLeaseEndpoint(request, incomingUrl, env, routes);
+    if (leaseResponse) {
+      return leaseResponse;
+    }
+
     const resolved = resolveUpstream(incomingUrl, routes);
     if (!resolved) {
       return new Response(
@@ -199,6 +384,29 @@ export default {
           headers: { 'Content-Type': 'application/json; charset=utf-8' }
         }
       );
+    }
+
+    // Enforce single-session lease & quota on API routes for lease-gated labs
+    if (
+      isApiPath(resolved.url.pathname) &&
+      isLabLeaseGated(resolved.route.slug, env) &&
+      env.LAB_LEASE
+    ) {
+      const cookieToken = extractCookieValue(
+        request.headers.get('Cookie'),
+        getLeaseCookieName(resolved.route.slug)
+      );
+      const stub = env.LAB_LEASE.get(env.LAB_LEASE.idFromName(resolved.route.slug));
+      const consumeRes = await stub.fetch(
+        `https://lease.internal/consume?${buildLeaseDoQuery(env)}`,
+        {
+          method: 'POST',
+          headers: cookieToken ? { 'X-Lease-Token': cookieToken } : undefined
+        }
+      );
+      if (!consumeRes.ok) {
+        return consumeRes;
+      }
     }
 
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));

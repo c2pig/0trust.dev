@@ -11,7 +11,23 @@ routes = [
 # Leave empty ("") to fall back to the lab's Cloudflare Pages origin (*.pages.dev).
 # Provision LAB_ROUTER_SECRET via `wrangler secret put LAB_ROUTER_SECRET` (never commit secrets).
 # Provision OTLP_AUTH_HEADER via `wrangler secret put OTLP_AUTH_HEADER` (format: "Basic <base64(instanceId:glc_token)>").
+# Provision TURNSTILE_SECRET_KEY via `wrangler secret put TURNSTILE_SECRET_KEY` before enabling LEASE_GATED_LABS.
+[[durable_objects.bindings]]
+name = "LAB_LEASE"
+class_name = "LabLeaseDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LabLeaseDO"]
+
 [vars]
+TURNSTILE_SITE_KEY = "0x4AAAAAAGVF1oWC5CsFWn-J"
+# Comma-separated lab slugs (or "all") requiring Turnstile + 3-minute single-session lease.
+# Keep empty until TURNSTILE_SECRET_KEY is configured via `wrangler secret put TURNSTILE_SECRET_KEY`.
+LEASE_GATED_LABS = ""
+LEASE_DURATION_SECONDS = "180"
+LEASE_MAX_CALLS = "25"
+LEASE_DAILY_MAX_CALLS = "200"
 OTLP_ENDPOINT = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"
 CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY = "https://zerotrust-lab-workforce-journey-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION = "https://zerotrust-lab-agentic-transaction-cgiulaam4q-uc.a.run.app"
