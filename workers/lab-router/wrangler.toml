@@ -23,8 +23,8 @@ new_sqlite_classes = ["LabLeaseDO"]
 [vars]
 TURNSTILE_SITE_KEY = "0x4AAAAAAGVF1oWC5CsFWn-J"
 # Comma-separated lab slugs (or "all") requiring Turnstile + 3-minute single-session lease.
-# Keep empty until TURNSTILE_SECRET_KEY is configured via `wrangler secret put TURNSTILE_SECRET_KEY`.
-LEASE_GATED_LABS = ""
+# Active across all 9 standalone labs (TURNSTILE_SECRET_KEY provisioned on 0trust-lab-router).
+LEASE_GATED_LABS = "all"
 LEASE_DURATION_SECONDS = "180"
 LEASE_MAX_CALLS = "25"
 LEASE_DAILY_MAX_CALLS = "200"

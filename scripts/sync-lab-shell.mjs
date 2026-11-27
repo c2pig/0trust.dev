@@ -45,6 +45,7 @@ async function loadLabReposFromManifest() {
 }
 
 const DIRECT_SYNC_FILES = [
+  'src/components/LabLeaseGuard.tsx',
   'src/components/RoleSwitcherBar.tsx',
   'src/components/XRayTelemetryDrawer.tsx',
   'src/shell/index.ts',
