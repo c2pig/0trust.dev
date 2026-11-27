@@ -1,9 +1,10 @@
 import { LIVE_LAB_MANIFESTS } from '../../../src/contracts/labManifest.ts';
 import {
-  buildResourceAttributes,
-  hasJwtSignature,
+  buildOtlpLogPayload,
+  buildOtlpTracePayload,
   parseOrCreateTraceparent,
   postOtlpPayload,
+  redactAuthHeader,
   sanitizeSessionId
 } from '../../../functions/api/_telemetry.ts';
 import {
@@ -111,6 +112,18 @@ function isApiPath(pathname: string): boolean {
 export function resolveUpstream(url: URL, routes: LabRouteTarget[]): ResolvedUpstream | null {
   const { pathname, search } = url;
 
+  if (pathname === '/api/state' || pathname.startsWith('/api/state/')) {
+    const agenticRoute = routes.find((r) => r.slug === 'agentic-transaction');
+    if (agenticRoute) {
+      const targetOrigin = agenticRoute.cloudRunOrigin || agenticRoute.pagesOrigin;
+      return {
+        url: new URL(`${pathname}${search}`, targetOrigin),
+        isCloudRun: Boolean(agenticRoute.cloudRunOrigin),
+        route: agenticRoute
+      };
+    }
+  }
+
   for (const route of routes) {
     if (pathname === route.apiPrefix || pathname.startsWith(`${route.apiPrefix}/`)) {
       const targetOrigin = route.cloudRunOrigin || route.pagesOrigin;
@@ -146,7 +159,7 @@ export function resolveUpstream(url: URL, routes: LabRouteTarget[]): ResolvedUps
   return null;
 }
 
-async function exportRouterOtlpSpan(
+async function exportRouterOtlpTelemetry(
   env: Env,
   details: {
     traceId: string;
@@ -162,48 +175,58 @@ async function exportRouterOtlpSpan(
     redactionApplied: boolean;
     startUnixNano: string;
     endUnixNano: string;
+    errorMessage?: string;
   }
 ): Promise<void> {
   if (!env.OTLP_ENDPOINT) return;
 
-  const payload = {
-    resourceSpans: [
-      {
-        resource: {
-          attributes: buildResourceAttributes('0trust-lab-router', env.ENVIRONMENT)
-        },
-        scopeSpans: [
-          {
-            scope: { name: 'workers/lab-router/src/index.ts', version: '1.0.0' },
-            spans: [
-              {
-                traceId: details.traceId,
-                spanId: details.spanId,
-                parentSpanId: details.parentSpanId,
-                name: `${details.method} ${details.pathname}`,
-                kind: 2,
-                startTimeUnixNano: details.startUnixNano,
-                endTimeUnixNano: details.endUnixNano,
-                attributes: [
-                  { key: 'http.method', value: { stringValue: details.method } },
-                  { key: 'http.target', value: { stringValue: details.pathname } },
-                  { key: 'http.status_code', value: { intValue: details.status } },
-                  { key: '0trust.session_id', value: { stringValue: details.sessionId } },
-                  { key: '0trust.latency_ms', value: { intValue: details.latencyMs } },
-                  { key: '0trust.lab_slug', value: { stringValue: details.labSlug } },
-                  { key: '0trust.upstream_type', value: { stringValue: details.upstreamType } },
-                  { key: '0trust.redaction_applied', value: { boolValue: details.redactionApplied } }
-                ],
-                status: { code: details.status >= 500 ? 2 : 1 }
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  };
+  const extraAttributes = [
+    { key: '0trust.lab_slug', value: { stringValue: details.labSlug } },
+    { key: '0trust.upstream_type', value: { stringValue: details.upstreamType } }
+  ];
 
-  await postOtlpPayload(env, '/v1/traces', payload);
+  const tracePayload = buildOtlpTracePayload({
+    serviceName: '0trust-lab-router',
+    environment: env.ENVIRONMENT,
+    scopeName: 'workers/lab-router/src/index.ts',
+    scopeVersion: '1.0.0',
+    traceId: details.traceId,
+    spanId: details.spanId,
+    parentSpanId: details.parentSpanId,
+    method: details.method,
+    path: details.pathname,
+    status: details.status,
+    latencyMs: details.latencyMs,
+    sessionId: details.sessionId,
+    redactionApplied: details.redactionApplied,
+    startUnixNano: details.startUnixNano,
+    endUnixNano: details.endUnixNano,
+    extraAttributes,
+    errorMessage: details.errorMessage
+  });
+
+  const logPayload = buildOtlpLogPayload({
+    serviceName: '0trust-lab-router',
+    environment: env.ENVIRONMENT,
+    scopeName: 'workers/lab-router/src/index.ts',
+    scopeVersion: '1.0.0',
+    traceId: details.traceId,
+    spanId: details.spanId,
+    method: details.method,
+    path: details.pathname,
+    status: details.status,
+    latencyMs: details.latencyMs,
+    sessionId: details.sessionId,
+    redactionApplied: details.redactionApplied,
+    endUnixNano: details.endUnixNano,
+    extraAttributes,
+    errorMessage: details.errorMessage
+  });
+
+  await Promise.all([
+    postOtlpPayload(env, '/v1/traces', tracePayload),
+    postOtlpPayload(env, '/v1/logs', logPayload)
+  ]);
 }
 
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
@@ -364,6 +387,7 @@ export default {
       return Response.redirect('https://0trust.dev/', 302);
     }
 
+    const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
     const routes = buildLabRoutes(env);
 
     const leaseResponse = await handleLeaseEndpoint(request, incomingUrl, env, routes);
@@ -381,7 +405,10 @@ export default {
         }),
         {
           status: 404,
-          headers: { 'Content-Type': 'application/json; charset=utf-8' }
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            traceparent: traceInfo.traceparent
+          }
         }
       );
     }
@@ -408,12 +435,11 @@ export default {
         return consumeRes;
       }
     }
-
-    const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
     const sessionId = sanitizeSessionId(
       request.headers.get('X-Session-Id') || incomingUrl.searchParams.get('session')
     );
-    const redactionApplied = hasJwtSignature(request.headers.get('Authorization'));
+    const authRedaction = redactAuthHeader(request.headers.get('Authorization'));
+    const redactionApplied = authRedaction.changed;
 
     const headers = new Headers(request.headers);
     headers.set('host', resolved.url.host);
@@ -436,13 +462,55 @@ export default {
       init.body = request.body;
     }
 
-    const response = await fetch(resolved.url.toString(), init);
+    let response: Response;
+    try {
+      response = await fetch(resolved.url.toString(), init);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Upstream fetch failed';
+      if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
+        const endMs = Date.now();
+        const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));
+        ctx.waitUntil(
+          exportRouterOtlpTelemetry(env, {
+            traceId: traceInfo.traceId,
+            spanId: traceInfo.spanId,
+            parentSpanId: traceInfo.parentSpanId,
+            method: request.method,
+            pathname: incomingUrl.pathname,
+            status: 502,
+            latencyMs,
+            sessionId,
+            labSlug: resolved.route.slug,
+            upstreamType: resolved.isCloudRun ? 'cloud_run' : 'pages',
+            redactionApplied,
+            startUnixNano: `${startMs}000000`,
+            endUnixNano: `${endMs}000000`,
+            errorMessage
+          })
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          error: 'UPSTREAM_FETCH_FAILED',
+          lab: resolved.route.slug,
+          trace_id: traceInfo.traceId
+        }),
+        {
+          status: 502,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            traceparent: traceInfo.traceparent
+          }
+        }
+      );
+    }
 
     if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
       const endMs = Date.now();
       const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));
       ctx.waitUntil(
-        exportRouterOtlpSpan(env, {
+        exportRouterOtlpTelemetry(env, {
           traceId: traceInfo.traceId,
           spanId: traceInfo.spanId,
           parentSpanId: traceInfo.parentSpanId,
@@ -460,6 +528,12 @@ export default {
       );
     }
 
-    return response;
+    const responseHeaders = new Headers(response.headers);
+    responseHeaders.set('traceparent', traceInfo.traceparent);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: responseHeaders
+    });
   }
 };

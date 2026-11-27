@@ -32,8 +32,7 @@ jobs:
             -H "Authorization: Bearer ${RESET_WEBHOOK_SECRET}" \
             -H "Content-Type: application/json")
 
-          cat /tmp/reset_response.json
-          echo ""
+          rm -f /tmp/reset_response.json
           if [ "$HTTP_STATUS" -ne 200 ]; then
             echo "Reset endpoint returned HTTP ${HTTP_STATUS}"
             exit 1

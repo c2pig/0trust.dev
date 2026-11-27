@@ -5,6 +5,11 @@ import { LabCatalogSection } from '../components/home/LabCatalogSection';
 import { BusinessOutcomesSection } from '../components/home/BusinessOutcomesSection';
 import { CaseStudyModal, ContactModal, type CaseStudyId } from '../components/home/HomeModals';
 
+const CASE_STUDY_LAB_MAP: Record<CaseStudyId, LabManifest['id']> = {
+  workforce: 'workforce-journey',
+  'supply-chain': 'secops-resilience'
+};
+
 export interface HomePageProps {
   onLaunchLab: (labId: LabManifest['id']) => void;
 }
@@ -34,7 +39,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onLaunchLab }) => {
       <CaseStudyModal
         activeCaseStudy={activeCaseStudy}
         onClose={() => setActiveCaseStudy(null)}
-        onLaunchExperience={() => onLaunchLab('agentic-transaction')}
+        onLaunchExperience={() =>
+          onLaunchLab(
+            activeCaseStudy
+              ? (CASE_STUDY_LAB_MAP[activeCaseStudy] ?? 'agentic-transaction')
+              : 'agentic-transaction'
+          )
+        }
       />
 
       <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />

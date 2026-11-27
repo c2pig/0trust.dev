@@ -22,5 +22,6 @@ terraform apply
 ## Required GitHub Repository Secrets
 After `terraform apply`, add these secrets in `c2pig/0trust.dev` -> **Settings -> Secrets and variables -> Actions**:
 - `CLOUDFLARE_API_TOKEN`: API token with `Cloudflare Pages: Edit`.
-- `CLOUDFLARE_ACCOUNT_ID`: `8c9754c0369355205dc5bbd30dc023f3`
+- `CLOUDFLARE_ACCOUNT_ID`: Your Cloudflare Account ID (from `managed-infrastructure`).
+- `CLOUDFLARE_ZONE_ID`: Your Cloudflare Zone ID for `0trust.dev`.
 - `RESET_WEBHOOK_SECRET`: Matches `reset_webhook_secret` in Terraform so the Sunday `00:00 UTC` cron can invoke `POST https://0trust.dev/api/admin/reset`.

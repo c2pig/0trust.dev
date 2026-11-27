@@ -1,6 +1,8 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { onRequest, resolveServiceName, type EdgeMiddlewareEnv } from './_middleware.ts';
+import { redactAuthHeader } from './_telemetry.ts';
+import { onRequestPost as resetOnRequestPost } from './admin/reset.ts';
 
 interface CapturedOtlpCall {
   url: string;
@@ -173,5 +175,194 @@ describe('functions/api/_middleware.ts OTLP observability', () => {
 
     assert.equal(res.status, 200);
     await assert.doesNotReject(Promise.all(waits));
+  });
+
+  it('redacts non-JWT Bearer, Basic, and raw Authorization credentials in _telemetry and OTLP payloads', async () => {
+    const cases = [
+      { header: 'Bearer sk_live_secret123', expected: 'Bearer ***REDACTED***', secret: 'sk_live_secret123' },
+      { header: 'Basic dXNlcjpwYXNzd29yZA==', expected: 'Basic ***REDACTED***', secret: 'dXNlcjpwYXNzd29yZA==' },
+      { header: 'raw-secret-token-xyz', expected: '***REDACTED***', secret: 'raw-secret-token-xyz' }
+    ];
+
+    for (const c of cases) {
+      otlpCalls = [];
+      const waits: Promise<unknown>[] = [];
+      const res = await onRequest({
+        request: new Request('https://0trust.dev/api/health', {
+          headers: { Authorization: c.header }
+        }),
+        env: { OTLP_ENDPOINT: 'https://otlp.example.com/otlp' },
+        next: async () =>
+          new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }),
+        waitUntil: (p) => waits.push(p)
+      });
+      await Promise.all(waits);
+
+      const bodyText = await res.text();
+      assert.ok(!bodyText.includes(c.secret));
+      const body = JSON.parse(bodyText) as {
+        _telemetry: { redacted_auth_header: string | null; redaction_applied: boolean };
+      };
+      assert.equal(body._telemetry.redacted_auth_header, c.expected);
+      assert.equal(body._telemetry.redaction_applied, true);
+
+      assert.equal(otlpCalls.length, 2);
+      for (const call of otlpCalls) {
+        assert.ok(!JSON.stringify(call.body).includes(c.secret));
+      }
+    }
+
+    assert.deepEqual(redactAuthHeader(null), { redacted: null, changed: false });
+    assert.deepEqual(redactAuthHeader('   '), { redacted: null, changed: false });
+  });
+
+  it('integration: wraps admin/reset.ts inside _middleware.ts without leaking RESET_WEBHOOK_SECRET', async () => {
+    const waits: Promise<unknown>[] = [];
+    const secret = 'reset-secret-integration-999';
+
+    const res = await onRequest({
+      request: new Request('https://0trust.dev/api/admin/reset', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${secret}` }
+      }),
+      env: { OTLP_ENDPOINT: 'https://otlp.example.com/otlp' },
+      next: async () =>
+        resetOnRequestPost({
+          request: new Request('https://0trust.dev/api/admin/reset', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${secret}` }
+          }),
+          env: { RESET_WEBHOOK_SECRET: secret }
+        }),
+      waitUntil: (p) => waits.push(p)
+    });
+    await Promise.all(waits);
+
+    assert.equal(res.status, 200);
+    const bodyText = await res.text();
+    assert.ok(!bodyText.includes(secret));
+    const body = JSON.parse(bodyText) as {
+      status: string;
+      _telemetry: { redacted_auth_header: string | null; redaction_applied: boolean };
+    };
+    assert.equal(body.status, 'RESET_COMPLETE');
+    assert.equal(body._telemetry.redacted_auth_header, 'Bearer ***REDACTED***');
+    assert.equal(body._telemetry.redaction_applied, true);
+
+    assert.equal(otlpCalls.length, 2);
+    for (const call of otlpCalls) {
+      assert.ok(!JSON.stringify(call.body).includes(secret));
+    }
+  });
+
+  it('strips content-length and content-encoding when rewriting JSON responses', async () => {
+    const res = await onRequest({
+      request: new Request('https://0trust.dev/api/state'),
+      env: {},
+      next: async () =>
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': '11',
+            'Content-Encoding': 'gzip'
+          }
+        })
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-length'), null);
+    assert.equal(res.headers.get('content-encoding'), null);
+    const body = (await res.json()) as { ok: boolean; _telemetry: unknown };
+    assert.equal(body.ok, true);
+    assert.ok(body._telemetry);
+  });
+
+  it('preserves null body on 204/205/304 responses without JSON parsing errors', async () => {
+    for (const status of [204, 205, 304]) {
+      const res = await onRequest({
+        request: new Request('https://0trust.dev/api/ping'),
+        env: {},
+        next: async () => new Response(null, { status })
+      });
+
+      assert.equal(res.status, status);
+      assert.equal(res.body, null);
+      assert.ok(res.headers.get('traceparent'));
+    }
+  });
+
+  it('emits 500 OTLP trace/log and returns INTERNAL_EDGE_ERROR when downstream throws', async () => {
+    const waits: Promise<unknown>[] = [];
+    const res = await onRequest({
+      request: new Request('https://0trust.dev/api/crash'),
+      env: { OTLP_ENDPOINT: 'https://otlp.example.com/otlp' },
+      next: async () => {
+        throw new Error('boom eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.SIG_SECRET_123');
+      },
+      waitUntil: (p) => waits.push(p)
+    });
+    await Promise.all(waits);
+
+    assert.equal(res.status, 500);
+    assert.ok(res.headers.get('traceparent'));
+    const bodyText = await res.text();
+    assert.ok(!bodyText.includes('SIG_SECRET_123'));
+    const body = JSON.parse(bodyText) as { error: string; trace_id: string };
+    assert.equal(body.error, 'INTERNAL_EDGE_ERROR');
+    assert.match(body.trace_id, /^[0-9a-f]{32}$/);
+
+    assert.equal(otlpCalls.length, 2);
+    const traceCall = otlpCalls.find((c) => c.url.endsWith('/v1/traces'));
+    const logCall = otlpCalls.find((c) => c.url.endsWith('/v1/logs'));
+    assert.ok(traceCall && logCall);
+    assert.ok(!JSON.stringify(traceCall.body).includes('SIG_SECRET_123'));
+    assert.ok(!JSON.stringify(logCall.body).includes('SIG_SECRET_123'));
+
+    const span = (traceCall.body as any).resourceSpans[0].scopeSpans[0].spans[0];
+    assert.equal(span.status.code, 2);
+    assert.equal(span.parentSpanId, undefined);
+
+    const logRecord = (logCall.body as any).resourceLogs[0].scopeLogs[0].logRecords[0];
+    assert.equal(logRecord.severityText, 'ERROR');
+    assert.equal(logRecord.severityNumber, 17);
+    const parsedLogBody = JSON.parse(logRecord.body.stringValue) as Record<string, unknown>;
+    assert.equal(parsedLogBody.status, 500);
+    assert.equal(parsedLogBody.redaction_applied, true);
+    assert.ok('latency_ms' in parsedLogBody);
+    assert.ok('method' in parsedLogBody);
+    assert.ok('path' in parsedLogBody);
+    assert.ok('trace_id' in parsedLogBody);
+    assert.ok('span_id' in parsedLogBody);
+  });
+
+  it('only reports otlp_export as configured when OTLP_ENDPOINT is non-empty and waitUntil is a function', async () => {
+    const resNoWaitUntil = await onRequest({
+      request: new Request('https://0trust.dev/api/health'),
+      env: { OTLP_ENDPOINT: 'https://otlp.example.com/otlp' },
+      next: async () =>
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+    });
+    const body1 = (await resNoWaitUntil.json()) as { _telemetry: { otlp_export: string } };
+    assert.equal(body1._telemetry.otlp_export, 'in-lab-only');
+
+    const resWhitespace = await onRequest({
+      request: new Request('https://0trust.dev/api/health'),
+      env: { OTLP_ENDPOINT: '   ' },
+      next: async () =>
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        }),
+      waitUntil: () => {}
+    });
+    const body2 = (await resWhitespace.json()) as { _telemetry: { otlp_export: string } };
+    assert.equal(body2._telemetry.otlp_export, 'in-lab-only');
   });
 });

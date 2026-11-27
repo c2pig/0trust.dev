@@ -1,6 +1,6 @@
-# Values from managed-infrastructure/design/cloudflare.md
-cloudflare_account_id = "8c9754c0369355205dc5bbd30dc023f3"
-cloudflare_zone_id    = "887eb432b70c1fe1324f0b03aba1f23c"
+# Values from managed-infrastructure/design/cloudflare.md (never commit real IDs)
+cloudflare_account_id = "<your-cloudflare-account-id>"
+cloudflare_zone_id    = "<your-cloudflare-zone-id>"
 domain_name           = "0trust.dev"
 pages_project_name    = "0trust-dev"
 

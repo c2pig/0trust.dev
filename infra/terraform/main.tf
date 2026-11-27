@@ -7,13 +7,16 @@ resource "cloudflare_workers_kv_namespace" "state" {
 locals {
   optional_plain_env = {
     for k, v in {
-      OTLP_ENDPOINT = var.otlp_endpoint
+      OTLP_ENDPOINT        = var.otlp_endpoint
+      GCP_PROJECT_ID       = var.gcp_project_id
+      FIRESTORE_COLLECTION = var.gcp_project_id != "" ? var.firestore_collection : ""
     } : k => { type = "plain_text", value = v } if v != ""
   }
 
   optional_secret_env = {
     for k, v in {
-      OTLP_AUTH_HEADER = var.otlp_auth_header
+      OTLP_AUTH_HEADER         = var.otlp_auth_header
+      GCP_SERVICE_ACCOUNT_JSON = var.gcp_service_account_json
     } : k => { type = "secret_text", value = v } if v != ""
   }
 }

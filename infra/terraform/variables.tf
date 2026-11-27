@@ -38,3 +38,22 @@ variable "otlp_auth_header" {
   default     = ""
   description = "Authorization header for OTLP/HTTP endpoint in format 'Basic <base64(instanceId:glc_token)>'. Set via TF_VAR_otlp_auth_header; never commit real credentials."
 }
+
+variable "gcp_project_id" {
+  type        = string
+  default     = ""
+  description = "Optional GCP project ID for Firestore Native state persistence."
+}
+
+variable "gcp_service_account_json" {
+  type        = string
+  sensitive   = true
+  default     = ""
+  description = "Optional GCP service account JSON key for Firestore REST access. Set via TF_VAR_gcp_service_account_json."
+}
+
+variable "firestore_collection" {
+  type        = string
+  default     = "kv_state"
+  description = "Firestore Native collection name for hub state persistence."
+}

@@ -222,11 +222,11 @@ describe('0trust-lab-router worker', () => {
     assert.match(forwardedTraceparent, /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
   });
 
-  it('preserves incoming traceId with a new edgeSpanId and exports non-blocking OTLP span without secrets/PII', async () => {
+  it('preserves incoming traceId with a new edgeSpanId and exports non-blocking OTLP trace + log without secrets/PII', async () => {
     const otlpRequests: Array<{ url: string; headers: Headers; body: any }> = [];
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.endsWith('/v1/traces')) {
+      if (url.endsWith('/v1/traces') || url.endsWith('/v1/logs')) {
         otlpRequests.push({
           url,
           headers: new Headers(init?.headers),
@@ -275,22 +275,29 @@ describe('0trust-lab-router worker', () => {
     assert.ok(match);
     assert.equal(match[1], incomingTraceId);
     assert.notEqual(match[2], incomingSpanId);
+    assert.equal(res.headers.get('traceparent'), upstreamTraceparent);
 
     await Promise.all(waitUntilPromises);
-    assert.equal(otlpRequests.length, 1);
-    const otlp = otlpRequests[0];
-    assert.equal(otlp.url, 'https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp/v1/traces');
-    assert.equal(otlp.headers.get('authorization'), 'Basic b3RscF90ZXN0OnRva2Vu');
+    assert.equal(otlpRequests.length, 2);
 
-    const serialized = JSON.stringify(otlp.body);
-    assert.ok(!serialized.includes('RAW_SIG_MUST_NOT_LEAK'));
-    assert.ok(!serialized.includes('router-secret-xyz'));
-    assert.ok(!serialized.includes('b3RscF90ZXN0OnRva2Vu'));
-    assert.ok(!serialized.includes('leak123'));
-    assert.ok(!serialized.includes('secret_cookie'));
-    assert.ok(!serialized.includes('198.51.100.10'));
+    const traceReq = otlpRequests.find((r) => r.url.endsWith('/v1/traces'));
+    const logReq = otlpRequests.find((r) => r.url.endsWith('/v1/logs'));
+    assert.ok(traceReq);
+    assert.ok(logReq);
+    assert.equal(traceReq.headers.get('authorization'), 'Basic b3RscF90ZXN0OnRva2Vu');
+    assert.equal(logReq.headers.get('authorization'), 'Basic b3RscF90ZXN0OnRva2Vu');
 
-    const resourceSpan = otlp.body.resourceSpans[0];
+    for (const reqItem of [traceReq, logReq]) {
+      const serialized = JSON.stringify(reqItem.body);
+      assert.ok(!serialized.includes('RAW_SIG_MUST_NOT_LEAK'));
+      assert.ok(!serialized.includes('router-secret-xyz'));
+      assert.ok(!serialized.includes('b3RscF90ZXN0OnRva2Vu'));
+      assert.ok(!serialized.includes('leak123'));
+      assert.ok(!serialized.includes('secret_cookie'));
+      assert.ok(!serialized.includes('198.51.100.10'));
+    }
+
+    const resourceSpan = traceReq.body.resourceSpans[0];
     assert.equal(
       resourceSpan.resource.attributes.find((a: any) => a.key === 'service.name').value.stringValue,
       '0trust-lab-router'
@@ -315,6 +322,116 @@ describe('0trust-lab-router worker', () => {
       span.attributes.find((a: any) => a.key === '0trust.redaction_applied').value.boolValue,
       true
     );
+
+    const resourceLog = logReq.body.resourceLogs[0];
+    assert.equal(
+      resourceLog.resource.attributes.find((a: any) => a.key === 'service.name').value.stringValue,
+      '0trust-lab-router'
+    );
+    const logRecord = resourceLog.scopeLogs[0].logRecords[0];
+    const logBody = JSON.parse(logRecord.body.stringValue);
+    assert.equal(logBody.trace_id, incomingTraceId);
+    assert.equal(logBody.status, 200);
+    assert.equal(logBody.redaction_applied, true);
+  });
+
+  it('routes both /api/state and /agentic-transaction/api/state to agentic-transaction upstream', async () => {
+    const env: Env = {
+      CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
+      LAB_ROUTER_SECRET: 'secret-2'
+    };
+
+    const res1 = await worker.fetch(new Request('https://lab.0trust.dev/api/state?session=s1'), env);
+    assert.equal(res1.status, 200);
+    assert.ok(captured);
+    assert.equal(captured.url, 'https://agentic-svc.a.run.app/api/state?session=s1');
+
+    captured = null;
+    const res2 = await worker.fetch(
+      new Request('https://lab.0trust.dev/agentic-transaction/api/state?session=s1'),
+      env
+    );
+    assert.equal(res2.status, 200);
+    assert.ok(captured);
+    assert.equal(captured.url, 'https://agentic-svc.a.run.app/api/state?session=s1');
+  });
+
+  it('echoes traceparent on 404 responses', async () => {
+    const incomingTraceId = '4bf92f3577b34da6a3ce929d0e0e4736';
+    const incomingSpanId = '00f067aa0ba902b7';
+    const res = await worker.fetch(
+      new Request('https://lab.0trust.dev/unknown-lab/test', {
+        headers: { traceparent: `00-${incomingTraceId}-${incomingSpanId}-01` }
+      })
+    );
+    assert.equal(res.status, 404);
+    const tp = res.headers.get('traceparent');
+    assert.ok(tp);
+    assert.match(tp, new RegExp(`^00-${incomingTraceId}-[0-9a-f]{16}-01$`));
+  });
+
+  it('returns 502 JSON with traceparent and exports error OTLP trace + log when upstream fetch throws', async () => {
+    const otlpRequests: Array<{ url: string; body: any }> = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/v1/traces') || url.endsWith('/v1/logs')) {
+        otlpRequests.push({
+          url,
+          body: JSON.parse(String(init?.body || '{}'))
+        });
+        return new Response(null, { status: 200 });
+      }
+      throw new Error('ECONNREFUSED upstream down');
+    }) as typeof fetch;
+
+    const incomingTraceId = '4bf92f3577b34da6a3ce929d0e0e4736';
+    const incomingSpanId = '00f067aa0ba902b7';
+    const waitUntilPromises: Promise<unknown>[] = [];
+
+    const res = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/agentic-transaction/mcp/call', {
+        headers: {
+          traceparent: `00-${incomingTraceId}-${incomingSpanId}-01`,
+          Authorization: 'Bearer sk_live_secret123'
+        }
+      }),
+      {
+        CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
+        OTLP_ENDPOINT: 'https://otlp.example.com/otlp'
+      },
+      { waitUntil: (p) => waitUntilPromises.push(p) }
+    );
+
+    assert.equal(res.status, 502);
+    const tp = res.headers.get('traceparent');
+    assert.ok(tp);
+    assert.match(tp, new RegExp(`^00-${incomingTraceId}-[0-9a-f]{16}-01$`));
+
+    const body = (await res.json()) as { error: string; lab: string; trace_id: string };
+    assert.equal(body.error, 'UPSTREAM_FETCH_FAILED');
+    assert.equal(body.lab, 'agentic-transaction');
+    assert.equal(body.trace_id, incomingTraceId);
+
+    await Promise.all(waitUntilPromises);
+    assert.equal(otlpRequests.length, 2);
+    const traceReq = otlpRequests.find((r) => r.url.endsWith('/v1/traces'));
+    const logReq = otlpRequests.find((r) => r.url.endsWith('/v1/logs'));
+    assert.ok(traceReq);
+    assert.ok(logReq);
+
+    const serialized = JSON.stringify(otlpRequests);
+    assert.ok(!serialized.includes('sk_live_secret123'));
+
+    const span = traceReq.body.resourceSpans[0].scopeSpans[0].spans[0];
+    assert.equal(span.status.code, 2);
+    assert.equal(
+      span.attributes.find((a: any) => a.key === '0trust.redaction_applied').value.boolValue,
+      true
+    );
+
+    const logBody = JSON.parse(logReq.body.resourceLogs[0].scopeLogs[0].logRecords[0].body.stringValue);
+    assert.equal(logBody.status, 502);
+    assert.equal(logBody.redaction_applied, true);
   });
 
   it('enforces Turnstile verification, single-session 3m lease lock, and per-lease quota for gated labs', async () => {
