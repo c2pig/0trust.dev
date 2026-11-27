@@ -84,6 +84,24 @@ function generateLeaseToken(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+export async function constantTimeEqual(a: string, b: string): Promise<boolean> {
+  if (!a || !b) {
+    return false;
+  }
+  const encoder = new TextEncoder();
+  const [aDigest, bDigest] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(a)),
+    crypto.subtle.digest('SHA-256', encoder.encode(b))
+  ]);
+  const aBytes = new Uint8Array(aDigest);
+  const bBytes = new Uint8Array(bDigest);
+  let diff = 0;
+  for (let i = 0; i < aBytes.length; i += 1) {
+    diff |= aBytes[i] ^ bBytes[i];
+  }
+  return diff === 0;
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -156,7 +174,7 @@ export class LabLeaseDO {
         });
       }
 
-      const isOwner = Boolean(token && token === lease.ownerToken);
+      const isOwner = Boolean(token && (await constantTimeEqual(token, lease.ownerToken)));
       const retryAfterSec = Math.max(1, Math.ceil((lease.expiresAt - nowMs) / 1000));
       return json({
         state: isOwner ? 'active' : 'occupied',
@@ -223,7 +241,7 @@ export class LabLeaseDO {
     if (url.pathname === '/consume' && request.method === 'POST') {
       const token = request.headers.get('X-Lease-Token');
       const lease = await this.loadActiveLease(nowMs);
-      if (!lease || !token || token !== lease.ownerToken) {
+      if (!lease || !token || !(await constantTimeEqual(token, lease.ownerToken))) {
         const retryAfterSec = lease ? Math.max(1, Math.ceil((lease.expiresAt - nowMs) / 1000)) : 0;
         return json(
           {
@@ -276,7 +294,7 @@ export class LabLeaseDO {
     if (url.pathname === '/release' && request.method === 'POST') {
       const token = request.headers.get('X-Lease-Token');
       const lease = await this.loadActiveLease(nowMs);
-      if (lease && token && token === lease.ownerToken) {
+      if (lease && token && (await constantTimeEqual(token, lease.ownerToken))) {
         await this.state.storage.delete('lease');
         if (typeof this.state.storage.deleteAlarm === 'function') {
           await this.state.storage.deleteAlarm();

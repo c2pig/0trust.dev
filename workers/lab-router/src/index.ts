@@ -273,13 +273,23 @@ async function handleLeaseEndpoint(
 
   const gated = isLabLeaseGated(labSlug, env);
   const siteKey = env.TURNSTILE_SITE_KEY?.trim() || '';
-  if (!gated || !env.LAB_LEASE) {
+  if (!gated) {
     return jsonResponse({
       enabled: false,
       lab: labSlug,
       state: 'available',
       turnstileSiteKey: siteKey
     });
+  }
+  if (!env.LAB_LEASE) {
+    return jsonResponse(
+      {
+        error: 'SERVICE_UNAVAILABLE',
+        lab: labSlug,
+        message: 'Lab lease coordinator binding is unavailable.'
+      },
+      503
+    );
   }
 
   const cookieToken = extractCookieValue(
@@ -314,11 +324,16 @@ async function handleLeaseEndpoint(
       return jsonResponse({ error: 'INVALID_JSON', message: 'Expected JSON body.' }, 400);
     }
 
+    const expectedHostname =
+      incomingUrl.hostname === 'localhost' || incomingUrl.hostname === '127.0.0.1'
+        ? incomingUrl.hostname
+        : 'lab.0trust.dev';
     const turnstileRes = await verifyTurnstileToken({
       secretKey: env.TURNSTILE_SECRET_KEY,
       token: body.turnstileToken,
       remoteIp: request.headers.get('CF-Connecting-IP'),
-      expectedAction: `lease_${labSlug.replace(/-/g, '_')}`
+      expectedAction: `lease_${labSlug.replace(/-/g, '_')}`,
+      expectedHostname
     });
 
     if (!turnstileRes.ok) {
@@ -363,6 +378,10 @@ async function handleLeaseEndpoint(
       headers: cookieToken ? { 'X-Lease-Token': cookieToken } : undefined
     });
     const data = (await doRes.json()) as Record<string, unknown>;
+    const extraHeaders =
+      data.released === true
+        ? { 'Set-Cookie': buildLeaseCookieHeader(labSlug, '', 0) }
+        : undefined;
     return jsonResponse(
       {
         enabled: true,
@@ -370,7 +389,7 @@ async function handleLeaseEndpoint(
         ...data
       },
       doRes.status,
-      { 'Set-Cookie': buildLeaseCookieHeader(labSlug, '', 0) }
+      extraHeaders
     );
   }
 
@@ -414,11 +433,17 @@ export default {
     }
 
     // Enforce single-session lease & quota on API routes for lease-gated labs
-    if (
-      isApiPath(resolved.url.pathname) &&
-      isLabLeaseGated(resolved.route.slug, env) &&
-      env.LAB_LEASE
-    ) {
+    if (isApiPath(resolved.url.pathname) && isLabLeaseGated(resolved.route.slug, env)) {
+      if (!env.LAB_LEASE) {
+        return jsonResponse(
+          {
+            error: 'SERVICE_UNAVAILABLE',
+            lab: resolved.route.slug,
+            message: 'Lab lease coordinator binding is unavailable.'
+          },
+          503
+        );
+      }
       const cookieToken = extractCookieValue(
         request.headers.get('Cookie'),
         getLeaseCookieName(resolved.route.slug)
@@ -444,6 +469,19 @@ export default {
     const headers = new Headers(request.headers);
     headers.set('host', resolved.url.host);
     headers.delete('x-lab-router-secret');
+    const rawCookie = headers.get('Cookie');
+    if (rawCookie) {
+      const filteredCookies = rawCookie
+        .split(';')
+        .map((pair) => pair.trim())
+        .filter((pair) => pair && !pair.startsWith('lab_lease_'))
+        .join('; ');
+      if (filteredCookies) {
+        headers.set('Cookie', filteredCookies);
+      } else {
+        headers.delete('Cookie');
+      }
+    }
     headers.set('x-forwarded-host', incomingUrl.host);
     headers.set('x-forwarded-proto', 'https');
     headers.set('traceparent', traceInfo.traceparent);
@@ -452,10 +490,13 @@ export default {
       headers.set('x-lab-router-secret', env.LAB_ROUTER_SECRET);
     }
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15_000);
     const init: RequestInit = {
       method: request.method,
       headers,
-      redirect: 'manual'
+      redirect: 'manual',
+      signal: controller.signal
     };
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -466,6 +507,10 @@ export default {
     try {
       response = await fetch(resolved.url.toString(), init);
     } catch (err) {
+      clearTimeout(timeoutId);
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+      const errorStatus = isTimeout ? 504 : 502;
+      const errorCode = isTimeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_FETCH_FAILED';
       const errorMessage = err instanceof Error ? err.message : 'Upstream fetch failed';
       if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
         const endMs = Date.now();
@@ -477,7 +522,7 @@ export default {
             parentSpanId: traceInfo.parentSpanId,
             method: request.method,
             pathname: incomingUrl.pathname,
-            status: 502,
+            status: errorStatus,
             latencyMs,
             sessionId,
             labSlug: resolved.route.slug,
@@ -492,12 +537,12 @@ export default {
 
       return new Response(
         JSON.stringify({
-          error: 'UPSTREAM_FETCH_FAILED',
+          error: errorCode,
           lab: resolved.route.slug,
           trace_id: traceInfo.traceId
         }),
         {
-          status: 502,
+          status: errorStatus,
           headers: {
             'Content-Type': 'application/json; charset=utf-8',
             traceparent: traceInfo.traceparent
@@ -505,6 +550,7 @@ export default {
         }
       );
     }
+    clearTimeout(timeoutId);
 
     if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
       const endMs = Date.now();

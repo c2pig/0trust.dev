@@ -36,10 +36,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck
+      - name: Typecheck (src)
         run: npm run typecheck
 
-      - name: Typecheck Lab Router Worker
+      - name: Typecheck (functions/api)
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck functions/api/_middleware.ts functions/api/_telemetry.ts functions/api/admin/reset.ts
+
+      - name: Typecheck (workers/lab-router)
         run: npx tsc -p workers/lab-router/tsconfig.json
 
       - name: Run Unit Tests
@@ -47,6 +50,13 @@ jobs:
 
       - name: Build Production Bundle
         run: npm run build
+
+      - name: Validate Lab Manifests
+        run: node scripts/validate-lab-manifests.mjs
+
+      - name: Check Lab Shell Sync (Remote)
+        continue-on-error: true
+        run: node scripts/sync-lab-shell.mjs --check --remote
 
       - name: Terraform Format Check
         run: terraform -chdir=infra/terraform fmt -check

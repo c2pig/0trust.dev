@@ -591,4 +591,173 @@ describe('0trust-lab-router worker', () => {
     );
     assert.equal(nextVisitor.status, 200);
   });
+
+  it('fails closed on Turnstile missing/mismatched hostname and action', async () => {
+    const { verifyTurnstileToken } = await import('./turnstile.ts');
+
+    const cases = [
+      { payload: { success: true, action: 'lease_sase_tunnel' }, expectedError: 'TURNSTILE_HOSTNAME_MISMATCH' },
+      { payload: { success: true, hostname: 'evil.example.com', action: 'lease_sase_tunnel' }, expectedError: 'TURNSTILE_HOSTNAME_MISMATCH' },
+      { payload: { success: true, hostname: 'lab.0trust.dev' }, expectedError: 'TURNSTILE_ACTION_MISMATCH' },
+      { payload: { success: true, hostname: 'lab.0trust.dev', action: 'wrong_action' }, expectedError: 'TURNSTILE_ACTION_MISMATCH' }
+    ];
+
+    for (const c of cases) {
+      const res = await verifyTurnstileToken({
+        secretKey: 'secret',
+        token: 'tok',
+        expectedHostname: 'lab.0trust.dev',
+        expectedAction: 'lease_sase_tunnel',
+        fetchImpl: (async () =>
+          new Response(JSON.stringify(c.payload), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          })) as typeof fetch
+      });
+      assert.equal(res.ok, false);
+      assert.equal(res.errorCode, c.expectedError);
+    }
+  });
+
+  it('fails closed with 503 SERVICE_UNAVAILABLE when lab is gated and LAB_LEASE binding is absent', async () => {
+    const env: Env = {
+      LEASE_GATED_LABS: 'sase-tunnel',
+      CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app'
+    };
+
+    const statusRes = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/lease/sase-tunnel/status'),
+      env
+    );
+    assert.equal(statusRes.status, 503);
+    assert.equal(((await statusRes.json()) as { error: string }).error, 'SERVICE_UNAVAILABLE');
+
+    const apiRes = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/sase-tunnel/evaluate-access', { method: 'POST' }),
+      env
+    );
+    assert.equal(apiRes.status, 503);
+    assert.equal(((await apiRes.json()) as { error: string }).error, 'SERVICE_UNAVAILABLE');
+    assert.equal(captured, null);
+  });
+
+  it('does not clear cookie on non-owner /release, strips lab_lease_* cookies upstream, and enforces daily quota + alarm()', async () => {
+    const { LabLeaseDO } = await import('./lease.ts');
+    const store = new Map<string, unknown>();
+    let alarmScheduled: number | Date | null = null;
+    const doInstance = new LabLeaseDO({
+      storage: {
+        async get<T>(k: string) {
+          return store.get(k) as T | undefined;
+        },
+        async put<T>(k: string, v: T) {
+          store.set(k, v);
+        },
+        async delete(k: string) {
+          return store.delete(k);
+        },
+        async setAlarm(t: number | Date) {
+          alarmScheduled = t;
+        }
+      }
+    });
+
+    const leaseNamespace = {
+      idFromName: (name: string) => name,
+      get: () => ({
+        fetch: (input: string | Request, init?: RequestInit) =>
+          doInstance.fetch(typeof input === 'string' ? new Request(input, init) : input)
+      })
+    };
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+        return new Response(
+          JSON.stringify({ success: true, hostname: 'lab.0trust.dev', action: 'lease_sase_tunnel' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      captured = { url, init: init ?? {} };
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+
+    const env: Env = {
+      LAB_LEASE: leaseNamespace,
+      LEASE_GATED_LABS: 'sase-tunnel',
+      LEASE_DURATION_SECONDS: '180',
+      LEASE_MAX_CALLS: '10',
+      LEASE_DAILY_MAX_CALLS: '1',
+      TURNSTILE_SECRET_KEY: 'test-secret',
+      CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app'
+    };
+
+    const acquireRes = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnstileToken: 'tok' })
+      }),
+      env
+    );
+    assert.equal(acquireRes.status, 200);
+    assert.ok(alarmScheduled !== null);
+    const ownerCookie = (acquireRes.headers.get('Set-Cookie') || '').split(';')[0];
+
+    // Non-owner /release must NOT clear lab_lease_sase-tunnel cookie
+    const nonOwnerRelease = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/lease/sase-tunnel/release', {
+        method: 'POST',
+        headers: { Cookie: 'lab_lease_sase-tunnel=forged-token' }
+      }),
+      env
+    );
+    assert.equal(nonOwnerRelease.status, 200);
+    assert.equal(((await nonOwnerRelease.json()) as { released: boolean }).released, false);
+    assert.equal(nonOwnerRelease.headers.get('Set-Cookie'), null);
+
+    // Owner API call strips lab_lease_* cookies before forwarding upstream
+    const apiCall = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+        method: 'POST',
+        headers: { Cookie: `${ownerCookie}; other_cookie=keepme` }
+      }),
+      env
+    );
+    assert.equal(apiCall.status, 200);
+    assert.ok(captured);
+    assert.equal(new Headers(captured.init.headers).get('cookie'), 'other_cookie=keepme');
+
+    // Daily quota (1) exhausted -> 429 DAILY_QUOTA_EXCEEDED
+    const dailyOver = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+        method: 'POST',
+        headers: { Cookie: ownerCookie }
+      }),
+      env
+    );
+    assert.equal(dailyOver.status, 429);
+    assert.equal(((await dailyOver.json()) as { error: string }).error, 'DAILY_QUOTA_EXCEEDED');
+
+    // alarm() cleans up expired lease
+    const lease = store.get('lease') as { expiresAt: number };
+    store.set('lease', { ...lease, expiresAt: Date.now() - 1000 });
+    await doInstance.alarm();
+    assert.equal(store.get('lease'), undefined);
+  });
+
+  it('returns 504 UPSTREAM_TIMEOUT when upstream fetch aborts', async () => {
+    globalThis.fetch = (async () => {
+      const err = new Error('The operation was aborted');
+      err.name = 'AbortError';
+      throw err;
+    }) as typeof fetch;
+
+    const res = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/agentic-transaction/mcp/call'),
+      { CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app' }
+    );
+    assert.equal(res.status, 504);
+    assert.equal(((await res.json()) as { error: string }).error, 'UPSTREAM_TIMEOUT');
+  });
 });

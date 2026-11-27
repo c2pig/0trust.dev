@@ -79,8 +79,8 @@ export async function verifyTurnstileToken(params: {
 
     if (
       params.expectedHostname &&
-      data.hostname &&
-      data.hostname.toLowerCase() !== params.expectedHostname.toLowerCase()
+      (!data.hostname ||
+        data.hostname.toLowerCase() !== params.expectedHostname.toLowerCase())
     ) {
       return {
         ok: false,
@@ -91,8 +91,7 @@ export async function verifyTurnstileToken(params: {
 
     if (
       params.expectedAction &&
-      data.action &&
-      data.action !== params.expectedAction
+      (!data.action || data.action !== params.expectedAction)
     ) {
       return {
         ok: false,
