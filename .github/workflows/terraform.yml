@@ -1,6 +1,11 @@
 name: Provision 0trust.dev Infrastructure (Terraform)
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'infra/terraform/**'
   workflow_dispatch:
     inputs:
       action:
@@ -11,33 +16,24 @@ on:
         options:
           - plan
           - apply
-          - destroy
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
-  group: "terraform-0trust-dev"
-  cancel-in-progress: false
+  group: "terraform-0trust-dev-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'prod' }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  terraform:
+  validate:
+    name: Terraform Format & Validate (PR)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: infra/terraform
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      TF_VAR_cloudflare_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
-      TF_VAR_reset_webhook_secret: ${{ secrets.RESET_WEBHOOK_SECRET }}
-      TF_VAR_otlp_endpoint: ${{ secrets.OTLP_ENDPOINT }}
-      TF_VAR_otlp_auth_header: ${{ secrets.OTLP_AUTH_HEADER }}
-      TF_VAR_gcp_project_id: ${{ secrets.GCP_PROJECT_ID }}
-      TF_VAR_gcp_service_account_json: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
-      GH_TOKEN: ${{ github.token }}
-
     steps:
       - name: Checkout 0trust.dev
         uses: actions/checkout@v4
@@ -45,7 +41,50 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.9.8"
+          terraform_version: "1.11.4"
+
+      - name: Terraform Format Check
+        run: terraform fmt -check
+
+      - name: Terraform Init (Backend Disabled) & Validate
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+  plan:
+    name: Terraform Plan
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'plan'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/terraform
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_cloudflare_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_state_kv_namespace_id: ${{ secrets.STATE_KV_NAMESPACE_ID }}
+      TF_VAR_reset_webhook_secret: ${{ secrets.RESET_WEBHOOK_SECRET }}
+      TF_VAR_otlp_endpoint: ${{ secrets.OTLP_ENDPOINT }}
+      TF_VAR_otlp_auth_header: ${{ secrets.OTLP_AUTH_HEADER }}
+      TF_VAR_gcp_project_id: ${{ secrets.GCP_PROJECT_ID }}
+      TF_VAR_gcp_service_account_json: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Checkout 0trust.dev
+        uses: actions/checkout@v4
+
+      - name: Authenticate to GCP (Keyless WIF OIDC for GCS Backend)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_HUB_TF_DEPLOYER_SA }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
 
       - name: Terraform Init & Validate
         run: |
@@ -53,17 +92,54 @@ jobs:
           terraform validate
 
       - name: Terraform Plan
-        if: ${{ inputs.action == 'plan' }}
         run: terraform plan -input=false -no-color
 
+  apply:
+    name: Terraform Apply (Production)
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+      actions: write
+    defaults:
+      run:
+        working-directory: infra/terraform
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_cloudflare_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_state_kv_namespace_id: ${{ secrets.STATE_KV_NAMESPACE_ID }}
+      TF_VAR_reset_webhook_secret: ${{ secrets.RESET_WEBHOOK_SECRET }}
+      TF_VAR_otlp_endpoint: ${{ secrets.OTLP_ENDPOINT }}
+      TF_VAR_otlp_auth_header: ${{ secrets.OTLP_AUTH_HEADER }}
+      TF_VAR_gcp_project_id: ${{ secrets.GCP_PROJECT_ID }}
+      TF_VAR_gcp_service_account_json: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Checkout 0trust.dev
+        uses: actions/checkout@v4
+
+      - name: Authenticate to GCP (Keyless WIF OIDC for GCS Backend)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_HUB_TF_DEPLOYER_SA }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
+
+      - name: Terraform Init & Validate
+        run: |
+          terraform init -input=false
+          terraform validate
+
       - name: Terraform Apply
-        if: ${{ inputs.action == 'apply' }}
         run: terraform apply -auto-approve -input=false -no-color
 
-      - name: Terraform Destroy
-        if: ${{ inputs.action == 'destroy' }}
-        run: terraform destroy -auto-approve -input=false -no-color
-
       - name: Trigger Cloudflare Pages App Deployment
-        if: ${{ inputs.action == 'apply' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --repo "${{ github.repository }}" --ref main

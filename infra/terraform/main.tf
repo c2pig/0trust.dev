@@ -1,9 +1,3 @@
-# 1. Edge Key-Value Store for Session-Isolated & Canonical Playground State
-resource "cloudflare_workers_kv_namespace" "state" {
-  account_id = var.cloudflare_account_id
-  title      = "${var.pages_project_name}-state-kv"
-}
-
 locals {
   optional_plain_env = {
     for k, v in {
@@ -19,9 +13,20 @@ locals {
       GCP_SERVICE_ACCOUNT_JSON = var.gcp_service_account_json
     } : k => { type = "secret_text", value = v } if v != ""
   }
+
+  # Preview deployments must never mutate production STATE_KV unless an isolated
+  # preview KV namespace ID is explicitly supplied.
+  preview_kv_namespaces = var.preview_state_kv_namespace_id != "" ? {
+    STATE_KV = {
+      namespace_id = var.preview_state_kv_namespace_id
+    }
+  } : null
 }
 
-# 2. Cloudflare Pages Project (Direct Upload via GitHub Actions Wrangler)
+# 1. Cloudflare Pages Project (Direct Upload via GitHub Actions Wrangler)
+# Note: STATE_KV (0trust-dev-state-kv) is owned exclusively by
+# managed-infrastructure/stacks/global/cloudflare/platform (prevent_destroy = true)
+# and consumed here via var.state_kv_namespace_id.
 resource "cloudflare_pages_project" "portfolio" {
   account_id        = var.cloudflare_account_id
   name              = var.pages_project_name
@@ -36,7 +41,7 @@ resource "cloudflare_pages_project" "portfolio" {
     production = {
       kv_namespaces = {
         STATE_KV = {
-          namespace_id = cloudflare_workers_kv_namespace.state.id
+          namespace_id = var.state_kv_namespace_id
         }
       }
       env_vars = merge(
@@ -55,11 +60,7 @@ resource "cloudflare_pages_project" "portfolio" {
       )
     }
     preview = {
-      kv_namespaces = {
-        STATE_KV = {
-          namespace_id = cloudflare_workers_kv_namespace.state.id
-        }
-      }
+      kv_namespaces = local.preview_kv_namespaces
       env_vars = {
         ENVIRONMENT = {
           type  = "plain_text"
@@ -70,7 +71,7 @@ resource "cloudflare_pages_project" "portfolio" {
   }
 }
 
-# 3. Custom Domains Attached to Cloudflare Pages
+# 2. Custom Domains Attached to Cloudflare Pages
 resource "cloudflare_pages_domain" "apex" {
   account_id   = var.cloudflare_account_id
   project_name = cloudflare_pages_project.portfolio.name
@@ -83,7 +84,7 @@ resource "cloudflare_pages_domain" "www" {
   name         = "www.${var.domain_name}"
 }
 
-# 4. Proxied DNS Records on 0trust.dev Zone (Zone owned by managed-infrastructure)
+# 3. Proxied DNS Records on 0trust.dev Zone (Zone owned by managed-infrastructure)
 resource "cloudflare_dns_record" "apex" {
   zone_id = var.cloudflare_zone_id
   name    = "@"

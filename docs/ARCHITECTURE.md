@@ -53,11 +53,11 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Multi-Target Typecheck, Tests, Build, Manifests, Shell Sync & TF Fmt)"]
+    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Multi-Target Typecheck, Tests, Build, Manifests, Shell Sync, TF Fmt & Validate)"]
     Dev -->|"Merge to main"| Deploy["deploy.yml (npm test + Vite Build + VITE_GRAFANA_PUBLIC_DASHBOARD_URL + Wrangler Direct Upload)"]
     RouterPR["Router / Manifest / Telemetry Changes (workers/lab-router/, labManifest.ts, _telemetry.ts)"] -->|"Push to main"| DeployRouter["deploy-router.yml (Typecheck + npm test + Wrangler Worker Deploy)"]
     LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch)"| SyncHub["sync-from-lab.yml (Manifest & Shell/Runtime Sync Gate)"]
-    InfraPR["Terraform Changes (infra/terraform/ · GCS backend 0trust-dev-tfstate/hub)"] -->|"Push / Dispatch"| TF["terraform.yml (Cloudflare Provider v5 · Optional GCP/Firestore Env)"]
+    InfraPR["Terraform Changes (infra/terraform/ · GCS backend gs://0trust-dev-tfstate, prefix hub/0trust-dev)"] -->|"PR Validate / Dispatch Plan & Apply"| TF["terraform.yml (TF 1.11.4 · Keyless WIF OIDC sa-tf-0trust-dev · environment: production · Cloudflare v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml (Sanitized Status Check)"]
 
     subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + 9 Lab Static SPAs)"]
@@ -83,7 +83,6 @@ flowchart TD
     DeployRouter --> Router
     TF --> DNS
     TF --> Pages
-    TF --> KV
     DNS --> Pages
     DNS --> Router
     Router -->|"Static SPA: /<slug>/* & /<slug>/assets/*"| LabPages
@@ -101,7 +100,9 @@ flowchart TD
     ResetWF --> FnReset
 ```
 
-> **Canonical Shell & Runtime Sync (`scripts/sync-lab-shell.mjs`):** `0trust.dev` is the Single Source of Truth for `@0trust/lab-shell` (`LabLeaseGuard.tsx`, `RoleSwitcherBar.tsx`, `XRayTelemetryDrawer.tsx`, `src/shell/index.ts`, `src/index.css`), portable OTLP middleware (`functions/api/_middleware.ts`, `functions/api/_telemetry.ts`), and Cloud Run runtime templates (`templates/lab-runtime/{kvAdapter,origin,runtime,index}.ts`, `Dockerfile`). All 9 lab Terraform stacks declare remote GCS state (`backend "gcs"` on bucket `0trust-dev-tfstate`, prefix `labs/<slug>`); operators provision `0trust-dev-tfstate` with Uniform Bucket-Level Access, object versioning, and `public_access_prevention = "enforced"`, then run `terraform init -migrate-state` per lab.
+> **Canonical Shell & Runtime Sync (`scripts/sync-lab-shell.mjs`):** `0trust.dev` is the Single Source of Truth for `@0trust/lab-shell` (`LabLeaseGuard.tsx`, `RoleSwitcherBar.tsx`, `XRayTelemetryDrawer.tsx`, `src/shell/index.ts`, `src/index.css`), portable OTLP middleware (`functions/api/_middleware.ts`, `functions/api/_telemetry.ts`), and Cloud Run runtime templates (`templates/lab-runtime/{kvAdapter,origin,runtime,index}.ts`, `Dockerfile`).
+>
+> **Hub & Lab Terraform Remote State & KV Single-Ownership:** The hub stack (`infra/terraform/`) stores remote state in GCS (`gs://0trust-dev-tfstate`, prefix `hub/0trust-dev`) and authenticates via keyless GCP Workload Identity Federation OIDC (`sa-tf-0trust-dev`) in `.github/workflows/terraform.yml` (Terraform `1.11.4`, with `apply` gated behind `environment: production` and no unguarded `destroy`). The shared `0trust-dev-state-kv` namespace is owned exclusively by `managed-infrastructure/stacks/global/cloudflare/platform` (`prevent_destroy = true`) and consumed here via `var.state_kv_namespace_id` (preview deployments do not bind production `STATE_KV` unless `preview_state_kv_namespace_id` is explicitly provided). All 9 standalone lab Terraform stacks similarly use `gs://0trust-dev-tfstate` (`prefix = "labs/<slug>"`). See the Operator Runbook in [`managed-infrastructure/docs/state-backends.md`](https://github.com/c2pig/managed-infrastructure/blob/main/docs/state-backends.md).
 >
 > **Turnstile & 3-Minute Single-Session Lease Gating (`LEASE_GATED_LABS = "all"`):** Active across all 9 standalone labs on `lab.0trust.dev`. Each lab wraps its root page in `<LabLeaseGuard>` (synced from `0trust.dev/src/components/LabLeaseGuard.tsx` and exported via `src/shell/index.ts`), which gates rendering while `status === null`, fails closed with a Retry card on non-localhost status errors, and computes countdowns from server-relative `retryAfterSec` / `durationSec` via `performance.now()`. `0trust-lab-router` enforces Cloudflare Turnstile `siteverify` (strict `expectedAction` + `expectedHostname` validation, `0x4AAAAAAGVF1oWC5CsFWn-J`) plus SQLite Durable Object (`LabLeaseDO`) single-session locking (`180s` hard cap, `25` calls/lease, `200` calls/UTC day) using constant-time owner token checks, fails closed (`503 SERVICE_UNAVAILABLE`) if `LAB_LEASE` is absent, strips `lab_lease_*` cookies before forwarding upstream with a 15s timeout (`502`/`504`), and only clears `lab_lease_<slug>` on `/release` when `released: true`. Unauthenticated requests to `/api/:labSlug/*` fail closed with `423 LEASE_REQUIRED`.
 >

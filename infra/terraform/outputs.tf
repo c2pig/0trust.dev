@@ -9,8 +9,8 @@ output "pages_subdomain" {
 }
 
 output "kv_namespace_id" {
-  description = "Workers KV Namespace ID bound to STATE_KV."
-  value       = cloudflare_workers_kv_namespace.state.id
+  description = "Workers KV Namespace ID bound to production STATE_KV (owned by managed-infrastructure/stacks/global/cloudflare/platform)."
+  value       = var.state_kv_namespace_id
 }
 
 output "custom_domains" {
