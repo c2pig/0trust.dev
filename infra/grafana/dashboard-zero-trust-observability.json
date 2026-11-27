@@ -47,12 +47,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate({service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | http_status_code=~\"2..\" [$__auto]))",
+          "expr": "sum(rate({service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | status=~\"2..\" [$__auto]))",
           "legendFormat": "Allowed (2xx)"
         },
         {
           "refId": "B",
-          "expr": "sum(rate({service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | http_status_code=~\"401|403\" [$__auto]))",
+          "expr": "sum(rate({service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | status=~\"401|403\" [$__auto]))",
           "legendFormat": "Denied (401/403)"
         }
       ]
@@ -78,12 +78,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "quantile_over_time(0.50, {service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | unwrap 0trust_latency_ms [$__auto]) by (service_name)",
+          "expr": "quantile_over_time(0.50, {service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | unwrap latency_ms [$__auto]) by (service_name)",
           "legendFormat": "P50 {{service_name}}"
         },
         {
           "refId": "B",
-          "expr": "quantile_over_time(0.95, {service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | unwrap 0trust_latency_ms [$__auto]) by (service_name)",
+          "expr": "quantile_over_time(0.95, {service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | unwrap latency_ms [$__auto]) by (service_name)",
           "legendFormat": "P95 {{service_name}}"
         }
       ]
@@ -126,7 +126,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | line_format \"[{{.service_name}}] {{.http_method}} {{.http_target}} -> {{.http_status_code}} ({{.0trust_latency_ms}}ms) redacted={{.0trust_redaction_applied}} trace_id={{.trace_id}}\""
+          "expr": "{service_name=~\"0trust-.*|zerotrust-lab-.*\"} | json | line_format \"[{{.service_name}}] {{.method}} {{.path}} -> {{.status}} ({{.latency_ms}}ms) redacted={{.redaction_applied}} trace_id={{.trace_id}}\""
         }
       ],
       "fieldConfig": {

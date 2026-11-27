@@ -28,7 +28,55 @@ const headers = {
   Authorization: `Bearer ${saToken}`
 };
 
+async function resolveDatasourceUids() {
+  const fallback = {
+    lokiUid: 'grafanacloud-logs',
+    tempoUid: 'grafanacloud-traces',
+    tempoName: 'grafanacloud-traces'
+  };
+
+  try {
+    const res = await fetch(`${grafanaUrl}/api/datasources`, { headers });
+    if (!res.ok) {
+      console.warn(`Could not list datasources (${res.status}); using default UIDs.`);
+      return fallback;
+    }
+    const datasources = await res.json();
+    if (!Array.isArray(datasources)) return fallback;
+
+    const lokiDs = datasources.find((ds) => ds?.type === 'loki');
+    const tempoDs = datasources.find((ds) => ds?.type === 'tempo');
+
+    return {
+      lokiUid: lokiDs?.uid || fallback.lokiUid,
+      tempoUid: tempoDs?.uid || fallback.tempoUid,
+      tempoName: tempoDs?.name || fallback.tempoName
+    };
+  } catch (err) {
+    console.warn(`Datasource lookup failed (${err?.message || err}); using default UIDs.`);
+    return fallback;
+  }
+}
+
+function applyDatasourceUids(dash, { lokiUid, tempoUid, tempoName }) {
+  for (const panel of dash.panels || []) {
+    if (panel?.datasource?.type === 'loki') {
+      panel.datasource.uid = lokiUid;
+    }
+    for (const link of panel?.fieldConfig?.defaults?.links || []) {
+      if (link?.internal?.datasourceUid) {
+        link.internal.datasourceUid = tempoUid;
+        link.internal.datasourceName = tempoName;
+      }
+    }
+  }
+}
+
 async function main() {
+  const dsUids = await resolveDatasourceUids();
+  applyDatasourceUids(dashboard, dsUids);
+  console.log(`Resolved datasources: loki=${dsUids.lokiUid}, tempo=${dsUids.tempoUid}`);
+
   const upsertRes = await fetch(`${grafanaUrl}/api/dashboards/db`, {
     method: 'POST',
     headers,
@@ -49,15 +97,36 @@ async function main() {
   const uid = upsertData.uid || dashboard.uid;
   console.log(`Dashboard provisioned: uid=${uid}, url=${grafanaUrl}${upsertData.url || ''}`);
 
-  const pubRes = await fetch(`${grafanaUrl}/api/dashboards/uid/${encodeURIComponent(uid)}/public-dashboards`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      isEnabled: true,
-      timeSelectionEnabled: true,
-      annotationsEnabled: false
-    })
-  });
+  const pubEndpoint = `${grafanaUrl}/api/dashboards/uid/${encodeURIComponent(uid)}/public-dashboards`;
+  const desiredPubConfig = {
+    isEnabled: true,
+    timeSelectionEnabled: true,
+    annotationsEnabled: false
+  };
+
+  const existingPubRes = await fetch(pubEndpoint, { method: 'GET', headers });
+  let pubRes;
+  if (existingPubRes.ok) {
+    const existingPub = await existingPubRes.json();
+    const patchUrl = existingPub?.uid
+      ? `${pubEndpoint}/${encodeURIComponent(existingPub.uid)}`
+      : pubEndpoint;
+    pubRes = await fetch(patchUrl, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(desiredPubConfig)
+    });
+  } else if (existingPubRes.status === 404) {
+    pubRes = await fetch(pubEndpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(desiredPubConfig)
+    });
+  } else {
+    const errText = await existingPubRes.text();
+    console.error(`Failed to check public dashboard (${existingPubRes.status}): ${errText}`);
+    process.exit(1);
+  }
 
   if (!pubRes.ok) {
     const errText = await pubRes.text();

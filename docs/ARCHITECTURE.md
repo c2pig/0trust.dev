@@ -53,18 +53,18 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml (PR Drift Gate)"]
-    Dev -->|"Merge to main"| Deploy["deploy.yml (Vite Build + Wrangler Direct Upload)"]
-    RouterPR["Router / Manifest / Telemetry Changes (workers/lab-router/, labManifest.ts, _telemetry.ts)"] -->|"Push to main"| DeployRouter["deploy-router.yml (Wrangler Worker Deploy)"]
+    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Typecheck, Tests, Build & TF Fmt)"]
+    Dev -->|"Merge to main"| Deploy["deploy.yml (npm test + Vite Build + VITE_GRAFANA_PUBLIC_DASHBOARD_URL + Wrangler Direct Upload)"]
+    RouterPR["Router / Manifest / Telemetry Changes (workers/lab-router/, labManifest.ts, _telemetry.ts)"] -->|"Push to main"| DeployRouter["deploy-router.yml (npm test + Wrangler Worker Deploy)"]
     LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch)"| SyncHub["sync-from-lab.yml (Manifest & Shell/Runtime Sync Gate)"]
-    InfraPR["Terraform Changes (infra/terraform/ · GCS backend 0trust-dev-tfstate)"] -->|"Push / Dispatch"| TF["terraform.yml (Cloudflare Provider v5)"]
-    Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml"]
+    InfraPR["Terraform Changes (infra/terraform/ · GCS backend 0trust-dev-tfstate/hub)"] -->|"Push / Dispatch"| TF["terraform.yml (Cloudflare Provider v5 · Optional GCP/Firestore Env)"]
+    Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml (Sanitized Status Check)"]
 
     subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + 9 Lab Static SPAs)"]
         DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
-        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Derives routes from LIVE_LAB_MANIFESTS (apiPrefix) + imports functions/api/_telemetry.ts<br/>Splits static SPA -> *.pages.dev & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Cloudflare Turnstile siteverify + SQLite Durable Object LabLeaseDO (3m hard-cap single-session lock + per-lease/daily quota)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces (0trust-lab-router)"]
+        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Derives routes from LIVE_LAB_MANIFESTS (apiPrefix) + imports functions/api/_telemetry.ts<br/>Splits static SPA -> *.pages.dev & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Cloudflare Turnstile siteverify + SQLite Durable Object LabLeaseDO (3m hard-cap single-session lock + per-lease/daily quota)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces & /v1/logs (0trust-lab-router)"]
         Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + ObservabilityPage + labManifest.ts SSoT)"]
-        MW["Portable Middleware: functions/api/_middleware.ts + _telemetry.ts (W3C traceparent + JWT Redactor + OTLP /v1/traces & /v1/logs)"]
+        MW["Portable Middleware: functions/api/_middleware.ts + _telemetry.ts (W3C traceparent + Non-JWT/JWT Auth Redactor + OTLP /v1/traces & /v1/logs)"]
         LabPages["9 Lab Static SPAs (0trust-lab-*.pages.dev)<br/>workforce-journey · agentic-transaction · secops-resilience · devsecops-gatekeeper<br/>sase-tunnel · secops-soar · data-byok · grc-compliance · resilience-tabletop"]
         FnReset["Master Hub Function: /api/admin/reset (WebCrypto Firestore REST + legacy STATE_KV dual-write)"]
         KV["Shared Workers KV (c2pig/managed-infrastructure STATE_KV · Hub & Legacy Fallback)"]
@@ -89,7 +89,7 @@ flowchart TD
     Router -->|"Static SPA: /<slug>/* & /<slug>/assets/*"| LabPages
     Router -->|"API (when CLOUD_RUN_ORIGIN_* set): /api/<lab>/*, /api/resilience/*, /<slug>/api/*"| CloudRun
     Router -.->|"API fallback (when CLOUD_RUN_ORIGIN_* unset)"| LabPages
-    Router -.->|"waitUntil OTLP /v1/traces"| Grafana
+    Router -.->|"waitUntil OTLP /v1/traces & /v1/logs"| Grafana
     Pages --> MW
     MW --> FnReset
     MW -.->|"waitUntil OTLP /v1/traces & /v1/logs"| Grafana
