@@ -144,3 +144,5 @@ Maintained automatically per [`.gemini/skills/architecture-diagram-sync/SKILL.md
 
 5. **Lab 9 Architecture — Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`)**  
    ![Lab 9 Resilience Tabletop Architecture](diagrams/resilience_tabletop_architecture.svg)
+
+- **X-Ray Telemetry Drawer Theme**: Uses Chrome DevTools Light Mode palette (`#ffffff` / `#f1f3f4` surfaces, `#dadce0` borders, `#202124` / `#5f6368` text, `#1a73e8` active indicators) for high-contrast readability.
