@@ -45,8 +45,8 @@ jobs:
       - name: Typecheck (workers/lab-router)
         run: npx tsc -p workers/lab-router/tsconfig.json
 
-      - name: Run Unit Tests
-        run: npm test
+      - name: Run Unit Tests & Coverage Guardrail
+        run: npm run test:coverage
 
       - name: Build Production Bundle
         run: npm run build
