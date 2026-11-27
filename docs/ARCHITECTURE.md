@@ -146,3 +146,15 @@ Maintained automatically per [`.gemini/skills/architecture-diagram-sync/SKILL.md
    ![Lab 9 Resilience Tabletop Architecture](diagrams/resilience_tabletop_architecture.svg)
 
 - **X-Ray Telemetry Drawer Theme**: Uses Chrome DevTools Light Mode palette (`#ffffff` / `#f1f3f4` surfaces, `#dadce0` borders, `#202124` / `#5f6368` text, `#1a73e8` active indicators) for high-contrast readability.
+
+---
+
+## Lab Runtime 3-Layer Test Scaffold & CI Coverage Guardrails
+
+The `templates/lab-runtime/tests/` directory provides the canonical, zero-dependency (`node:test` / `tsx --test`) 3-layer test scaffold for all distributed lab repositories:
+
+1. **Layer 1 (`tests/server.test.ts`)**: Cloud Run adapter, `X-Lab-Router-Secret` fail-closed `403` enforcement, `resolvePublicOrigin` host-header injection guards, `MemoryKvAdapter` / `FirestoreKvAdapter` invariants, and request-hardening (`413 PAYLOAD_TOO_LARGE` >64KB, `400 INVALID_JSON`, `400 MISSING_SESSION_ID`).
+2. **Layer 2 (`tests/api.test.ts`)**: Domain API route handlers against `MemoryKvAdapter`, verifying session isolation and negative/error paths.
+3. **Layer 3 (`tests/engine.test.ts` & `tests/selectors.test.ts`)**: Pure simulation engine state-transition invariants and deterministic UI selector derivations.
+
+`0trust.dev` CI (`.github/workflows/ci.yml`) enforces `npm run test:coverage` (`node --test --experimental-test-coverage --test-coverage-lines=70`).
