@@ -10,9 +10,11 @@ Whenever you modify code, UX flows, edge functions, or infrastructure under `src
 
 CI enforces local `0trust.dev` diagram updates via [`.github/workflows/diagram-check.yml`](.github/workflows/diagram-check.yml).
 
-## Multi-Agent & Swarm Workflow (`/teamwork`)
+## Default Build & Multi-Agent Workflow (`/teamwork`)
 
-When building features, labs, or multi-step changes (including via `/teamwork` or `swarm`), default to the 4-role least-privilege workflow in [`.agents/README.md`](.agents/README.md):
+Default to **single-agent direct execution** for features, fixes, and multi-step changes (implement, verify, sync diagrams if needed, and create/merge a PR directly in one context).
+
+Only activate the 4-role least-privilege workflow in [`.agents/README.md`](.agents/README.md) when **explicitly requested** (e.g., via `/teamwork` or `swarm`):
 
 1. **`product-owner`** ([`.agents/roles/product-owner.md`](.agents/roles/product-owner.md)) → Sprint Spec.
 2. **`security-architect`** ([`.agents/roles/security-architect.md`](.agents/roles/security-architect.md)) → Contract & Security Spec.
