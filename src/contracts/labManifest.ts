@@ -251,6 +251,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       }
     ],
     apiEndpoints: [
+      '/api/secops-resilience/prs',
       '/api/secops-resilience/verify-bom',
       '/api/secops-resilience/canary-probe',
       '/api/secops-resilience/kill-switch'

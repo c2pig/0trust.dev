@@ -1,4 +1,4 @@
-export const DEFAULT_LEASE_DURATION_MS = 180_000; // 3-minute hard cap
+export const DEFAULT_LEASE_DURATION_MS = 300_000; // 5-minute hard cap
 export const DEFAULT_MAX_CALLS_PER_LEASE = 25;
 export const DEFAULT_MAX_CALLS_PER_DAY = 200;
 
@@ -248,7 +248,7 @@ export class LabLeaseDO {
             error: lease ? 'LEASE_OCCUPIED' : 'LEASE_REQUIRED',
             message: lease
               ? `Lab bench is held by another session. Available in ${retryAfterSec}s.`
-              : 'Start a 3-minute lab session to access this live lab API.',
+              : 'Start a 5-minute lab session to access this live lab API.',
             retryAfterSec
           },
           423
@@ -271,7 +271,7 @@ export class LabLeaseDO {
         return json(
           {
             error: 'LEASE_QUOTA_EXCEEDED',
-            message: 'Per-session API call limit reached for this 3-minute lease.',
+            message: 'Per-session API call limit reached for this 5-minute lease.',
             remainingCalls: 0
           },
           429
