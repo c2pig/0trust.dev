@@ -80,9 +80,15 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       '/api/workforce-journey/protected-call',
       '/api/workforce-journey/logout',
       '/api/workforce-journey/entra/login',
-      '/api/workforce-journey/entra/callback'
+      '/api/workforce-journey/entra/callback',
+      '/api/workforce-journey/entra/session',
+      '/api/workforce-journey/pam/requests',
+      '/api/workforce-journey/pam/requests/:id/approve',
+      '/api/workforce-journey/pam/requests/:id/deny',
+      '/api/workforce-journey/pam/requests/:id/revoke',
+      '/api/workforce-journey/pam/cron/expire'
     ],
-    kvPrefixes: ['lab1:dir:', 'lab1:jit-req:', 'lab1:revoked:'],
+    kvPrefixes: ['lab1:dir:', 'lab1:jit-req:', 'lab1:pam:', 'lab1:revoked:'],
     infraDependencies: [
       'managed-infrastructure/modules/cloudflare-pages-lab',
       'managed-infrastructure/modules/entra-external-ciam'
