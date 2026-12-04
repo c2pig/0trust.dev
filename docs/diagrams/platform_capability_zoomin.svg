@@ -55,7 +55,7 @@
   <!-- Lab 4 -->
   <rect x="717" y="132" width="204" height="90" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="729" y="152" fill="#0f172a" font-size="12" font-weight="700">Lab 4: DevSecOps Gate</text>
-  <text x="729" y="168" fill="#475569" font-size="10.5">2-Seat POE · Syft · OPA · Cosign</text>
+  <text x="729" y="168" fill="#475569" font-size="10.5">2-Seat POE · OPA WASM · ECDSA P-256</text>
   <text x="729" y="185" fill="#059669" font-size="9.5" font-family="monospace">/devsecops-gatekeeper</text>
   <rect x="729" y="194" width="180" height="18" rx="3" fill="#e2e8f0" />
   <text x="733" y="206" fill="#334155" font-size="8" font-weight="600" font-family="monospace">0trust-lab-devsecops-gatekeeper</text>
