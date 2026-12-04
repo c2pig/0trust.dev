@@ -1,6 +1,7 @@
 export type AppRoute =
   | 'home'
   | 'observability'
+  | 'design-system'
   | 'workforce-journey'
   | 'agentic-transaction'
   | 'data-byok'

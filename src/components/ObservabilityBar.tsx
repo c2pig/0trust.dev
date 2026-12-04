@@ -17,22 +17,22 @@ export interface ObservabilityBarProps {
 function getStatusPillStyle(status: number): React.CSSProperties {
   if (status >= 200 && status < 300) {
     return {
-      backgroundColor: '#ecfdf5',
-      color: '#065f46',
-      border: '1px solid #a7f3d0'
+      backgroundColor: 'var(--accent-emerald-dim)',
+      color: 'var(--accent-emerald-ink)',
+      border: '1px solid var(--accent-emerald-border)'
     };
   }
   if (status === 401 || status === 403) {
     return {
-      backgroundColor: '#fef2f2',
-      color: '#991b1b',
-      border: '1px solid #fecaca'
+      backgroundColor: 'var(--accent-crimson-dim)',
+      color: 'var(--accent-crimson-ink)',
+      border: '1px solid var(--accent-crimson-border)'
     };
   }
   return {
-    backgroundColor: '#fef3c7',
-    color: '#92400e',
-    border: '1px solid #fde68a'
+    backgroundColor: 'var(--accent-amber-dim)',
+    color: 'var(--accent-amber-ink)',
+    border: '1px solid var(--accent-amber-border)'
   };
 }
 
@@ -47,64 +47,24 @@ export const ObservabilityBar: React.FC<ObservabilityBarProps> = ({ spans, onCle
   return (
     <section
       aria-label="Shared Observability & Trace Bar"
-      style={{
-        position: 'fixed',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 60,
-        backgroundColor: '#0f172a',
-        color: '#e2e8f0',
-        borderTop: '2px solid #f59e0b',
-        boxShadow: '0 -8px 30px rgba(15, 23, 42, 0.25)'
-      }}
+      className="obs-bar"
     >
       {/* Collapsed / Header Strip */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '8px 24px',
-          gap: '12px',
-          flexWrap: 'wrap',
-          cursor: 'pointer'
-        }}
+        className="obs-bar-strip"
         onClick={() => setIsExpanded((prev) => !prev)}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: '#78350f',
-              color: '#fef3c7',
-              padding: '3px 9px',
-              borderRadius: '5px',
-              fontSize: '11px',
-              fontWeight: 700,
-              letterSpacing: '0.04em'
-            }}
-          >
+        <div className="obs-bar-left">
+          <span className="obs-bar-tag">
             <Activity size={13} />
             <span>SHARED OBSERVABILITY</span>
           </span>
 
-          <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-            <code style={{ color: '#fcd34d' }}>functions/api/_middleware.ts</code>
+          <span className="obs-bar-source">
+            <code>functions/api/_middleware.ts</code>
           </span>
 
-          <span
-            style={{
-              fontSize: '11.5px',
-              backgroundColor: '#1e293b',
-              padding: '2px 8px',
-              borderRadius: '4px',
-              color: '#cbd5e1',
-              fontFamily: 'var(--font-mono)'
-            }}
-          >
+          <span className="obs-bar-count">
             {spans.length} {spans.length === 1 ? 'span' : 'spans'}
           </span>
 
@@ -122,22 +82,14 @@ export const ObservabilityBar: React.FC<ObservabilityBarProps> = ({ spans, onCle
               >
                 HTTP {latestSpan.status}
               </span>
-              <code style={{ color: '#38bdf8', fontSize: '11.5px' }}>
+              <code className="obs-bar-endpoint">
                 {latestSpan.method} {latestSpan.path}
               </code>
-              <span style={{ color: '#a7f3d0', fontSize: '11.5px', fontFamily: 'var(--font-mono)' }}>
+              <span className="obs-bar-latency">
                 {latestSpan.latency_ms}ms
               </span>
               {latestSpan.redaction_applied && (
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    color: '#fcd34d',
-                    fontSize: '11px'
-                  }}
-                >
+                <span className="obs-bar-redacted">
                   <EyeOff size={12} />
                   <span>JWT Sig Redacted</span>
                 </span>
