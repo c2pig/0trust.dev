@@ -283,13 +283,13 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       {
         id: 'developer',
         persona: 'Jordan Lee',
-        roleLabel: 'Platform Dev · GitHub PR Author',
+        roleLabel: 'Release Engineer · GitHub PR Author',
         appLabel: 'Pull Request & CI Runner'
       },
       {
         id: 'appsec-gate',
         persona: 'Sora Takahashi',
-        roleLabel: 'AppSec · Policy-as-Code Gatekeeper',
+        roleLabel: 'AppSec Gatekeeper · Policy-as-Code',
         appLabel: 'Syft/Cosign & OPA/Rego Workbench'
       }
     ],
@@ -297,8 +297,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     kvPrefixes: ['lab4:devsecops:'],
     infraDependencies: [
       'managed-infrastructure/modules/cloudflare-pages-lab',
-      'Sigstore Cosign OIDC (Simulated)',
-      'OPA/Rego Policy Gate'
+      'Sigstore Cosign OIDC (ECDSA P-256)',
+      'OPA/Rego WASM Policy Gate'
     ],
     diagrams: {
       localArchitectureMd: 'docs/ARCHITECTURE.md',
