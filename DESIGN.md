@@ -66,9 +66,28 @@ Each semantic tone provides 4 coordinated tokens: base (`--accent-<tone>`), tint
 | `crimson` | `#dc2626` | `#fef2f2` | `#fecaca` | `#991b1b` | Blocked, denied (`403`), revoked, critical |
 | `neutral` | `#64748b` | `#f1f5f9` | `#cbd5e1` | `#334155` | Inactive, draft, archived, neutral metadata |
 
-### 3.4 Typography, Spacing, Radii & Z-Index
+### 3.4 Typography Scale & Spec Table (+10% Scaled Baseline)
 
-- **Fonts:** `--font-sans` (`Inter`, system-ui fallback) for UI; `--font-mono` (`JetBrains Mono`, monospace fallback) for code, IDs, HTTP methods, and telemetry.
+All typography tokens are scaled `+10%` from the original `14px` baseline (`14px → 15.5px`) for improved workbench readability.
+
+- **Fonts:** `--font-sans` (`Inter`, system-ui fallback) for UI; `--font-mono` (`JetBrains Mono`, monospace fallback) for code, IDs, HTTP methods, and telemetry (paired with `.tabular` / `font-variant-numeric: tabular-nums`).
+- **Line Heights:** `--leading-tight` (`1.2`), `--leading-snug` (`1.35`), `--leading-normal` (`1.55`), `--leading-relaxed` (`1.65`).
+- **Weights:** `--weight-regular` (`400`), `--weight-medium` (`500`), `--weight-semibold` (`600`), `--weight-bold` (`700`).
+
+| Token | Size *(+10%)* | Previous | Weight | Line Height | Usage |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `--text-2xs` | `11.5px` | `10.5px` | `600` | `1.35` | Micro-labels, code language tags, compact pills |
+| `--text-xs` | `12.5px` | `11.5px` | `600` | `1.35` | `StatusBadge`, eyebrow labels, table headers, timestamps |
+| `--text-sm` | `13.5px` | `12.5px` | `500–600` | `1.5` | Secondary copy, nav links, buttons, `CodeProofBlock` |
+| `--text-base` | `15.5px` | `14px` | `400` | `1.55` | Body default (`html, body`), form controls, table cells |
+| `--text-md` | `16.5px` | `15px` | `700` | `1.35` | `SurfaceCard` titles, hero lead copy |
+| `--text-lg` | `17.5px` | `16px` | `700` | `1.35` | `InspectionDrawer` titles, brand title |
+| `--text-xl` | `22px` | `20px` | `700` | `1.2` | Section titles (`h2`) |
+| `--text-2xl` | `28.5px` | `26px` | `700` | `1.2` | Page titles (`h1`), mobile hero |
+| `--text-3xl` | `37.5px` | `34px` | `800` | `1.2` | Desktop hero headline |
+
+### 3.5 Spacing, Radii & Z-Index
+
 - **Spacing Scale (`4px` base):** `--space-1` (`4px`), `--space-2` (`8px`), `--space-3` (`12px`), `--space-4` (`16px`), `--space-5` (`20px`), `--space-6` (`24px`), `--space-8` (`32px`), `--space-12` (`48px`).
 - **Radii:** `--radius-sm` (`6px`), `--radius-md` (`10px`), `--radius-lg` (`12px`), `--radius-full` (`9999px`).
 - **Z-Index Layers:** `--z-navbar` (`50`), `--z-drawer` (`60`, sticky bottom X-Ray), `--z-slideover` (`70`, right-docked inspection), `--z-modal` (`100`).

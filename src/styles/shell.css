@@ -9,8 +9,8 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
 }
@@ -72,14 +72,14 @@ pre,
 }
 
 .brand-title {
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: -0.02em;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-lg);
+  letter-spacing: var(--tracking-tight);
   color: var(--text-primary);
 }
 
 .brand-subtitle {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-muted);
   padding-left: 10px;
   border-left: 1px solid var(--border-subtle);
@@ -97,8 +97,8 @@ pre,
   gap: 6px;
   padding: 7px 12px;
   border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--text-secondary);
   background: transparent;
   border: 1px solid transparent;
@@ -114,7 +114,7 @@ pre,
 
 .nav-link.active {
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .nav-pill-live {
@@ -123,8 +123,8 @@ pre,
   gap: 7px;
   padding: 6px 14px;
   border-radius: var(--radius-sm);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   background-color: var(--accent-emerald-dim);
   border: 1px solid var(--accent-emerald-border);
   color: var(--accent-emerald-ink);
@@ -154,8 +154,8 @@ pre,
   padding: 8px 14px;
   border-radius: var(--radius-sm);
   font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   border: 1px solid var(--border-strong);
   background-color: var(--bg-surface);
   color: var(--text-primary);
@@ -298,8 +298,8 @@ pre,
 }
 
 .hero-eyebrow {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--accent-emerald);
@@ -307,18 +307,18 @@ pre,
 }
 
 .hero-title {
-  font-size: 34px;
+  font-size: var(--text-3xl);
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
   color: var(--text-primary);
   margin-bottom: 14px;
 }
 
 .hero-lead {
-  font-size: 15.5px;
+  font-size: var(--text-md);
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
   margin-bottom: 24px;
 }
 
@@ -345,8 +345,8 @@ pre,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -356,15 +356,15 @@ pre,
 }
 
 .section-title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
   color: var(--text-primary);
   margin-bottom: 4px;
 }
 
 .section-subtitle {
-  font-size: 14px;
+  font-size: var(--text-base);
   color: var(--text-secondary);
 }
 
@@ -1332,8 +1332,8 @@ pre,
   gap: 6px;
   padding: 2px 9px;
   border-radius: var(--radius-full);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   line-height: 1.5;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -1341,7 +1341,7 @@ pre,
 
 .ds-badge--sm {
   padding: 1px 7px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 
 .ds-badge--mono {
@@ -1426,14 +1426,14 @@ pre,
 }
 
 .ds-card-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
   color: var(--text-primary);
   letter-spacing: -0.01em;
 }
 
 .ds-card-subtitle {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   margin-top: 2px;
 }
@@ -1480,15 +1480,15 @@ pre,
 }
 
 .ds-code-title {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   color: var(--text-code);
   font-family: var(--font-mono);
 }
 
 .ds-code-lang {
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 1px 6px;
@@ -1508,8 +1508,8 @@ pre,
   border: 1px solid var(--border-code);
   background-color: var(--bg-code);
   color: var(--text-code);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -1523,8 +1523,8 @@ pre,
   margin: 0;
   padding: var(--space-4);
   font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
   overflow-x: auto;
   color: var(--text-code);
   font-variant-numeric: tabular-nums;
@@ -1560,13 +1560,13 @@ pre,
 }
 
 .ds-slideover-title {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
   color: var(--text-primary);
 }
 
 .ds-slideover-subtitle {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   margin-top: 2px;
 }
