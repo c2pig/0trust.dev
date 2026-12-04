@@ -38,6 +38,28 @@ const SEMANTIC_TOKENS: TokenSwatch[] = [
   { token: '--accent-neutral', value: '#64748b', label: 'Neutral / Inactive' }
 ];
 
+interface TypographySpec {
+  token: string;
+  size: string;
+  previous: string;
+  weight: number;
+  usage: string;
+  sample: string;
+  mono?: boolean;
+}
+
+const TYPOGRAPHY_TOKENS: TypographySpec[] = [
+  { token: '--text-3xl', size: '37.5px', previous: '34px', weight: 800, usage: 'Desktop hero headline', sample: 'Zero Trust AI Architecture' },
+  { token: '--text-2xl', size: '28.5px', previous: '26px', weight: 700, usage: 'Page titles (h1)', sample: '0trust.dev Design System' },
+  { token: '--text-xl', size: '22px', previous: '20px', weight: 700, usage: 'Section headings (h2)', sample: 'Security Control Plane' },
+  { token: '--text-lg', size: '17.5px', previous: '16px', weight: 700, usage: 'Drawer titles, brand mark', sample: 'Inspection Drawer' },
+  { token: '--text-md', size: '16.5px', previous: '15px', weight: 700, usage: 'Card titles, hero lead', sample: 'SurfaceCard Header' },
+  { token: '--text-base', size: '15.5px', previous: '14px', weight: 400, usage: 'Body default, table cells', sample: 'Default workbench body copy at +10% scale.' },
+  { token: '--text-sm', size: '13.5px', previous: '12.5px', weight: 500, usage: 'Nav links, buttons, code proofs', sample: 'GET /api/workforce-journey/config · 200 OK', mono: true },
+  { token: '--text-xs', size: '12.5px', previous: '11.5px', weight: 600, usage: 'StatusBadge, table headers, timestamps', sample: '2026-12-03T22:40:00Z · 14ms', mono: true },
+  { token: '--text-2xs', size: '11.5px', previous: '10.5px', weight: 600, usage: 'Code language tags, compact pills', sample: 'JSON · TABULAR', mono: true }
+];
+
 interface DemoSignalRow {
   id: string;
   timestamp: string;
@@ -217,9 +239,55 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBackHome }
           </div>
         </SurfaceCard>
 
-        {/* 2. Badges & Buttons */}
+        {/* 2. Typography & Type Scale (+10%) */}
         <SurfaceCard
-          title="2. StatusBadges & Controls"
+          title="2. Typography & Type Scale (+10%)"
+          subtitle="Inter (--font-sans) + JetBrains Mono (--font-mono) with tabular numerals. Baseline scaled +10% (14px → 15.5px)."
+          flush
+        >
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Size (+10%)</th>
+                <th>Prev</th>
+                <th>Weight</th>
+                <th>Usage</th>
+                <th>Specimen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {TYPOGRAPHY_TOKENS.map((item) => (
+                <tr key={item.token}>
+                  <td className="mono">{item.token}</td>
+                  <td className="mono tabular">{item.size}</td>
+                  <td className="mono tabular" style={{ color: 'var(--text-muted)' }}>
+                    {item.previous}
+                  </td>
+                  <td className="mono tabular">{item.weight}</td>
+                  <td>{item.usage}</td>
+                  <td>
+                    <span
+                      className={item.mono ? 'mono tabular' : ''}
+                      style={{
+                        fontSize: `var(${item.token})`,
+                        fontWeight: item.weight,
+                        lineHeight: 'var(--leading-snug)',
+                        color: 'var(--text-primary)'
+                      }}
+                    >
+                      {item.sample}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </SurfaceCard>
+
+        {/* 3. Badges & Buttons */}
+        <SurfaceCard
+          title="3. StatusBadges & Controls"
           subtitle="System-native outcome labels only — no synthetic tutorial theater."
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -256,9 +324,9 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBackHome }
           </div>
         </SurfaceCard>
 
-        {/* 3. RoleSwitcherBar */}
+        {/* 4. RoleSwitcherBar */}
         <SurfaceCard
-          title="3. RoleSwitcherBar (Multi-Seat Switcher)"
+          title="4. RoleSwitcherBar (Multi-Seat Switcher)"
           subtitle="Shared across Archetypes A–D via @0trust/lab-shell."
         >
           <RoleSwitcherBar
@@ -268,9 +336,9 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBackHome }
           />
         </SurfaceCard>
 
-        {/* 4. Signals Table + InspectionDrawer */}
+        {/* 5. Signals Table + InspectionDrawer */}
         <SurfaceCard
-          title="4. Progressive Disclosure (Signals → Analyze → Act)"
+          title="5. Progressive Disclosure (Signals → Analyze → Act)"
           subtitle="Click any row to open the right-docked InspectionDrawer."
           flush
         >
