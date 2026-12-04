@@ -24,10 +24,10 @@ flowchart TB
 
     subgraph S2 ["Phases 2–3 (Understanding & Practice): Safe-to-Fail Traps & Containment"]
         Traps["Vulnerable Stage 2 Defaults (GOVERNANCE RPO 1440m / Cold Rebuild +240m / Single-Admin 403)"]
-        Probe["Edge API: POST /api/resilience/probe-delete (STATE_KV lab9:resilience:* 1h TTL)"]
-        R2["Gate 1: Cloudflare R2 Object Lock (COMPLIANCE, 30d WORM -> 403 ObjectLockComplianceViolation)"]
+        Probe["Cloud Run API: POST /api/resilience/probe-delete (_gcpAuth.ts + Firestore kv_state lab9:resilience:* 1h TTL)"]
+        R2["Gate 1: GCS Object Retention WORM (Locked/COMPLIANCE -> 403 ObjectLockComplianceViolation)"]
         Failover["Gate 2: Warm-Standby Promotion (Quorum >= 2 Failed Probes -> +12m RTO)"]
-        BG["Gate 3: 2-of-2 Hardware FIDO2 Break-Glass (SRE 1/2 + CISO 2/2, 15m Max TTL -> +8m RTO)"]
+        BG["Gate 3: 2-of-2 WebCrypto ECDSA P-256 Break-Glass (SRE 1/2 + CISO 2/2, 15m Max TTL -> +8m RTO)"]
         Traps --> Probe --> R2
     end
 
@@ -35,13 +35,13 @@ flowchart TB
         Engine["evaluateTabletopOutcome(scenario, choices)"]
         SLA["SLA Tier (PLATINUM RTO 20m / RPO 5m · GOLD · BREACH)"]
         Timeline["Chronological Post-Incident Timeline (+0m -> +2m -> +4m -> +6m -> +20m)"]
-        XRay["Sticky Bottom XRayTelemetryDrawer (Security Audit Feed + Live Decoded Proof)"]
+        XRay["Sticky Bottom XRayTelemetryDrawer (Live WORM 403 Proof + 2-of-2 ECDSA Key IDs)"]
         Engine --> SLA --> Timeline --> XRay
     end
 
-    subgraph Infra ["Provisioned by managed-infrastructure & 0trust.dev/infra/terraform"]
-        TF_Edge["Cloudflare Pages Functions, STATE_KV (1h TTL), DNS, Load Balancer"]
-        TF_R2["Cloudflare R2 Bucket + Object Lock COMPLIANCE Policy"]
+    subgraph Infra ["Provisioned by managed-infrastructure & 0trust-lab-resilience-tabletop/infra/terraform"]
+        TF_Edge["Cloud Run (min=0), Firestore Native (1h TTL), Cloudflare Pages + 0trust-lab-router"]
+        TF_R2["GCP Cloud Storage Sandbox Bucket (enable_object_retention = true, 1d lifecycle)"]
     end
 
     SRE --> Scen
