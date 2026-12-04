@@ -16,7 +16,7 @@ interface CatalogCardItem {
   caseStudyId?: CaseStudyId;
 }
 
-const CATALOG_ROWS: [CatalogCardItem, CatalogCardItem][] = [
+const CATALOG_ROWS: CatalogCardItem[][] = [
   [
     {
       id: 'workforce-journey',
@@ -74,13 +74,6 @@ const CATALOG_ROWS: [CatalogCardItem, CatalogCardItem][] = [
       title: 'Data Classification, Masking & BYOK Crypto-Shredding',
       description:
         'Tokenize PII/PCI at the edge, encrypt with real browser WebCrypto envelope keys, and prove irreversible tenant key revocation.'
-    },
-    {
-      id: 'resilience-tabletop',
-      domainLabel: 'Cyber Resilience',
-      title: 'Chaos & Cyber Resilience Tabletop Simulator',
-      description:
-        'Simulate ransomware and primary IdP outages with immutable R2 Object Lock, 2-of-2 break-glass quorum, and live RTO/RPO scoring.'
     }
   ]
 ];
