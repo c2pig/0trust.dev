@@ -62,6 +62,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onNavigate }) => {
 
         <button
           type="button"
+          className={`nav-link ${activeRoute === 'design-system' ? 'active' : ''}`}
+          onClick={() => onNavigate('design-system')}
+        >
+          Design System
+        </button>
+
+        <button
+          type="button"
           className="nav-link"
           onClick={scrollToOutcomes}
         >

@@ -4,12 +4,16 @@ import { LIVE_LAB_MANIFESTS, resolveLabTargetUrl, type LabManifest } from './con
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { ObservabilityPage } from './pages/ObservabilityPage';
+import { DesignSystemPage } from './pages/DesignSystemPage';
 
 function detectInitialRoute(): AppRoute {
   const hash = window.location.hash.replace('#', '');
   const path = window.location.pathname;
   if (hash.includes('observability') || path.includes('/observability')) {
     return 'observability';
+  }
+  if (hash.includes('design-system') || path.includes('/design-system')) {
+    return 'design-system';
   }
   for (const labId of Object.keys(LIVE_LAB_MANIFESTS) as LabManifest['id'][]) {
     if (hash.includes(labId) || path.includes(labId)) {
@@ -19,7 +23,7 @@ function detectInitialRoute(): AppRoute {
   return 'home';
 }
 
-function redirectToStandaloneLab(route: Exclude<AppRoute, 'home' | 'observability'>): void {
+function redirectToStandaloneLab(route: Exclude<AppRoute, 'home' | 'observability' | 'design-system'>): void {
   const manifest = LIVE_LAB_MANIFESTS[route];
   if (!manifest) return;
   const target = resolveLabTargetUrl(manifest);
@@ -33,7 +37,7 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => detectInitialRoute());
 
   useEffect(() => {
-    if (route !== 'home' && route !== 'observability') {
+    if (route !== 'home' && route !== 'observability' && route !== 'design-system') {
       redirectToStandaloneLab(route);
       return;
     }
@@ -50,13 +54,18 @@ export default function App() {
   }, [route]);
 
   const navigate = (nextRoute: AppRoute) => {
-    if (nextRoute !== 'home' && nextRoute !== 'observability') {
+    if (nextRoute !== 'home' && nextRoute !== 'observability' && nextRoute !== 'design-system') {
       redirectToStandaloneLab(nextRoute);
       return;
     }
 
     setRoute(nextRoute);
-    const targetPath = nextRoute === 'observability' ? '/observability' : '/';
+    const targetPath =
+      nextRoute === 'observability'
+        ? '/observability'
+        : nextRoute === 'design-system'
+          ? '/design-system'
+          : '/';
     if (window.location.pathname !== targetPath || window.location.hash) {
       window.history.pushState(null, '', targetPath);
     }
@@ -68,6 +77,8 @@ export default function App() {
       <Navbar activeRoute={route} onNavigate={navigate} />
       {route === 'observability' ? (
         <ObservabilityPage onBackHome={() => navigate('home')} />
+      ) : route === 'design-system' ? (
+        <DesignSystemPage onBackHome={() => navigate('home')} />
       ) : (
         <HomePage onLaunchLab={(labId) => navigate(labId)} />
       )}
