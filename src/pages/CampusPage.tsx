@@ -75,13 +75,13 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
 
   return (
     <main className="campus-shell">
-      <section className="campus-header-bar" aria-label="Zero Trust Campus Header">
+      <section className="campus-header-bar" aria-label="Security Operations Lab Header">
         <div>
-          <div className="campus-header-eyebrow">Zero Trust Inc. · Interactive Learning Campus</div>
-          <h1 className="campus-header-title">Zero Trust Campus</h1>
+          <div className="campus-header-eyebrow">0trust.dev · Hands-On Simulations</div>
+          <h1 className="campus-header-title">Security Operations Lab</h1>
           <p className="campus-header-subtitle">
-            Guided Attack &amp; Defense Simulations across 9 interactive lab stations. Register your
-            Security Pass at the Identity &amp; Badging Desk to personalize your defender seats.
+            Select any of the 9 stations below to inspect its brief. Registration at the Badging
+            Desk is required for 12-hour console access.
           </p>
         </div>
 
@@ -94,14 +94,14 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
             <span className="campus-dot" aria-hidden="true" />
             <span>
               {consultantName
-                ? `${consultantName} · Security Pass Active (12h)`
-                : 'Visitor Register Your Security Pass'}
+                ? `${consultantName} · Pass Active (12h)`
+                : 'Visitor · Register for Lab Access'}
             </span>
           </button>
         </div>
       </section>
 
-      <section className="campus-hall-stage" aria-label="Interactive 3D Marketplace Floor">
+      <section className="campus-hall-stage" aria-label="Interactive Lab Floor">
         <CampusHallSvg
           highlightedLabId={highlightedLabId}
           consultantName={consultantName}
@@ -111,19 +111,12 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
         />
       </section>
 
-      <section className="campus-dock" aria-label="Quick Booth Directory">
+      <section className="campus-dock" aria-label="Station Directory">
         <div className="campus-dock-header">
           <span>
-            <strong>Quick Lab Navigator</strong> — Hover a station to highlight it on the campus
-            floor, or click to inspect its Mission Brief.
+            <strong>Station Directory</strong> — Hover to highlight on the floor, or click to view
+            the brief.
           </span>
-          <button
-            type="button"
-            className="campus-btn-ghost"
-            onClick={() => setIsBadgingOpen(true)}
-          >
-            Register Your Security Pass
-          </button>
         </div>
 
         <div className="campus-dock-aisles">

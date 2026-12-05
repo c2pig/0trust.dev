@@ -331,8 +331,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     id: 'sase-tunnel',
     hallTrack: 'secops-ciso',
     primarySecuritySeatId: 'net-admin',
-    title: 'Zero-Trust SASE & Browser-to-Origin Tunnel',
-    domainLabel: 'Zero-Trust SASE',
+    title: 'SASE & Browser-to-Origin Tunnel',
+    domainLabel: 'SASE & Tunnel',
     description:
       'Enforce Cloudflare Access device posture, outbound-only cloudflared tunnels with zero public ingress, and Gateway DNS Shadow-AI egress filtering.',
     repo: 'c2pig/0trust-lab-sase-tunnel',
