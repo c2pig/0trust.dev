@@ -492,7 +492,10 @@ export default {
     headers.delete('X-Campus-User-Name');
     headers.delete('X-Campus-User-Email');
 
-    if (request.headers.has('Cf-Access-Jwt-Assertion')) {
+    if (
+      request.headers.has('Cf-Access-Jwt-Assertion') ||
+      request.headers.get('Cookie')?.includes('CF_Authorization=')
+    ) {
       const identity = await verifyAccessJwt(request, env);
       if (identity) {
         headers.set('X-Campus-User-Name', identity.name);

@@ -1,3 +1,5 @@
+import { extractCookieValue } from './lease.ts';
+
 export interface AccessJwtIdentity {
   name: string;
   email: string | null;
@@ -107,7 +109,9 @@ export async function verifyAccessJwt(
   request: Request,
   env: { CF_ACCESS_TEAM_DOMAIN?: string; CF_ACCESS_AUD?: string }
 ): Promise<AccessJwtIdentity | null> {
-  const token = request.headers.get('Cf-Access-Jwt-Assertion')?.trim();
+  const token =
+    request.headers.get('Cf-Access-Jwt-Assertion')?.trim() ||
+    extractCookieValue(request.headers.get('Cookie'), 'CF_Authorization')?.trim();
   const teamDomain = normalizeTeamDomain(env.CF_ACCESS_TEAM_DOMAIN);
   const expectedAud = env.CF_ACCESS_AUD?.trim() ?? '';
 

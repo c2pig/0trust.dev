@@ -869,6 +869,19 @@ describe('0trust-lab-router worker', () => {
         name: 'bob.lim',
         email: 'bob.lim@example.com'
       });
+
+      const resCookie = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/campus/me', {
+          headers: { Cookie: `other=1; CF_Authorization=${validJwt}` }
+        }),
+        env
+      );
+      assert.equal(resCookie.status, 200);
+      assert.deepEqual(await resCookie.json(), {
+        authenticated: true,
+        name: 'Alice Tan',
+        email: 'alice.tan@example.com'
+      });
     });
 
     it('returns authenticated: false for expired, wrong-aud, bad-signature, and missing JWTs', async () => {
