@@ -60,6 +60,7 @@ flowchart TD
     LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch)"| SyncHub["sync-from-lab.yml (Manifest & Shell/Runtime Sync Gate)"]
     InfraPR["Terraform Changes (infra/terraform/ · GCS backend gs://0trust-dev-tfstate, prefix hub/0trust-dev)"] -->|"PR Validate / Dispatch Plan & Apply"| TF["terraform.yml (TF 1.11.4 · Keyless WIF OIDC sa-tf-0trust-dev · environment: production · Cloudflare v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml (Sanitized Status Check)"]
+    CleanupCron["Hourly Cron (0 * * * *) · managed-infrastructure"] -->|"workers/campus-cleanup"| CleanupWorker["0trust-campus-cleanup Worker<br/>Deprovisions >12h Security Pass (CF Access / Okta / Entra Graph)"]
 
     subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + 9 Lab Static SPAs)"]
         DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
@@ -110,6 +111,8 @@ flowchart TD
 > **Lab 1 Compatibility Note:** `/api/workforce-journey/request-jit` remains intact for backward compatibility alongside the 2-step `jit-submit` / `jit-decision` approval queue (`lab1:jit-req:<sid>:<reqId>`), backed by Firestore Native (`expireAt` TTL) on Cloud Run (with `STATE_KV` fallback while `CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY` is unset).
 >
 > **Dynamic Role Personalization (Phase 3):** `0trust-lab-router` verifies `Cf-Access-Jwt-Assertion` / `CF_Authorization` (RS256 via `https://c2pig.cloudflareaccess.com/cdn-cgi/access/certs` JWKS, validating `iss`, `aud`, and `exp`, reading `payload.name` or `payload.custom?.name`) and exposes `GET /api/campus/me` (`Cache-Control: no-store`). On proxied upstream requests, it always strips client-supplied `X-Campus-User-Name` / `X-Campus-User-Email` headers and injects the verified claims. `@0trust/lab-shell` (`RoleSwitcherBar`) personalizes seats marked `isAssignedSecurityRole: true` as `{currentUserName} · {roleLabel} (You)` while keeping all trigger/operator seats unlocked.
+>
+> **12-Hour Security Pass Lifecycle (Phase 4 · `c2pig/managed-infrastructure`):** `0trust-campus-cleanup` (`workers/campus-cleanup/`) runs hourly (`0 * * * *`) on Cloudflare Workers, reads Okta group `temp-security-pass` (`00g1amr4pg2XEj9MW698`), and deprovisions visitors older than `12h` across Cloudflare Access (`revoke_user` + `PATCH /access/seats`), Okta (`deactivate` + `DELETE`), and Entra External ID (`0trust-campus-cleanup` SP with `User.ReadWrite.All`, skipping directory admins).
 
 ---
 
