@@ -19,6 +19,7 @@ import {
   parseLeaseGatedLabs
 } from './lease.ts';
 import { verifyTurnstileToken } from './turnstile.ts';
+import { verifyAccessJwt } from './accessJwt.ts';
 
 export { LabLeaseDO };
 
@@ -30,6 +31,8 @@ export interface LabRouteTarget {
 }
 
 export interface Env {
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
   LAB_ROUTER_SECRET?: string;
   OTLP_ENDPOINT?: string;
   OTLP_AUTH_HEADER?: string;
@@ -64,6 +67,8 @@ export interface ResolvedUpstream {
 
 type CloudRunOriginKey = Exclude<
   keyof Env,
+  | 'CF_ACCESS_TEAM_DOMAIN'
+  | 'CF_ACCESS_AUD'
   | 'LAB_ROUTER_SECRET'
   | 'OTLP_ENDPOINT'
   | 'OTLP_AUTH_HEADER'
@@ -409,6 +414,21 @@ export default {
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
     const routes = buildLabRoutes(env);
 
+    if (incomingUrl.pathname === '/api/campus/me') {
+      if (request.method !== 'GET') {
+        return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
+      }
+      const identity = await verifyAccessJwt(request, env);
+      if (!identity) {
+        return jsonResponse({ authenticated: false, name: null, email: null });
+      }
+      return jsonResponse({
+        authenticated: true,
+        name: identity.name,
+        email: identity.email
+      });
+    }
+
     const leaseResponse = await handleLeaseEndpoint(request, incomingUrl, env, routes);
     if (leaseResponse) {
       return leaseResponse;
@@ -469,6 +489,18 @@ export default {
     const headers = new Headers(request.headers);
     headers.set('host', resolved.url.host);
     headers.delete('x-lab-router-secret');
+    headers.delete('X-Campus-User-Name');
+    headers.delete('X-Campus-User-Email');
+
+    if (request.headers.has('Cf-Access-Jwt-Assertion')) {
+      const identity = await verifyAccessJwt(request, env);
+      if (identity) {
+        headers.set('X-Campus-User-Name', identity.name);
+        if (identity.email) {
+          headers.set('X-Campus-User-Email', identity.email);
+        }
+      }
+    }
     const rawCookie = headers.get('Cookie');
     if (rawCookie) {
       const filteredCookies = rawCookie

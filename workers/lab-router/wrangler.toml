@@ -21,6 +21,8 @@ tag = "v1"
 new_sqlite_classes = ["LabLeaseDO"]
 
 [vars]
+CF_ACCESS_TEAM_DOMAIN = "c2pig.cloudflareaccess.com"
+CF_ACCESS_AUD = "c13aa6cb71cf869f57a4d4419f45eec352b3cab2d5b7de901d77a3b1d8ac34ea"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGVF1oWC5CsFWn-J"
 # Comma-separated lab slugs (or "all") requiring Turnstile + 5-minute single-session lease.
 # Active across all 9 standalone labs (TURNSTILE_SECRET_KEY provisioned on 0trust-lab-router).
