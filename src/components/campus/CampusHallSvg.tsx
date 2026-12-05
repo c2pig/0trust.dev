@@ -71,8 +71,8 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         </linearGradient>
 
         <linearGradient id="campusSlateBanner" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3a3531" />
-          <stop offset="100%" stopColor="#292524" />
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#f3f1ec" />
         </linearGradient>
 
         <linearGradient id="campusAisleCobalt" x1="0" y1="0" x2="0" y2="1">
@@ -129,7 +129,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <line x1="974" y1="248" x2="974" y2="350" />
       </g>
       <rect x="665" y="274" width="270" height="32" rx="6" fill="#ffffff" stroke="#d6d3cb" strokeWidth="1.2" />
-      <text x="800" y="294" textAnchor="middle" fill="#57534e" fontFamily="ui-monospace, SFMono-Regular, monospace" fontSize="11" fontWeight="600" letterSpacing="0.8">
+      <text x="800" y="294" textAnchor="middle" fill="#57534e" fontFamily="var(--font-mono)" fontSize="11" fontWeight="600" letterSpacing="0.8">
         ARCHITECTURE &amp; SECOPS STATIONS
       </text>
 
@@ -152,7 +152,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
       <polygon points="942,785 995,362 1520,362 1580,785" fill="url(#campusAisleTeal)" stroke="#86a59e" strokeWidth="1.2" strokeOpacity="0.35" />
 
       {/* Aisle Signboard Pills */}
-      <g fontFamily="system-ui, -apple-system, sans-serif">
+      <g fontFamily="var(--font-sans)">
         <rect x="92" y="330" width="320" height="28" rx="14" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.3" filter="url(#campusShadowMd)" />
         <text x="252" y="348" textAnchor="middle" fill="#3b506b" fontSize="11" fontWeight="700" letterSpacing="0.6">
           AISLE A · SECURITY &amp; GOVERNANCE (5)
@@ -163,22 +163,22 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         </text>
       </g>
 
-      {/* Overhead Curved Warm Charcoal + Sand Banner */}
+      {/* Overhead Curved Soft Warm-Paper Educational Banner */}
       <g filter="url(#campusShadowLg)">
-        <line x1="530" y1="0" x2="530" y2="68" stroke="#a8a29e" strokeWidth="2" />
-        <line x1="800" y1="0" x2="800" y2="54" stroke="#a8a29e" strokeWidth="2" />
-        <line x1="1070" y1="0" x2="1070" y2="68" stroke="#a8a29e" strokeWidth="2" />
-        <ellipse cx="800" cy="138" rx="345" ry="44" fill="#292524" stroke="#78716c" strokeWidth="1.5" />
-        <path d="M 455,66 C 455,32 1145,32 1145,66 L 1145,138 C 1145,172 455,172 455,138 Z" fill="url(#campusSlateBanner)" stroke="#78716c" strokeWidth="1.5" />
-        <path d="M 460,68 C 460,38 1140,38 1140,68" fill="none" stroke="#a8a29e" strokeWidth="1.2" opacity="0.55" />
-        <path d="M 460,136 C 460,166 1140,166 1140,136" fill="none" stroke="#78716c" strokeWidth="1.5" opacity="0.7" />
-        <text x="800" y="76" textAnchor="middle" fill="#d6d3cb" fontFamily="ui-monospace, SFMono-Regular, monospace" fontSize="12.5" fontWeight="600" letterSpacing="2.2">
+        <line x1="530" y1="0" x2="530" y2="68" stroke="#c7c3ba" strokeWidth="2" />
+        <line x1="800" y1="0" x2="800" y2="54" stroke="#c7c3ba" strokeWidth="2" />
+        <line x1="1070" y1="0" x2="1070" y2="68" stroke="#c7c3ba" strokeWidth="2" />
+        <ellipse cx="800" cy="138" rx="345" ry="44" fill="#e7e4dc" stroke="#d6d3cb" strokeWidth="1.5" />
+        <path d="M 455,66 C 455,32 1145,32 1145,66 L 1145,138 C 1145,172 455,172 455,138 Z" fill="url(#campusSlateBanner)" stroke="#d6d3cb" strokeWidth="1.5" />
+        <path d="M 460,68 C 460,38 1140,38 1140,68" fill="none" stroke="#ffffff" strokeWidth="1.4" opacity="0.9" />
+        <path d="M 460,136 C 460,166 1140,166 1140,136" fill="none" stroke="#e2dfd7" strokeWidth="1.2" opacity="0.8" />
+        <text x="800" y="76" textAnchor="middle" fill="#78716c" fontFamily="var(--font-mono)" fontSize="12" fontWeight="600" letterSpacing="1.8">
           9 LIVE STATIONS
         </text>
-        <text x="800" y="118" textAnchor="middle" fill="#faf9f6" fontFamily="system-ui, -apple-system, sans-serif" fontSize="36" fontWeight="800" letterSpacing="2">
-          SIMULATION <tspan fill="#cbd5e1">FLOOR</tspan>
+        <text x="800" y="117" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="34" fontWeight="700" letterSpacing="-0.02em">
+          SIMULATION <tspan fill="#475e7a">FLOOR</tspan>
         </text>
-        <text x="800" y="143" textAnchor="middle" fill="#a8a29e" fontFamily="system-ui, -apple-system, sans-serif" fontSize="12" fontWeight="500" letterSpacing="1">
+        <text x="800" y="143" textAnchor="middle" fill="#57534e" fontFamily="var(--font-sans)" fontSize="12" fontWeight="500" letterSpacing="0.8">
           ATTACKER &amp; DEFENDER CONSOLES
         </text>
       </g>
@@ -188,63 +188,63 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <polygon points="-8,154 228,154 240,168 -20,168" fill="#475e7a" opacity="0.1" />
         <rect x="6" y="34" width="208" height="118" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.4" />
         <polygon points="-4,10 224,10 218,38 2,38" fill="#475e7a" stroke="#3b506b" strokeWidth="1.4" />
-        <text x="110" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">LAB 7 · DATA &amp; BYOK</text>
+        <text x="110" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="700">LAB 7 · DATA &amp; BYOK</text>
         <rect x="20" y="48" width="180" height="58" rx="6" fill="#f5f7fa" stroke="#dde5ee" strokeWidth="1.1" />
-        <text x="110" y="71" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="700">BYOK Crypto-Shredding</text>
-        <text x="110" y="90" textAnchor="middle" fill="#475e7a" fontFamily="ui-monospace, monospace" fontSize="10.8" fontWeight="600">{shortDpo}</text>
+        <text x="110" y="71" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="12" fontWeight="700">BYOK Crypto-Shredding</text>
+        <text x="110" y="90" textAnchor="middle" fill="#475e7a" fontFamily="var(--font-mono)" fontSize="10.8" fontWeight="600">{shortDpo}</text>
         <rect x="44" y="118" width="132" height="32" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.1" />
-        <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11" fontWeight="600">Inspect Lab →</text>
+        <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11" fontWeight="600">Inspect Lab →</text>
       </g>
 
       <g id="booth-grc-compliance" transform="translate(342, 376)" filter="url(#campusShadowMd)" {...boothProps('grc-compliance')}>
         <polygon points="-8,154 228,154 240,168 -20,168" fill="#475e7a" opacity="0.1" />
         <rect x="6" y="34" width="208" height="118" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.4" />
         <polygon points="-4,10 224,10 218,38 2,38" fill="#475e7a" stroke="#3b506b" strokeWidth="1.4" />
-        <text x="110" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">LAB 8 · GRC COMPLIANCE</text>
+        <text x="110" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="700">LAB 8 · GRC COMPLIANCE</text>
         <rect x="20" y="48" width="180" height="58" rx="6" fill="#f5f7fa" stroke="#dde5ee" strokeWidth="1.1" />
-        <text x="110" y="71" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="700">RMiT / ISO 27001 Drift</text>
-        <text x="110" y="90" textAnchor="middle" fill="#475e7a" fontFamily="ui-monospace, monospace" fontSize="10.8" fontWeight="600">{shortAuditor}</text>
+        <text x="110" y="71" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="12" fontWeight="700">RMiT / ISO 27001 Drift</text>
+        <text x="110" y="90" textAnchor="middle" fill="#475e7a" fontFamily="var(--font-mono)" fontSize="10.8" fontWeight="600">{shortAuditor}</text>
         <rect x="44" y="118" width="132" height="32" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.1" />
-        <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11" fontWeight="600">Inspect Lab →</text>
+        <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11" fontWeight="600">Inspect Lab →</text>
       </g>
 
       <g id="booth-workforce-journey" transform="translate(36, 576)" filter="url(#campusShadowLg)" {...boothProps('workforce-journey')}>
         <polygon points="-8,176 202,176 216,194 -22,194" fill="#475e7a" opacity="0.12" />
         <rect x="6" y="38" width="182" height="138" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.5" />
         <polygon points="-6,8 200,8 194,40 0,40" fill="#475e7a" stroke="#3b506b" strokeWidth="1.5" />
-        <text x="97" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">LAB 1 · WORKFORCE ID</text>
+        <text x="97" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="700">LAB 1 · WORKFORCE ID</text>
         <rect x="18" y="52" width="158" height="68" rx="6" fill="#f5f7fa" stroke="#dde5ee" strokeWidth="1.2" />
-        <text x="97" y="76" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="12.5" fontWeight="700">SCIM · JIT · CAEP</text>
-        <text x="97" y="95" textAnchor="middle" fill="#475e7a" fontFamily="ui-monospace, monospace" fontSize="10.8" fontWeight="600">{shortSecOps}</text>
-        <text x="97" y="110" textAnchor="middle" fill="#78716c" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Maya Lin</text>
+        <text x="97" y="76" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="12.5" fontWeight="700">SCIM · JIT · CAEP</text>
+        <text x="97" y="95" textAnchor="middle" fill="#475e7a" fontFamily="var(--font-mono)" fontSize="10.8" fontWeight="600">{shortSecOps}</text>
+        <text x="97" y="110" textAnchor="middle" fill="#78716c" fontFamily="var(--font-sans)" fontSize="10">Trigger: Maya Lin</text>
         <rect x="34" y="134" width="126" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
-        <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
+        <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
 
       <g id="booth-agentic-transaction" transform="translate(248, 576)" filter="url(#campusShadowLg)" {...boothProps('agentic-transaction')}>
         <polygon points="-8,176 202,176 216,194 -22,194" fill="#475e7a" opacity="0.12" />
         <rect x="6" y="38" width="182" height="138" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.5" />
         <polygon points="-6,8 200,8 194,40 0,40" fill="#475e7a" stroke="#3b506b" strokeWidth="1.5" />
-        <text x="97" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">LAB 2 · AGENTIC AI</text>
+        <text x="97" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="700">LAB 2 · AGENTIC AI</text>
         <rect x="18" y="52" width="158" height="68" rx="6" fill="#f5f7fa" stroke="#dde5ee" strokeWidth="1.2" />
-        <text x="97" y="76" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="12.5" fontWeight="700">AI Financial Actions</text>
-        <text x="97" y="95" textAnchor="middle" fill="#475e7a" fontFamily="ui-monospace, monospace" fontSize="10.8" fontWeight="600">{shortAiSec}</text>
-        <text x="97" y="110" textAnchor="middle" fill="#78716c" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Sarah Chen</text>
+        <text x="97" y="76" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="12.5" fontWeight="700">AI Financial Actions</text>
+        <text x="97" y="95" textAnchor="middle" fill="#475e7a" fontFamily="var(--font-mono)" fontSize="10.8" fontWeight="600">{shortAiSec}</text>
+        <text x="97" y="110" textAnchor="middle" fill="#78716c" fontFamily="var(--font-sans)" fontSize="10">Trigger: Sarah Chen</text>
         <rect x="34" y="134" width="126" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
-        <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
+        <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
 
       <g id="booth-devsecops-gatekeeper" transform="translate(460, 576)" filter="url(#campusShadowLg)" {...boothProps('devsecops-gatekeeper')}>
         <polygon points="-8,176 202,176 216,194 -22,194" fill="#475e7a" opacity="0.12" />
         <rect x="6" y="38" width="182" height="138" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.5" />
         <polygon points="-6,8 200,8 194,40 0,40" fill="#475e7a" stroke="#3b506b" strokeWidth="1.5" />
-        <text x="97" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">LAB 4 · DEVSECOPS</text>
+        <text x="97" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="700">LAB 4 · DEVSECOPS</text>
         <rect x="18" y="52" width="158" height="68" rx="6" fill="#f5f7fa" stroke="#dde5ee" strokeWidth="1.2" />
-        <text x="97" y="76" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="12.5" fontWeight="700">OPA · SBOM · Cosign</text>
-        <text x="97" y="95" textAnchor="middle" fill="#475e7a" fontFamily="ui-monospace, monospace" fontSize="10.8" fontWeight="600">{shortAppSec}</text>
-        <text x="97" y="110" textAnchor="middle" fill="#78716c" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Jordan Lee</text>
+        <text x="97" y="76" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="12.5" fontWeight="700">OPA · SBOM · Cosign</text>
+        <text x="97" y="95" textAnchor="middle" fill="#475e7a" fontFamily="var(--font-mono)" fontSize="10.8" fontWeight="600">{shortAppSec}</text>
+        <text x="97" y="110" textAnchor="middle" fill="#78716c" fontFamily="var(--font-sans)" fontSize="10">Trigger: Jordan Lee</text>
         <rect x="34" y="134" width="126" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
-        <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
+        <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
 
       {/* RIGHT AISLE — 4 GENTLE MUTED SAGE-SLATE BOOTHS */}
@@ -252,53 +252,53 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <polygon points="-8,154 228,154 240,168 -20,168" fill="#4a6b65" opacity="0.1" />
         <rect x="6" y="34" width="208" height="118" fill="#ffffff" stroke="#d3e2de" strokeWidth="1.4" />
         <polygon points="-4,10 224,10 218,38 2,38" fill="#4a6b65" stroke="#3b5752" strokeWidth="1.4" />
-        <text x="110" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">LAB 6 · SECOPS &amp; SOAR</text>
+        <text x="110" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="700">LAB 6 · SECOPS &amp; SOAR</text>
         <rect x="20" y="48" width="180" height="58" rx="6" fill="#f4f8f7" stroke="#dae6e3" strokeWidth="1.1" />
-        <text x="110" y="71" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="700">Sigma SIEM &amp; SOAR</text>
-        <text x="110" y="90" textAnchor="middle" fill="#4a6b65" fontFamily="ui-monospace, monospace" fontSize="10.8" fontWeight="600">{shortSocTier2}</text>
+        <text x="110" y="71" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="12" fontWeight="700">Sigma SIEM &amp; SOAR</text>
+        <text x="110" y="90" textAnchor="middle" fill="#4a6b65" fontFamily="var(--font-mono)" fontSize="10.8" fontWeight="600">{shortSocTier2}</text>
         <rect x="44" y="118" width="132" height="32" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.1" />
-        <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11" fontWeight="600">Inspect Lab →</text>
+        <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11" fontWeight="600">Inspect Lab →</text>
       </g>
 
       <g id="booth-resilience-tabletop" transform="translate(1288, 376)" filter="url(#campusShadowMd)" {...boothProps('resilience-tabletop', true)}>
         <polygon points="-8,154 228,154 240,168 -20,168" fill="#4a6b65" opacity="0.1" />
         <rect x="6" y="34" width="208" height="118" fill="#ffffff" stroke="#d3e2de" strokeWidth="1.4" />
         <polygon points="-4,10 224,10 218,38 2,38" fill="#4a6b65" stroke="#3b5752" strokeWidth="1.4" />
-        <text x="110" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">LAB 9 · RESILIENCE</text>
+        <text x="110" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="700">LAB 9 · RESILIENCE</text>
         <rect x="20" y="48" width="180" height="58" rx="6" fill="#f4f8f7" stroke="#dae6e3" strokeWidth="1.1" />
-        <text x="110" y="71" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="700">R2 Lock &amp; 2-of-2 Vault</text>
-        <text x="110" y="90" textAnchor="middle" fill="#4a6b65" fontFamily="ui-monospace, monospace" fontSize="10.8" fontWeight="600">{shortCiso}</text>
+        <text x="110" y="71" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="12" fontWeight="700">R2 Lock &amp; 2-of-2 Vault</text>
+        <text x="110" y="90" textAnchor="middle" fill="#4a6b65" fontFamily="var(--font-mono)" fontSize="10.8" fontWeight="600">{shortCiso}</text>
         <rect x="44" y="118" width="132" height="32" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.1" />
-        <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11" fontWeight="600">Inspect Lab →</text>
+        <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11" fontWeight="600">Inspect Lab →</text>
       </g>
 
       <g id="booth-secops-resilience" transform="translate(972, 576)" filter="url(#campusShadowLg)" {...boothProps('secops-resilience', true)}>
         <polygon points="-10,176 280,176 296,194 -26,194" fill="#4a6b65" opacity="0.12" />
         <rect x="8" y="38" width="254" height="138" fill="#ffffff" stroke="#d3e2de" strokeWidth="1.5" />
         <polygon points="-6,8 276,8 270,40 0,40" fill="#4a6b65" stroke="#3b5752" strokeWidth="1.5" />
-        <text x="135" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="12" fontWeight="700">LAB 3 · AI KILL SWITCH</text>
+        <text x="135" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="12" fontWeight="700">LAB 3 · AI KILL SWITCH</text>
         <rect x="22" y="52" width="226" height="68" rx="6" fill="#f4f8f7" stroke="#dae6e3" strokeWidth="1.2" />
-        <text x="135" y="76" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="13" fontWeight="700">AI-BOM &amp; 3-Tier Kill Switch</text>
-        <text x="135" y="95" textAnchor="middle" fill="#4a6b65" fontFamily="ui-monospace, monospace" fontSize="11" fontWeight="600">{shortSocLead}</text>
-        <text x="135" y="110" textAnchor="middle" fill="#78716c" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Kieran Patel · MLSecOps</text>
+        <text x="135" y="76" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="13" fontWeight="700">AI-BOM &amp; 3-Tier Kill Switch</text>
+        <text x="135" y="95" textAnchor="middle" fill="#4a6b65" fontFamily="var(--font-mono)" fontSize="11" fontWeight="600">{shortSocLead}</text>
+        <text x="135" y="110" textAnchor="middle" fill="#78716c" fontFamily="var(--font-sans)" fontSize="10">Trigger: Kieran Patel · MLSecOps</text>
         <rect x="64" y="134" width="142" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
-        <text x="135" y="155" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
+        <text x="135" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
 
       <g id="booth-sase-tunnel" transform="translate(1286, 576)" filter="url(#campusShadowLg)" {...boothProps('sase-tunnel', true)}>
         <polygon points="-10,176 280,176 296,194 -26,194" fill="#4a6b65" opacity="0.12" />
         <rect x="8" y="38" width="254" height="138" fill="#ffffff" stroke="#d3e2de" strokeWidth="1.5" />
         <polygon points="-6,8 276,8 270,40 0,40" fill="#4a6b65" stroke="#3b5752" strokeWidth="1.5" />
-        <text x="135" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="ui-monospace, monospace" fontSize="12" fontWeight="700">LAB 5 · SASE &amp; TUNNEL</text>
+        <text x="135" y="29" textAnchor="middle" fill="#faf9f6" fontFamily="var(--font-mono)" fontSize="12" fontWeight="700">LAB 5 · SASE &amp; TUNNEL</text>
         <rect x="22" y="52" width="226" height="68" rx="6" fill="#f4f8f7" stroke="#dae6e3" strokeWidth="1.2" />
-        <text x="135" y="76" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="13" fontWeight="700">WARP · Tunnel · Gateway DNS</text>
-        <text x="135" y="95" textAnchor="middle" fill="#4a6b65" fontFamily="ui-monospace, monospace" fontSize="11" fontWeight="600">{shortNetAdmin}</text>
-        <text x="135" y="110" textAnchor="middle" fill="#78716c" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Samira Al-Mansoor</text>
+        <text x="135" y="76" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="13" fontWeight="700">WARP · Tunnel · Gateway DNS</text>
+        <text x="135" y="95" textAnchor="middle" fill="#4a6b65" fontFamily="var(--font-mono)" fontSize="11" fontWeight="600">{shortNetAdmin}</text>
+        <text x="135" y="110" textAnchor="middle" fill="#78716c" fontFamily="var(--font-sans)" fontSize="10">Trigger: Samira Al-Mansoor</text>
         <rect x="64" y="134" width="142" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
-        <text x="135" y="155" textAnchor="middle" fill="#1c1917" fontFamily="system-ui, sans-serif" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
+        <text x="135" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
 
-      {/* CENTER ISLAND: IDENTITY & BADGING DESK (Warm Charcoal + Soft Sand Trim) */}
+      {/* CENTER ISLAND: IDENTITY & BADGING DESK (Soft Warm-Paper + Gentle Slate Trim) */}
       <g
         id="desk-identity-badging"
         className="campus-svg-booth"
@@ -313,24 +313,24 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         }}
         filter="url(#campusShadowLg)"
       >
-        <ellipse cx="800" cy="806" rx="168" ry="38" fill="#78716c" opacity="0.1" />
-        <ellipse cx="800" cy="804" rx="148" ry="30" fill="#292524" stroke="#78716c" strokeWidth="1.5" />
-        <line x1="712" y1="538" x2="712" y2="660" stroke="#a8a29e" strokeWidth="2.5" />
-        <line x1="888" y1="538" x2="888" y2="660" stroke="#a8a29e" strokeWidth="2.5" />
-        <path d="M 678,510 C 678,490 922,490 922,510 L 922,544 C 922,564 678,564 678,544 Z" fill="url(#campusSlateBanner)" stroke="#78716c" strokeWidth="1.5" />
-        <text x="800" y="534" textAnchor="middle" fill="#faf9f6" fontFamily="system-ui, -apple-system, sans-serif" fontSize="14.5" fontWeight="800" letterSpacing="1">
+        <ellipse cx="800" cy="806" rx="168" ry="38" fill="#78716c" opacity="0.08" />
+        <ellipse cx="800" cy="804" rx="148" ry="30" fill="#e7e4dc" stroke="#d6d3cb" strokeWidth="1.5" />
+        <line x1="712" y1="538" x2="712" y2="660" stroke="#c7c3ba" strokeWidth="2.5" />
+        <line x1="888" y1="538" x2="888" y2="660" stroke="#c7c3ba" strokeWidth="2.5" />
+        <path d="M 678,510 C 678,490 922,490 922,510 L 922,544 C 922,564 678,564 678,544 Z" fill="url(#campusSlateBanner)" stroke="#d6d3cb" strokeWidth="1.5" />
+        <text x="800" y="534" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="14" fontWeight="700" letterSpacing="0.4">
           IDENTITY &amp; BADGING DESK
         </text>
         <rect x="738" y="592" width="124" height="58" rx="6" fill="#ffffff" stroke="#d6d3cb" strokeWidth="1.3" />
-        <text x="800" y="615" textAnchor="middle" fill="#1c1917" fontFamily="ui-monospace, monospace" fontSize="10.5" fontWeight="700">SECURITY PASS</text>
-        <text x="800" y="634" textAnchor="middle" fill="#57534e" fontFamily="system-ui, sans-serif" fontSize="10">Entra OTP → Okta JIT</text>
-        <path d="M 670,708 C 670,736 930,736 930,708 L 930,784 C 930,814 670,814 670,784 Z" fill="url(#campusSlateBanner)" stroke="#78716c" strokeWidth="1.5" />
-        <path d="M 664,706 C 664,734 936,734 936,706 C 936,690 664,690 664,706 Z" fill="#faf9f6" stroke="#d6d3cb" strokeWidth="1.5" />
-        <path d="M 675,782 C 675,808 925,808 925,782" fill="none" stroke="#a8a29e" strokeWidth="1.5" opacity="0.7" />
-        <text x="800" y="756" textAnchor="middle" fill="#faf9f6" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="700" letterSpacing="0.4">
+        <text x="800" y="615" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-mono)" fontSize="10.5" fontWeight="700">SECURITY PASS</text>
+        <text x="800" y="634" textAnchor="middle" fill="#57534e" fontFamily="var(--font-sans)" fontSize="10">Entra OTP → Okta JIT</text>
+        <path d="M 670,708 C 670,736 930,736 930,708 L 930,784 C 930,814 670,814 670,784 Z" fill="url(#campusSlateBanner)" stroke="#d6d3cb" strokeWidth="1.5" />
+        <path d="M 664,706 C 664,734 936,734 936,706 C 936,690 664,690 664,706 Z" fill="#ffffff" stroke="#d6d3cb" strokeWidth="1.5" />
+        <path d="M 675,782 C 675,808 925,808 925,782" fill="none" stroke="#d6d3cb" strokeWidth="1.3" opacity="0.8" />
+        <text x="800" y="756" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="12" fontWeight="700" letterSpacing="0.3">
           {consultantName ? `CLEARED: ${consultantName.toUpperCase()}` : 'REGISTER FOR LAB ACCESS'}
         </text>
-        <text x="800" y="775" textAnchor="middle" fill="#d6d3cb" fontFamily="ui-monospace, monospace" fontSize="10" fontWeight="500">
+        <text x="800" y="775" textAnchor="middle" fill="#57534e" fontFamily="var(--font-mono)" fontSize="10" fontWeight="500">
           {consultantName ? '12H PASS ACTIVE · CLICK TO MANAGE' : 'CLICK TO GET 12H CONSOLE ACCESS'}
         </text>
       </g>
@@ -338,13 +338,13 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
       {/* Quiet Warm-Stone Footer Legend */}
       <rect x="0" y="866" width="1600" height="34" fill="#f3f1ec" />
       <line x1="0" y1="866" x2="1600" y2="866" stroke="#e7e5e0" strokeWidth="1.2" />
-      <text x="36" y="887" fill="#1c1917" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">
+      <text x="36" y="887" fill="#1c1917" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="700">
         0TRUST.DEV
       </text>
-      <text x="800" y="887" textAnchor="middle" fill="#57534e" fontFamily="system-ui, sans-serif" fontSize="12">
+      <text x="800" y="887" textAnchor="middle" fill="#57534e" fontFamily="var(--font-sans)" fontSize="12">
         Click any station to inspect its brief &amp; roles · Registration required for live consoles
       </text>
-      <text x="1564" y="887" textAnchor="end" fill="#78716c" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="600">
+      <text x="1564" y="887" textAnchor="end" fill="#78716c" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="600">
         9 INTERACTIVE LABS
       </text>
     </svg>
