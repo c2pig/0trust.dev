@@ -33,6 +33,8 @@ export interface LabRouteTarget {
 export interface Env {
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
+  CF_ACCESS_SERVICE_TOKEN_ID?: string;
+  CF_ACCESS_SERVICE_TOKEN_SECRET?: string;
   LAB_ROUTER_SECRET?: string;
   OTLP_ENDPOINT?: string;
   OTLP_AUTH_HEADER?: string;
@@ -69,6 +71,8 @@ type CloudRunOriginKey = Exclude<
   keyof Env,
   | 'CF_ACCESS_TEAM_DOMAIN'
   | 'CF_ACCESS_AUD'
+  | 'CF_ACCESS_SERVICE_TOKEN_ID'
+  | 'CF_ACCESS_SERVICE_TOKEN_SECRET'
   | 'LAB_ROUTER_SECRET'
   | 'OTLP_ENDPOINT'
   | 'OTLP_AUTH_HEADER'
@@ -521,8 +525,17 @@ export default {
     headers.set('x-forwarded-proto', 'https');
     headers.set('traceparent', traceInfo.traceparent);
 
+    headers.delete('cf-access-client-id');
+    headers.delete('cf-access-client-secret');
     if (resolved.isCloudRun && env.LAB_ROUTER_SECRET) {
       headers.set('x-lab-router-secret', env.LAB_ROUTER_SECRET);
+    } else if (
+      !resolved.isCloudRun &&
+      env.CF_ACCESS_SERVICE_TOKEN_ID &&
+      env.CF_ACCESS_SERVICE_TOKEN_SECRET
+    ) {
+      headers.set('CF-Access-Client-Id', env.CF_ACCESS_SERVICE_TOKEN_ID);
+      headers.set('CF-Access-Client-Secret', env.CF_ACCESS_SERVICE_TOKEN_SECRET);
     }
 
     const controller = new AbortController();

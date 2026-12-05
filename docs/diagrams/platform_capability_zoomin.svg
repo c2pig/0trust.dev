@@ -112,7 +112,7 @@
   <!-- ====================================================================== -->
   <rect x="40" y="378" width="1120" height="68" rx="10" fill="#0f172a" />
   <text x="64" y="402" fill="#ffffff" font-size="13.5" font-weight="700">Edge Router &amp; Observability Bus: 0trust-lab-router (lab.0trust.dev/*) + Hono / Edge Middleware</text>
-  <text x="64" y="422" fill="#94a3b8" font-size="10.5">Splits static SPA (/{slug}/* → *.pages.dev) &amp; /api/* (→ *.run.app + X-Lab-Router-Secret) · CF Access JWKS + /api/campus/me · 2-Hop W3C traceparent + OTLP</text>
+  <text x="64" y="422" fill="#94a3b8" font-size="10.5">Splits SPA (/{slug}/* → *.pages.dev + Access Service Token) &amp; /api/* (→ *.run.app + X-Lab-Router-Secret) · CF Access (9 Labs) + /api/campus/me · OTLP</text>
   <rect x="64" y="428" width="292" height="14" rx="3" fill="#1e293b" />
   <text x="70" y="438" fill="#cbd5e1" font-size="8.5" font-family="monospace">repo: c2pig/0trust.dev · workers/lab-router/</text>
   <rect x="978" y="396" width="160" height="28" rx="5" fill="#10b981" />
@@ -143,7 +143,7 @@
   <text x="74" y="666" fill="#475569" font-size="11.5">• CAEP &amp; 2-of-2 FIDO2 Quorum</text>
   <line x1="74" y1="686" x2="250" y2="686" stroke="#e2e8f0" />
   <text x="74" y="706" fill="#1d4ed8" font-size="11" font-weight="700">Upstream Pillar Repos:</text>
-  <text x="74" y="724" fill="#475569" font-size="10.5">Entra CIAM → Okta JIT → CF Access</text>
+  <text x="74" y="724" fill="#475569" font-size="10.5">Entra CIAM → Okta JIT → CF Access (9 Labs)</text>
   <text x="74" y="739" fill="#475569" font-size="10">0trust-campus-cleanup (12h Cron · managed-infra)</text>
   <text x="74" y="754" fill="#475569" font-size="10.5">c2pig/cross-cloud-agent-identity</text>
   <text x="74" y="772" fill="#059669" font-size="10.5" font-weight="700">Used by: Labs 1, 2, 5, 6, 7, 9</text>
