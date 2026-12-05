@@ -3,12 +3,23 @@ import { AppRoute } from './types';
 import { LIVE_LAB_MANIFESTS, resolveLabTargetUrl, type LabManifest } from './contracts/labManifest';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
+import { CampusPage } from './pages/CampusPage';
 import { ObservabilityPage } from './pages/ObservabilityPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
+
+const INTERNAL_ROUTES = new Set<AppRoute>(['home', 'campus', 'observability', 'design-system']);
 
 function detectInitialRoute(): AppRoute {
   const hash = window.location.hash.replace('#', '');
   const path = window.location.pathname;
+  if (
+    hash.includes('campus') ||
+    path.includes('/campus') ||
+    hash.includes('event-hall') ||
+    path.includes('/event-hall')
+  ) {
+    return 'campus';
+  }
   if (hash.includes('observability') || path.includes('/observability')) {
     return 'observability';
   }
@@ -23,7 +34,9 @@ function detectInitialRoute(): AppRoute {
   return 'home';
 }
 
-function redirectToStandaloneLab(route: Exclude<AppRoute, 'home' | 'observability' | 'design-system'>): void {
+function redirectToStandaloneLab(
+  route: Exclude<AppRoute, 'home' | 'campus' | 'observability' | 'design-system'>
+): void {
   const manifest = LIVE_LAB_MANIFESTS[route];
   if (!manifest) return;
   const target = resolveLabTargetUrl(manifest);
@@ -37,8 +50,10 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => detectInitialRoute());
 
   useEffect(() => {
-    if (route !== 'home' && route !== 'observability' && route !== 'design-system') {
-      redirectToStandaloneLab(route);
+    if (!INTERNAL_ROUTES.has(route)) {
+      redirectToStandaloneLab(
+        route as Exclude<AppRoute, 'home' | 'campus' | 'observability' | 'design-system'>
+      );
       return;
     }
 
@@ -54,18 +69,22 @@ export default function App() {
   }, [route]);
 
   const navigate = (nextRoute: AppRoute) => {
-    if (nextRoute !== 'home' && nextRoute !== 'observability' && nextRoute !== 'design-system') {
-      redirectToStandaloneLab(nextRoute);
+    if (!INTERNAL_ROUTES.has(nextRoute)) {
+      redirectToStandaloneLab(
+        nextRoute as Exclude<AppRoute, 'home' | 'campus' | 'observability' | 'design-system'>
+      );
       return;
     }
 
     setRoute(nextRoute);
     const targetPath =
-      nextRoute === 'observability'
-        ? '/observability'
-        : nextRoute === 'design-system'
-          ? '/design-system'
-          : '/';
+      nextRoute === 'campus'
+        ? '/campus'
+        : nextRoute === 'observability'
+          ? '/observability'
+          : nextRoute === 'design-system'
+            ? '/design-system'
+            : '/';
     if (window.location.pathname !== targetPath || window.location.hash) {
       window.history.pushState(null, '', targetPath);
     }
@@ -75,7 +94,9 @@ export default function App() {
   return (
     <div>
       <Navbar activeRoute={route} onNavigate={navigate} />
-      {route === 'observability' ? (
+      {route === 'campus' ? (
+        <CampusPage onLaunchLab={(labId) => navigate(labId)} />
+      ) : route === 'observability' ? (
         <ObservabilityPage onBackHome={() => navigate('home')} />
       ) : route === 'design-system' ? (
         <DesignSystemPage onBackHome={() => navigate('home')} />

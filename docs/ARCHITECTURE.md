@@ -10,8 +10,9 @@ Clean light-mode portfolio hub leading into title-only adaptive labs governed by
 
 ```mermaid
 flowchart LR
-    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage + src/components/home/* + ObservabilityPage + labManifest.ts SSoT)"]
+    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage + CampusPage + ObservabilityPage + labManifest.ts SSoT)"]
         Hero["Hero: Safe AI Agents for Enterprise Business"]
+        Campus["Zero Trust Campus Marketplace (/campus · Zero Trust Inc. 9-Booth 3D SVG + Identity & Badging Desk)"]
         Obs["Global Live Observability (/observability · Grafana Cloud Public Dashboard + $0 Sandbox)"]
         Agentic["Controlled AI Financial Actions (lab.0trust.dev/agentic-transaction)"]
         Workforce["Workforce Identity Lifecycle (lab.0trust.dev/workforce-journey)"]

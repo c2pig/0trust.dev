@@ -45,6 +45,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onNavigate }) => {
 
         <button
           type="button"
+          className={`nav-link ${activeRoute === 'campus' ? 'active' : ''}`}
+          onClick={() => onNavigate('campus')}
+        >
+          Zero Trust Campus
+        </button>
+
+        <button
+          type="button"
           className="nav-pill-live"
           onClick={() => onNavigate('agentic-transaction')}
         >

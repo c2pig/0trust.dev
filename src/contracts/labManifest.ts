@@ -1,5 +1,7 @@
 export type LabArchetype = 'A' | 'B' | 'C' | 'D' | 'A+C' | 'B+C';
 
+export type CampusTrack = 'security-governance' | 'secops-ciso';
+
 export interface LabSeatDescriptor {
   id: string;
   persona: string;
@@ -18,6 +20,8 @@ export interface LabManifest {
     | 'sase-tunnel'
     | 'secops-soar'
     | 'grc-compliance';
+  hallTrack: CampusTrack;
+  primarySecuritySeatId: string;
   title: string;
   domainLabel: string;
   description: string;
@@ -41,6 +45,8 @@ export interface LabManifest {
 export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   'workforce-journey': {
     id: 'workforce-journey',
+    hallTrack: 'security-governance',
+    primarySecuritySeatId: 'priya-secops',
     title: 'Workforce Identity Lifecycle',
     domainLabel: 'Workforce Identity',
     description:
@@ -101,6 +107,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   },
   'agentic-transaction': {
     id: 'agentic-transaction',
+    hallTrack: 'security-governance',
+    primarySecuritySeatId: 'ai-sec',
     title: 'Controlled AI Financial Actions',
     domainLabel: 'Agentic AI & ERP',
     description:
@@ -149,6 +157,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   },
   'data-byok': {
     id: 'data-byok',
+    hallTrack: 'security-governance',
+    primarySecuritySeatId: 'dpo-kms',
     title: 'Data Classification, Masking & BYOK Crypto-Shredding',
     domainLabel: 'Data & Cryptography',
     description:
@@ -189,6 +199,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   },
   'resilience-tabletop': {
     id: 'resilience-tabletop',
+    hallTrack: 'secops-ciso',
+    primarySecuritySeatId: 'ciso-cosigner',
     title: 'Chaos & Cyber Resilience Tabletop Simulator',
     domainLabel: 'Cyber Resilience',
     description:
@@ -226,6 +238,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   },
   'secops-resilience': {
     id: 'secops-resilience',
+    hallTrack: 'secops-ciso',
+    primarySecuritySeatId: 'soc-commander',
     title: 'AI Supply Chain & Runtime Kill Switch',
     domainLabel: 'AI SecOps & Kill Switch',
     description:
@@ -275,6 +289,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   },
   'devsecops-gatekeeper': {
     id: 'devsecops-gatekeeper',
+    hallTrack: 'security-governance',
+    primarySecuritySeatId: 'appsec-gate',
     title: 'DevSecOps & Supply-Chain Gatekeeper',
     domainLabel: 'DevSecOps & Supply Chain',
     description:
@@ -313,6 +329,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   },
   'sase-tunnel': {
     id: 'sase-tunnel',
+    hallTrack: 'secops-ciso',
+    primarySecuritySeatId: 'net-admin',
     title: 'Zero-Trust SASE & Browser-to-Origin Tunnel',
     domainLabel: 'Zero-Trust SASE',
     description:
@@ -351,6 +369,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   },
   'secops-soar': {
     id: 'secops-soar',
+    hallTrack: 'secops-ciso',
+    primarySecuritySeatId: 'soc-analyst',
     title: 'Live SecOps Detection & Automated SOAR',
     domainLabel: 'SecOps & SOAR',
     description:
@@ -388,6 +408,8 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
   },
   'grc-compliance': {
     id: 'grc-compliance',
+    hallTrack: 'security-governance',
+    primarySecuritySeatId: 'auditor',
     title: 'Continuous Compliance & BNM RMiT / ISO 27001 Mapper',
     domainLabel: 'GRC & Continuous Compliance',
     description:
