@@ -882,6 +882,27 @@ describe('0trust-lab-router worker', () => {
         name: 'Alice Tan',
         email: 'alice.tan@example.com'
       });
+
+      const customClaimJwt = await signTestJwt(keyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud,
+        exp: nowSec + 600,
+        email: 'bluecurves@gmail.com',
+        custom: { name: 'KBB', groups: ['temp-security-pass'] }
+      });
+
+      const resCustom = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/campus/me', {
+          headers: { Cookie: `CF_Authorization=${customClaimJwt}` }
+        }),
+        env
+      );
+      assert.equal(resCustom.status, 200);
+      assert.deepEqual(await resCustom.json(), {
+        authenticated: true,
+        name: 'KBB',
+        email: 'bluecurves@gmail.com'
+      });
     });
 
     it('returns authenticated: false for expired, wrong-aud, bad-signature, and missing JWTs', async () => {

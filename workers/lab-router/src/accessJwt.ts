@@ -17,6 +17,7 @@ interface AccessJwtPayload {
   nbf?: unknown;
   email?: unknown;
   name?: unknown;
+  custom?: unknown;
 }
 
 interface AccessJwk extends JsonWebKey {
@@ -85,13 +86,24 @@ async function fetchJwks(teamDomain: string, forceRefresh = false): Promise<Acce
   return keys;
 }
 
+function pickValidName(candidate: unknown): string {
+  if (typeof candidate !== 'string') return '';
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'visitor securitypass') return '';
+  return trimmed;
+}
+
 function resolveDisplayName(payload: AccessJwtPayload): { name: string; email: string | null } {
-  const rawName = typeof payload.name === 'string' ? payload.name.trim() : '';
+  const customObj =
+    payload.custom && typeof payload.custom === 'object'
+      ? (payload.custom as Record<string, unknown>)
+      : null;
+  const resolvedName = pickValidName(payload.name) || pickValidName(customObj?.name);
   const rawEmail = typeof payload.email === 'string' ? payload.email.trim() : '';
 
   let displayName = 'Visitor';
-  if (rawName && rawName.toLowerCase() !== 'visitor securitypass') {
-    displayName = rawName;
+  if (resolvedName) {
+    displayName = resolvedName;
   } else if (rawEmail) {
     const prefix = rawEmail.split('@')[0]?.trim();
     if (prefix) {
