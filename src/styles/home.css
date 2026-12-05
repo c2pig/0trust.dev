@@ -482,13 +482,13 @@
  * ============================================================================ */
 
 .campus-theme .campus-shell {
-  max-width: 1040px;
-  padding: 40px 24px 72px;
-  gap: 24px;
+  max-width: 1320px;
+  padding: var(--space-5) var(--space-5) var(--space-8);
+  gap: 20px;
 }
 
 .campus-theme .campus-header-bar {
-  padding: 0 0 28px;
+  padding: 4px 0 20px;
   border-radius: 0;
   background: transparent;
   border: none;
