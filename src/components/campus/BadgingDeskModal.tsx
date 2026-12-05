@@ -42,22 +42,8 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
       <div className="campus-modal-card" style={{ maxWidth: '540px' }}>
         <div className="campus-modal-head">
           <div>
-            <div
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 'var(--text-2xs)',
-                fontWeight: 700,
-                color: 'var(--code-cyan)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em'
-              }}
-            >
-              Check-In · Center Island
-            </div>
-            <h2
-              id="badging-desk-modal-title"
-              style={{ margin: '4px 0 0', fontSize: 'var(--text-lg)', fontWeight: 700, color: '#ffffff' }}
-            >
+            <div className="campus-modal-eyebrow">Check-In · Center Island</div>
+            <h2 id="badging-desk-modal-title" className="campus-modal-title">
               Identity &amp; Badging Desk
             </h2>
           </div>

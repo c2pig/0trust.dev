@@ -34,23 +34,11 @@ export const BoothModal: React.FC<BoothModalProps> = ({
       <div className="campus-modal-card">
         <div className={`campus-modal-head ${isSecOps ? 'is-teal' : ''}`}>
           <div>
-            <div
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 'var(--text-2xs)',
-                fontWeight: 700,
-                color: isSecOps ? '#5eead4' : '#93c5fd',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em'
-              }}
-            >
+            <div className="campus-modal-eyebrow">
               {manifest.domainLabel} ·{' '}
               {isSecOps ? 'Aisle B · SecOps & CISO' : 'Aisle A · Security & Governance'}
             </div>
-            <h2
-              id="campus-booth-modal-title"
-              style={{ margin: '4px 0 0', fontSize: 'var(--text-lg)', fontWeight: 700, color: '#ffffff' }}
-            >
+            <h2 id="campus-booth-modal-title" className="campus-modal-title">
               {manifest.title}
             </h2>
           </div>

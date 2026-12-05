@@ -74,7 +74,8 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
   };
 
   return (
-    <main className="campus-shell">
+    <div className="home-shell campus-theme">
+      <main className="campus-shell">
       <section className="campus-header-bar" aria-label="Security Operations Lab Header">
         <div>
           <div className="campus-header-eyebrow">0trust.dev · Hands-On Simulations</div>
@@ -150,6 +151,7 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
         onClose={() => setIsBadgingOpen(false)}
         onPreviewBadge={(name) => setConsultantName(name)}
       />
-    </main>
+      </main>
+    </div>
   );
 };

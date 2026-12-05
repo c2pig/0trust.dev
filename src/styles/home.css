@@ -475,3 +475,278 @@
     font-size: 13px;
   }
 }
+
+/* ============================================================================
+ * lab.0trust.dev — Virtual Event / Security Operations Lab Warm-Paper Theme
+ * Harmonizes CampusPage, Station Directory, and Modals with 0trust.dev.
+ * ============================================================================ */
+
+.campus-theme .campus-shell {
+  max-width: 1040px;
+  padding: 40px 24px 72px;
+  gap: 24px;
+}
+
+.campus-theme .campus-header-bar {
+  padding: 0 0 28px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--home-border);
+  color: var(--home-ink);
+  box-shadow: none;
+  align-items: flex-end;
+  gap: 16px 24px;
+}
+
+.campus-theme .campus-header-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--home-ink-muted);
+}
+
+.campus-theme .campus-header-title {
+  margin: 6px 0 0;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--home-ink);
+}
+
+.campus-theme .campus-header-subtitle {
+  margin: 10px 0 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--home-ink-secondary);
+  max-width: 620px;
+}
+
+.campus-theme .campus-badge-pill {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid #d6d3cb;
+  background: var(--home-surface);
+  color: var(--home-ink);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.campus-theme .campus-badge-pill:hover {
+  border-color: var(--home-border-hover);
+  background: #faf9f7;
+  transform: translateY(-1px);
+}
+
+.campus-theme .campus-badge-pill.cleared {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.campus-theme .campus-dot {
+  width: 7px;
+  height: 7px;
+  background: #d97706;
+}
+
+.campus-theme .campus-badge-pill.cleared .campus-dot {
+  background: #16a34a;
+}
+
+.campus-theme .campus-hall-stage {
+  border-radius: 10px;
+  border: 1px solid var(--home-border);
+  background: var(--home-surface);
+  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.04);
+}
+
+.campus-theme .campus-svg-booth:hover,
+.campus-theme .campus-svg-booth.is-highlighted {
+  filter: drop-shadow(0 0 8px rgba(29, 78, 216, 0.28));
+}
+
+.campus-theme .campus-svg-booth.is-teal:hover,
+.campus-theme .campus-svg-booth.is-teal.is-highlighted {
+  filter: drop-shadow(0 0 8px rgba(15, 118, 110, 0.28));
+}
+
+.campus-theme .campus-dock {
+  border-radius: 10px;
+  border: 1px solid var(--home-border);
+  background: var(--home-surface);
+  padding: 20px;
+  box-shadow: none;
+  gap: 16px;
+}
+
+.campus-theme .campus-dock-header {
+  font-size: 13px;
+  color: var(--home-ink-secondary);
+}
+
+.campus-theme .campus-dock-header strong {
+  color: var(--home-ink);
+  font-weight: 600;
+}
+
+.campus-theme .campus-aisle-box {
+  border-radius: 8px;
+  border: 1px solid var(--home-border-faint);
+  background: var(--home-canvas);
+  padding: 14px;
+  gap: 10px;
+}
+
+.campus-theme .campus-aisle-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.campus-theme .campus-aisle-label.cobalt {
+  color: var(--home-ink-secondary);
+}
+
+.campus-theme .campus-aisle-label.teal {
+  color: var(--home-ink-secondary);
+}
+
+.campus-theme .campus-booth-chip {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid var(--home-border);
+  background: var(--home-surface);
+  color: var(--home-ink);
+}
+
+.campus-theme .campus-booth-chip:hover,
+.campus-theme .campus-booth-chip.is-highlighted {
+  border-color: var(--home-border-hover);
+  background: var(--home-surface-hover);
+  color: var(--home-ink);
+}
+
+.campus-theme .campus-booth-chip.is-teal:hover,
+.campus-theme .campus-booth-chip.is-teal.is-highlighted {
+  border-color: var(--home-border-hover);
+  background: var(--home-surface-hover);
+  color: var(--home-ink);
+}
+
+.campus-theme .campus-booth-chip-code {
+  font-size: 11.5px;
+  color: var(--home-ink-muted);
+}
+
+/* Warm-Paper Editorial Modals */
+.campus-theme .campus-modal-card {
+  border-radius: 12px;
+  background: var(--home-surface);
+  border: 1px solid var(--home-border);
+  box-shadow: 0 18px 40px rgba(28, 25, 23, 0.14);
+  color: var(--home-ink);
+}
+
+.campus-theme .campus-modal-head {
+  padding: 20px 24px;
+  background: var(--home-canvas);
+  color: var(--home-ink);
+  border-bottom: 1px solid var(--home-border);
+}
+
+.campus-theme .campus-modal-head.is-teal {
+  border-bottom-color: var(--home-border);
+}
+
+.campus-modal-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #78716c;
+  letter-spacing: 0.02em;
+}
+
+.campus-modal-title {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: #1c1917;
+}
+
+.campus-theme .campus-modal-body {
+  padding: 20px 24px 24px;
+}
+
+.campus-theme .campus-btn-close {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #d6d3cb;
+  background: var(--home-surface);
+  color: var(--home-ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.campus-theme .campus-btn-close:hover {
+  background: var(--home-surface-hover);
+  color: var(--home-ink);
+}
+
+.campus-theme .campus-seat-row {
+  border-radius: 8px;
+  border: 1px solid var(--home-border);
+  background: var(--home-canvas);
+  padding: 12px 14px;
+}
+
+.campus-theme .campus-seat-row.is-primary {
+  border-color: var(--home-border-hover);
+  background: #f3f1ec;
+}
+
+.campus-theme .campus-seat-tag {
+  border: 1px solid var(--home-border);
+  background: var(--home-surface);
+  color: var(--home-ink-secondary);
+}
+
+.campus-theme .campus-seat-row.is-primary .campus-seat-tag {
+  background: var(--home-ink);
+  border-color: var(--home-ink);
+  color: var(--home-canvas);
+}
+
+.campus-theme .campus-btn-ghost {
+  border-radius: 6px;
+  border: 1px solid #d6d3cb;
+  background: var(--home-surface);
+  color: var(--home-ink);
+  font-weight: 500;
+}
+
+.campus-theme .campus-btn-ghost:hover {
+  background: var(--home-surface-hover);
+}
+
+@media (max-width: 768px) {
+  .campus-theme .campus-shell {
+    padding: 28px 16px 56px;
+  }
+
+  .campus-theme .campus-header-bar {
+    align-items: flex-start;
+  }
+
+  .campus-theme .campus-header-title {
+    font-size: 24px;
+  }
+}
