@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { type Env } from './index.ts';
+import { clearAccessJwksCache } from './accessJwt.ts';
 
 interface CapturedFetch {
   url: string;
@@ -759,5 +760,277 @@ describe('0trust-lab-router worker', () => {
     );
     assert.equal(res.status, 504);
     assert.equal(((await res.json()) as { error: string }).error, 'UPSTREAM_TIMEOUT');
+  });
+
+  describe('Cloudflare Access JWT verification & /api/campus/me', () => {
+    const teamDomain = 'c2pig.cloudflareaccess.com';
+    const aud = 'c13aa6cb71cf869f57a4d4419f45eec352b3cab2d5b7de901d77a3b1d8ac34ea';
+    const kid = 'test-access-key-1';
+
+    function toBase64Url(input: string | Uint8Array): string {
+      const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
+      let binary = '';
+      for (const b of bytes) {
+        binary += String.fromCharCode(b);
+      }
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+
+    async function signTestJwt(
+      privateKey: CryptoKey,
+      payload: Record<string, unknown>,
+      headerOverrides: Record<string, unknown> = {}
+    ): Promise<string> {
+      const header = { alg: 'RS256', typ: 'JWT', kid, ...headerOverrides };
+      const signingInput = `${toBase64Url(JSON.stringify(header))}.${toBase64Url(JSON.stringify(payload))}`;
+      const sigBuffer = await crypto.subtle.sign(
+        'RSASSA-PKCS1-v1_5',
+        privateKey,
+        new TextEncoder().encode(signingInput)
+      );
+      return `${signingInput}.${toBase64Url(new Uint8Array(sigBuffer))}`;
+    }
+
+    beforeEach(() => {
+      clearAccessJwksCache();
+    });
+
+    it('verifies valid Access JWT with real name and falls back to email prefix for Visitor SecurityPass', async () => {
+      const keyPair = (await crypto.subtle.generateKey(
+        {
+          name: 'RSASSA-PKCS1-v1_5',
+          modulusLength: 2048,
+          publicExponent: new Uint8Array([1, 0, 1]),
+          hash: 'SHA-256'
+        },
+        true,
+        ['sign', 'verify']
+      )) as CryptoKeyPair;
+
+      const publicJwk = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey;
+      const jwksResponse = { keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] };
+
+      globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === `https://${teamDomain}/cdn-cgi/access/certs`) {
+          return new Response(JSON.stringify(jwksResponse), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      }) as typeof fetch;
+
+      const env: Env = {
+        CF_ACCESS_TEAM_DOMAIN: teamDomain,
+        CF_ACCESS_AUD: aud
+      };
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const validJwt = await signTestJwt(keyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud: [aud],
+        exp: nowSec + 600,
+        email: 'alice.tan@example.com',
+        name: 'Alice Tan'
+      });
+
+      const res1 = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/campus/me', {
+          headers: { 'Cf-Access-Jwt-Assertion': validJwt }
+        }),
+        env
+      );
+      assert.equal(res1.status, 200);
+      assert.equal(res1.headers.get('Cache-Control'), 'no-store');
+      assert.deepEqual(await res1.json(), {
+        authenticated: true,
+        name: 'Alice Tan',
+        email: 'alice.tan@example.com'
+      });
+
+      const fallbackJwt = await signTestJwt(keyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud,
+        exp: nowSec + 600,
+        email: 'bob.lim@example.com',
+        name: '  Visitor SecurityPass  '
+      });
+
+      const res2 = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/campus/me', {
+          headers: { 'Cf-Access-Jwt-Assertion': fallbackJwt }
+        }),
+        env
+      );
+      assert.equal(res2.status, 200);
+      assert.deepEqual(await res2.json(), {
+        authenticated: true,
+        name: 'bob.lim',
+        email: 'bob.lim@example.com'
+      });
+    });
+
+    it('returns authenticated: false for expired, wrong-aud, bad-signature, and missing JWTs', async () => {
+      const keyPair = (await crypto.subtle.generateKey(
+        {
+          name: 'RSASSA-PKCS1-v1_5',
+          modulusLength: 2048,
+          publicExponent: new Uint8Array([1, 0, 1]),
+          hash: 'SHA-256'
+        },
+        true,
+        ['sign', 'verify']
+      )) as CryptoKeyPair;
+
+      const otherKeyPair = (await crypto.subtle.generateKey(
+        {
+          name: 'RSASSA-PKCS1-v1_5',
+          modulusLength: 2048,
+          publicExponent: new Uint8Array([1, 0, 1]),
+          hash: 'SHA-256'
+        },
+        true,
+        ['sign', 'verify']
+      )) as CryptoKeyPair;
+
+      const publicJwk = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey;
+      globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === `https://${teamDomain}/cdn-cgi/access/certs`) {
+          return new Response(JSON.stringify({ keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      }) as typeof fetch;
+
+      const env: Env = {
+        CF_ACCESS_TEAM_DOMAIN: teamDomain,
+        CF_ACCESS_AUD: aud
+      };
+      const nowSec = Math.floor(Date.now() / 1000);
+
+      const expiredJwt = await signTestJwt(keyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud: [aud],
+        exp: nowSec - 120,
+        email: 'alice@example.com',
+        name: 'Alice'
+      });
+
+      const wrongAudJwt = await signTestJwt(keyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud: ['wrong-aud'],
+        exp: nowSec + 600,
+        email: 'alice@example.com',
+        name: 'Alice'
+      });
+
+      const badSigJwt = await signTestJwt(otherKeyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud: [aud],
+        exp: nowSec + 600,
+        email: 'alice@example.com',
+        name: 'Alice'
+      });
+
+      for (const jwt of [expiredJwt, wrongAudJwt, badSigJwt, 'malformed.jwt']) {
+        const res = await worker.fetch(
+          new Request('https://lab.0trust.dev/api/campus/me', {
+            headers: { 'Cf-Access-Jwt-Assertion': jwt }
+          }),
+          env
+        );
+        assert.equal(res.status, 200);
+        assert.deepEqual(await res.json(), {
+          authenticated: false,
+          name: null,
+          email: null
+        });
+      }
+
+      const missingHeaderRes = await worker.fetch(new Request('https://lab.0trust.dev/api/campus/me'), env);
+      assert.equal(missingHeaderRes.status, 200);
+      assert.deepEqual(await missingHeaderRes.json(), {
+        authenticated: false,
+        name: null,
+        email: null
+      });
+    });
+
+    it('strips client-spoofed X-Campus-User-* headers and injects verified identity upstream', async () => {
+      const keyPair = (await crypto.subtle.generateKey(
+        {
+          name: 'RSASSA-PKCS1-v1_5',
+          modulusLength: 2048,
+          publicExponent: new Uint8Array([1, 0, 1]),
+          hash: 'SHA-256'
+        },
+        true,
+        ['sign', 'verify']
+      )) as CryptoKeyPair;
+
+      const publicJwk = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey;
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === `https://${teamDomain}/cdn-cgi/access/certs`) {
+          return new Response(JSON.stringify({ keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        captured = { url, init: init ?? {} };
+        return mockResponse;
+      }) as typeof fetch;
+
+      const env: Env = {
+        CF_ACCESS_TEAM_DOMAIN: teamDomain,
+        CF_ACCESS_AUD: aud,
+        CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app'
+      };
+
+      // 1. Unauthenticated request with spoofed X-Campus-User-* headers
+      await worker.fetch(
+        new Request('https://lab.0trust.dev/api/workforce-journey/config', {
+          headers: {
+            'X-Campus-User-Name': 'Spoofed Admin',
+            'X-Campus-User-Email': 'spoof@evil.com'
+          }
+        }),
+        env
+      );
+      assert.ok(captured);
+      const unauthHeaders = new Headers(captured.init.headers);
+      assert.equal(unauthHeaders.get('x-campus-user-name'), null);
+      assert.equal(unauthHeaders.get('x-campus-user-email'), null);
+
+      // 2. Authenticated request overrides spoofed headers with verified JWT claims
+      captured = null;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const validJwt = await signTestJwt(keyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud: [aud],
+        exp: nowSec + 600,
+        email: 'verified@example.com',
+        name: 'Verified Visitor'
+      });
+
+      await worker.fetch(
+        new Request('https://lab.0trust.dev/api/workforce-journey/config', {
+          headers: {
+            'Cf-Access-Jwt-Assertion': validJwt,
+            'X-Campus-User-Name': 'Spoofed Admin',
+            'X-Campus-User-Email': 'spoof@evil.com'
+          }
+        }),
+        env
+      );
+      assert.ok(captured);
+      const authHeaders = new Headers(captured.init.headers);
+      assert.equal(authHeaders.get('x-campus-user-name'), 'Verified Visitor');
+      assert.equal(authHeaders.get('x-campus-user-email'), 'verified@example.com');
+    });
   });
 });
