@@ -33,14 +33,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onNavigate, onOpenC
             Labs
           </button>
 
-          <button
-            type="button"
-            className={`site-nav-link ${activeRoute === 'observability' ? 'active' : ''}`}
-            onClick={() => onNavigate('observability')}
-          >
-            Observability
-          </button>
-
           <a
             href="https://github.com/c2pig/0trust.dev"
             target="_blank"

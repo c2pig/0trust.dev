@@ -10,10 +10,9 @@ Clean light-mode portfolio hub leading into title-only adaptive labs governed by
 
 ```mermaid
 flowchart LR
-    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage + CampusPage + ObservabilityPage + labManifest.ts SSoT)"]
-        Hero["Hero: Safe AI Agents for Enterprise Business"]
-        Campus["Zero Trust Campus Marketplace (/campus · Zero Trust Inc. 9-Booth 3D SVG + Identity & Badging Desk)"]
-        Obs["Global Live Observability (/observability · Grafana Cloud Public Dashboard + $0 Sandbox)"]
+    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage + CampusPage + labManifest.ts SSoT)"]
+        Hero["Home: Zero Trust Interactive Labs (4 Learning Tracks)"]
+        Campus["Zero Trust Lab Marketplace (lab.0trust.dev · 9-Booth 3D SVG + Identity & Badging Desk)"]
         Agentic["Controlled AI Financial Actions (lab.0trust.dev/agentic-transaction)"]
         Workforce["Workforce Identity Lifecycle (lab.0trust.dev/workforce-journey)"]
         SecopsRes["AI Supply Chain & Runtime Kill Switch (lab.0trust.dev/secops-resilience)"]
@@ -31,7 +30,7 @@ flowchart LR
         Telemetry["Sticky Bottom X-Ray Telemetry Drawer (Audit Feed + Live Decoded Proof)"]
     end
 
-    Hero -->|"Try Live Interactive Lab"| Header
+    Hero -->|"Open Lab"| Header
     Agentic --> Header
     Workforce --> Header
     SecopsRes --> Header
@@ -43,8 +42,6 @@ flowchart LR
     Resilience --> Header
     Header --> Canvas
     Canvas -.-> Telemetry
-    Telemetry -->|"Global Live Dashboard ↗"| Obs
-    Hero -->|"Navbar: Observability"| Obs
     Header -->|"Back to Portfolio"| Hero
 ```
 
@@ -55,7 +52,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Multi-Target Typecheck, Tests, Build, Manifests, Shell Sync, TF Fmt & Validate)"]
-    Dev -->|"Merge to main"| Deploy["deploy.yml (npm test + Vite Build + VITE_GRAFANA_PUBLIC_DASHBOARD_URL + Wrangler Direct Upload)"]
+    Dev -->|"Merge to main"| Deploy["deploy.yml (npm test + Vite Build + Wrangler Direct Upload)"]
     RouterPR["Router / Manifest / Telemetry Changes (workers/lab-router/, labManifest.ts, _telemetry.ts)"] -->|"Push to main"| DeployRouter["deploy-router.yml (Typecheck + npm test + Wrangler Worker Deploy)"]
     LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch)"| SyncHub["sync-from-lab.yml (Manifest & Shell/Runtime Sync Gate)"]
     InfraPR["Terraform Changes (infra/terraform/ · GCS backend gs://0trust-dev-tfstate, prefix hub/0trust-dev)"] -->|"PR Validate / Dispatch Plan & Apply"| TF["terraform.yml (TF 1.11.4 · Keyless WIF OIDC sa-tf-0trust-dev · environment: production · Cloudflare v5)"]
@@ -65,7 +62,7 @@ flowchart TD
     subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + 9 Lab Static SPAs)"]
         DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
         Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Derives routes from LIVE_LAB_MANIFESTS (apiPrefix) + imports functions/api/_telemetry.ts<br/>Splits static SPA -> *.pages.dev (CF Access Service Token) & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Verifies Cf-Access-Jwt-Assertion via Cloudflare JWKS + exposes GET /api/campus/me (strips/injects X-Campus-User-*)<br/>Cloudflare Turnstile siteverify + SQLite Durable Object LabLeaseDO (5m hard-cap single-session lock + per-lease/daily quota)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces & /v1/logs (0trust-lab-router)"]
-        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + ObservabilityPage + labManifest.ts SSoT)"]
+        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + CampusPage + labManifest.ts SSoT)"]
         MW["Portable Middleware: functions/api/_middleware.ts + _telemetry.ts (W3C traceparent + Non-JWT/JWT Auth Redactor + OTLP /v1/traces & /v1/logs)"]
         LabPages["9 Lab Static SPAs (0trust-lab-*.pages.dev · Locked to Router Service Token)<br/>workforce-journey · agentic-transaction · secops-resilience · devsecops-gatekeeper<br/>sase-tunnel · secops-soar · data-byok · grc-compliance · resilience-tabletop"]
         FnReset["Master Hub Function: /api/admin/reset (WebCrypto Firestore REST + legacy STATE_KV dual-write)"]
@@ -78,7 +75,7 @@ flowchart TD
     end
 
     subgraph Observability ["Grafana Cloud Observability (Tempo Traces + Loki Logs · $0/mo)"]
-        Grafana["Grafana Cloud OTLP Gateway (/v1/traces + /v1/logs) & Public Dashboard (/observability)"]
+        Grafana["Grafana Cloud OTLP Gateway (/v1/traces + /v1/logs)"]
     end
 
     Deploy --> Pages
