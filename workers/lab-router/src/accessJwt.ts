@@ -34,11 +34,11 @@ export function clearAccessJwksCache(): void {
   jwksCache.clear();
 }
 
-function decodeBase64UrlToBytes(segment: string): Uint8Array {
+function decodeBase64UrlToBytes(segment: string): Uint8Array<ArrayBuffer> {
   const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
   const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
   const binary = atob(padded);
-  const bytes = new Uint8Array(binary.length);
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
@@ -124,7 +124,7 @@ export async function verifyAccessJwt(
 
   let header: AccessJwtHeader;
   let payload: AccessJwtPayload;
-  let signatureBytes: Uint8Array;
+  let signatureBytes: Uint8Array<ArrayBuffer>;
   try {
     header = decodeBase64UrlJson<AccessJwtHeader>(headerB64);
     payload = decodeBase64UrlJson<AccessJwtPayload>(payloadB64);
