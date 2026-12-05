@@ -184,9 +184,9 @@
   <rect x="470" y="766" width="340" height="17" rx="3" fill="#0f172a" />
   <text x="476" y="778" fill="#6ee7b7" font-size="9.5" font-family="monospace">c2pig/0trust.dev · functions/api/lib/idpAdapter.ts</text>
   <text x="470" y="800" fill="#6ee7b7" font-size="11" font-weight="600">Default: Edge WebCrypto + KV ($0/mo, zero setup)</text>
-  <text x="470" y="821" fill="#cbd5e1" font-size="11">• Live Mode: Entra External ID (Email OTP PKCE) + In-Repo PAM</text>
+  <text x="470" y="821" fill="#cbd5e1" font-size="11">• Live Mode: Entra CIAM (Email OTP) → Okta JIT → CF Access (12h)</text>
   <text x="478" y="838" fill="#94a3b8" font-size="10" font-family="monospace">Graph /users · /groups/$ref · /revokeSignInSessions</text>
-  <text x="470" y="864" fill="#94a3b8" font-size="10" font-family="monospace">IaC: managed-infrastructure · showcase/entra-external-lab1</text>
+  <text x="470" y="864" fill="#94a3b8" font-size="10" font-family="monospace">IaC: managed-infrastructure · okta/platform + campus-access</text>
 
   <!-- Store 3: Observability -->
   <rect x="856" y="738" width="372" height="142" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2" />

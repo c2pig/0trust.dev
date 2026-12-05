@@ -39,6 +39,7 @@ jobs:
       - name: Typecheck & Build Production Bundle
         env:
           VITE_GRAFANA_PUBLIC_DASHBOARD_URL: ${{ vars.VITE_GRAFANA_PUBLIC_DASHBOARD_URL }}
+          VITE_BADGING_DESK_URL: ${{ vars.VITE_BADGING_DESK_URL }}
         run: npm run build
 
       - name: Deploy to Cloudflare Pages (Direct Upload)
