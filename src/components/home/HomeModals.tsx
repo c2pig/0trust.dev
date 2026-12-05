@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Lock, ShieldCheck, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Eye, Lock, Mail, ShieldCheck, X } from 'lucide-react';
 
 export type CaseStudyId = 'workforce' | 'supply-chain';
 
@@ -231,8 +231,43 @@ export interface ContactModalProps {
   onClose: () => void;
 }
 
+// XOR-obfuscated char codes so the raw address and mailto: never appear in static HTML or JS bundles
+const CONTACT_EMAIL_KEY = 0x5a;
+const CONTACT_EMAIL_BYTES = [59, 41, 49, 26, 106, 46, 40, 47, 41, 46, 116, 62, 63, 44];
+
+function decodeContactEmail(): string {
+  return CONTACT_EMAIL_BYTES.map((byte) => String.fromCharCode(byte ^ CONTACT_EMAIL_KEY)).join('');
+}
+
 export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) => {
+  const [revealedEmail, setRevealedEmail] = React.useState<string | null>(null);
+  const [copied, setCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isOpen) {
+      setRevealedEmail(null);
+      setCopied(false);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const handleReveal = () => {
+    setRevealedEmail(decodeContactEmail());
+  };
+
+  const handleCopy = async () => {
+    if (!revealedEmail) return;
+    try {
+      await navigator.clipboard.writeText(revealedEmail);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable; user can still use the visible address or mailto link
+    }
+  };
+
+  const mailtoPrefix = String.fromCharCode(109, 97, 105, 108, 116, 111, 58);
 
   return (
     <div
@@ -283,6 +318,35 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
               gap: '10px'
             }}
           >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', flexWrap: 'wrap' }}>
+              <Mail size={15} color="#059669" />
+              <span style={{ fontWeight: 600 }}>Email:</span>
+              {revealedEmail ? (
+                <>
+                  <a href={`${mailtoPrefix}${revealedEmail}`}>{revealedEmail}</a>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={handleCopy}
+                    aria-label="Copy email address"
+                    style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    {copied ? <Check size={13} color="#059669" /> : <Copy size={13} />}
+                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={handleReveal}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <Eye size={13} />
+                  <span>Reveal Email</span>
+                </button>
+              )}
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
               <Lock size={15} color="#2563eb" />
               <span style={{ fontWeight: 600 }}>GitHub:</span>
