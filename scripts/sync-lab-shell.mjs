@@ -57,6 +57,7 @@ const DIRECT_SYNC_FILES = [
   'src/shell/index.ts',
   'src/styles/tokens.css',
   'src/styles/shell.css',
+  'src/styles/campus.css',
   'src/index.css',
   'functions/api/_middleware.ts',
   'functions/api/_telemetry.ts'
