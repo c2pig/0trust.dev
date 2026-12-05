@@ -6,6 +6,8 @@ import { HomePage } from './pages/HomePage';
 import { CampusPage } from './pages/CampusPage';
 import { ObservabilityPage } from './pages/ObservabilityPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
+import { ContactModal } from './components/home/HomeModals';
+import './styles/home.css';
 
 const INTERNAL_ROUTES = new Set<AppRoute>(['home', 'campus', 'observability', 'design-system']);
 
@@ -51,6 +53,7 @@ function redirectToStandaloneLab(
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => detectInitialRoute());
+  const [isContactOpen, setIsContactOpen] = useState(false);
 
   useEffect(() => {
     if (!INTERNAL_ROUTES.has(route)) {
@@ -113,7 +116,11 @@ export default function App() {
 
   return (
     <div>
-      <Navbar activeRoute={route} onNavigate={navigate} />
+      <Navbar
+        activeRoute={route}
+        onNavigate={navigate}
+        onOpenContact={() => setIsContactOpen(true)}
+      />
       {route === 'campus' ? (
         <CampusPage onLaunchLab={(labId) => navigate(labId)} />
       ) : route === 'observability' ? (
@@ -121,8 +128,12 @@ export default function App() {
       ) : route === 'design-system' ? (
         <DesignSystemPage onBackHome={() => navigate('home')} />
       ) : (
-        <HomePage onLaunchLab={(labId) => navigate(labId)} />
+        <HomePage
+          onLaunchLab={(labId) => navigate(labId)}
+          onOpenContact={() => setIsContactOpen(true)}
+        />
       )}
+      <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
     </div>
   );
 }
