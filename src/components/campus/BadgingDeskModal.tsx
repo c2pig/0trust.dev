@@ -80,15 +80,16 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
               border: '1px solid var(--border-subtle)',
               fontSize: 'var(--text-xs)',
               color: 'var(--text-secondary)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px'
+              lineHeight: 1.55
             }}
           >
-            <strong style={{ color: 'var(--text-primary)' }}>12-Hour Access Flow</strong>
-            <span>1. <strong>Microsoft Entra:</strong> Passwordless Email OTP self-registration.</span>
-            <span>2. <strong>Okta JIT Federation:</strong> Issues your 12h consultant badge &amp; 9-lab app tiles.</span>
-            <span>3. <strong>Cloudflare Access:</strong> Unlocks <code>lab.0trust.dev/*</code> and auto-revokes after 12 hours.</span>
+            <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
+              Email &amp; Privacy Notice
+            </strong>
+            Your email address is used solely for one-time passcode verification, 12-hour lab
+            session provisioning, and automatic deprovisioning. It is never used for commercial,
+            marketing, or third-party purposes, and your temporary account is automatically removed
+            after 12 hours.
           </div>
 
           {BADGING_DESK_URL ? (
@@ -98,7 +99,7 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
               </button>
               <a
                 href={BADGING_DESK_URL}
-                className="btn-primary"
+                className="btn btn-primary"
                 style={{ textDecoration: 'none' }}
               >
                 Continue to Entra / Okta Check-In ↗
@@ -129,7 +130,7 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
                     background: 'var(--bg-surface)'
                   }}
                 />
-                <button type="submit" className="btn-primary">
+                <button type="submit" className="btn btn-primary">
                   Apply Name
                 </button>
                 {consultantName && (

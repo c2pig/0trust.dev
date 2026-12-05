@@ -159,7 +159,7 @@ export const BoothModal: React.FC<BoothModalProps> = ({
             )}
             <button
               type="button"
-              className="btn-primary"
+              className="btn btn-primary"
               onClick={() => onLaunchLab(manifest.id)}
             >
               Launch Live Lab Console ↗
