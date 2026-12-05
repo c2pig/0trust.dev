@@ -73,17 +73,35 @@ export const BoothModal: React.FC<BoothModalProps> = ({
             <div className="campus-seat-list">
               {manifest.seats.map((seat) => {
                 const isPrimary = seat.id === manifest.primarySecuritySeatId;
-                const personaText =
-                  isPrimary && consultantName ? `${consultantName} (You)` : seat.persona;
 
                 return (
                   <div key={seat.id} className={`campus-seat-row ${isPrimary ? 'is-primary' : ''}`}>
                     <div>
                       <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                        {personaText} ·{' '}
-                        <span style={{ color: isPrimary ? 'var(--accent-primary-ink)' : 'var(--text-secondary)' }}>
-                          {seat.roleLabel}
-                        </span>
+                        {isPrimary ? (
+                          consultantName ? (
+                            <>
+                              {consultantName} (You) ·{' '}
+                              <span style={{ color: 'var(--accent-primary-ink)' }}>
+                                {seat.roleLabel}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              You are the{' '}
+                              <span style={{ color: 'var(--accent-primary-ink)' }}>
+                                {seat.roleLabel}
+                              </span>
+                            </>
+                          )
+                        ) : (
+                          <>
+                            {seat.persona} ·{' '}
+                            <span style={{ color: 'var(--text-secondary)' }}>
+                              {seat.roleLabel}
+                            </span>
+                          </>
+                        )}
                       </div>
                       <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
                         Console: {seat.appLabel}
