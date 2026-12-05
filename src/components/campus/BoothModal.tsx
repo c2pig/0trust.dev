@@ -32,14 +32,14 @@ export const BoothModal: React.FC<BoothModalProps> = ({
       }}
     >
       <div className="campus-modal-card">
-        <div className={`campus-modal-head ${isSecOps ? 'is-amber' : ''}`}>
+        <div className={`campus-modal-head ${isSecOps ? 'is-teal' : ''}`}>
           <div>
             <div
               style={{
                 fontFamily: 'var(--font-mono)',
                 fontSize: 'var(--text-2xs)',
                 fontWeight: 700,
-                color: isSecOps ? 'var(--code-amber)' : 'var(--code-cyan)',
+                color: isSecOps ? '#5eead4' : '#93c5fd',
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em'
               }}

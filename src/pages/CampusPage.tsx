@@ -54,13 +54,13 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
 
   const selectedManifest = selectedLabId ? LIVE_LAB_MANIFESTS[selectedLabId] : null;
 
-  const renderDockChip = (labId: LabManifest['id'], isAmber = false) => {
+  const renderDockChip = (labId: LabManifest['id'], isTeal = false) => {
     const manifest = LIVE_LAB_MANIFESTS[labId];
     return (
       <button
         key={labId}
         type="button"
-        className={`campus-booth-chip${isAmber ? ' is-amber' : ''}${
+        className={`campus-booth-chip${isTeal ? ' is-teal' : ''}${
           highlightedLabId === labId ? ' is-highlighted' : ''
         }`}
         onMouseEnter={() => setHighlightedLabId(labId)}
@@ -77,11 +77,11 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
     <main className="campus-shell">
       <section className="campus-header-bar" aria-label="Zero Trust Campus Header">
         <div>
-          <div className="campus-header-eyebrow">Zero Trust Inc. · Virtual Exhibit Hall</div>
-          <h1 className="campus-header-title">Zero Trust Campus Marketplace</h1>
+          <div className="campus-header-eyebrow">Zero Trust Inc. · Interactive Learning Campus</div>
+          <h1 className="campus-header-title">Zero Trust Campus</h1>
           <p className="campus-header-subtitle">
-            Explore all 9 live security booths across Governance and SecOps, or check in at the
-            Identity &amp; Badging Desk for a 12-hour Contingent Security Consultant pass.
+            Guided Attack &amp; Defense Simulations across 9 interactive lab stations. Register your
+            Security Pass at the Identity &amp; Badging Desk to personalize your defender seats.
           </p>
         </div>
 
@@ -94,8 +94,8 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
             <span className="campus-dot" aria-hidden="true" />
             <span>
               {consultantName
-                ? `${consultantName} · Contingent Security Consultant (12h)`
-                : 'Unverified Guest · Visit Badging Desk'}
+                ? `${consultantName} · Security Pass Active (12h)`
+                : 'Visitor Register Your Security Pass'}
             </span>
           </button>
         </div>
@@ -114,28 +114,28 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
       <section className="campus-dock" aria-label="Quick Booth Directory">
         <div className="campus-dock-header">
           <span>
-            <strong>Quick Booth Navigator</strong> — Hover a booth to spotlight it on the 3D floor, or
-            click to step inside.
+            <strong>Quick Lab Navigator</strong> — Hover a station to highlight it on the campus
+            floor, or click to inspect its Mission Brief.
           </span>
           <button
             type="button"
             className="campus-btn-ghost"
             onClick={() => setIsBadgingOpen(true)}
           >
-            Identity &amp; Badging Desk
+            Register Your Security Pass
           </button>
         </div>
 
         <div className="campus-dock-aisles">
           <div className="campus-aisle-box">
-            <div className="campus-aisle-label cyan">Aisle A · Security &amp; Governance (5 Booths)</div>
+            <div className="campus-aisle-label cobalt">Aisle A · Security &amp; Governance (5 Labs)</div>
             <div className="campus-chip-row">
               {ORDERED_LEFT_AISLE.map((id) => renderDockChip(id, false))}
             </div>
           </div>
 
           <div className="campus-aisle-box">
-            <div className="campus-aisle-label amber">Aisle B · SecOps &amp; CISO War Room (4 Booths)</div>
+            <div className="campus-aisle-label teal">Aisle B · SecOps &amp; CISO War Room (4 Labs)</div>
             <div className="campus-chip-row">
               {ORDERED_RIGHT_AISLE.map((id) => renderDockChip(id, true))}
             </div>
