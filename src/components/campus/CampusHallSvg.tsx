@@ -33,15 +33,15 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
     }
   });
 
-  const shortSecOps = consultantName ? `${consultantName} · SecOps` : 'Your Role: SecOps';
-  const shortAiSec = consultantName ? `${consultantName} · AI Sec` : 'Your Role: AI Sec';
-  const shortAppSec = consultantName ? `${consultantName} · AppSec` : 'Your Role: AppSec';
-  const shortDpo = consultantName ? `${consultantName} · DPO` : 'Role: DPO · KMS';
-  const shortAuditor = consultantName ? `${consultantName} · Auditor` : 'Role: GRC Auditor';
-  const shortSocLead = consultantName ? `${consultantName} · SOC Lead` : 'Your Role: SOC Lead';
-  const shortNetAdmin = consultantName ? `${consultantName} · Network Sec` : 'Your Role: Network Sec';
-  const shortSocTier2 = consultantName ? `${consultantName} · SOC Tier 2` : 'Role: SOC Tier 2';
-  const shortCiso = consultantName ? `${consultantName} · CISO` : 'Role: CISO';
+  const shortSecOps = consultantName ? `${consultantName} · SecOps` : 'Defender: SecOps';
+  const shortAiSec = consultantName ? `${consultantName} · AI Sec` : 'Defender: AI Sec';
+  const shortAppSec = consultantName ? `${consultantName} · AppSec` : 'Defender: AppSec';
+  const shortDpo = consultantName ? `${consultantName} · DPO` : 'Defender: DPO · KMS';
+  const shortAuditor = consultantName ? `${consultantName} · Auditor` : 'Defender: GRC Auditor';
+  const shortSocLead = consultantName ? `${consultantName} · SOC Lead` : 'Defender: SOC Lead';
+  const shortNetAdmin = consultantName ? `${consultantName} · Network Sec` : 'Defender: Network Sec';
+  const shortSocTier2 = consultantName ? `${consultantName} · SOC Tier 2` : 'Defender: SOC Tier 2';
+  const shortCiso = consultantName ? `${consultantName} · CISO` : 'Defender: CISO';
 
   return (
     <svg
@@ -49,7 +49,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
       viewBox="0 0 1600 900"
       className="campus-hall-svg"
       role="img"
-      aria-label="Zero Trust Inc. — Interactive Learning Campus"
+      aria-label="Security Operations Lab — Interactive Floor"
     >
       <defs>
         {/* Option A: Modern University Atrium (Warm Limestone, Bright Skylight, Cobalt & Forest Teal) */}
@@ -130,7 +130,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
       </g>
       <rect x="665" y="274" width="270" height="32" rx="6" fill="#1e293b" stroke="#d97706" strokeWidth="1.5" />
       <text x="800" y="294" textAnchor="middle" fill="#f8fafc" fontFamily="system-ui, -apple-system, sans-serif" fontSize="11.5" fontWeight="700" letterSpacing="1.2">
-        ZERO TRUST ARCHITECTURE LABS
+        ARCHITECTURE &amp; SECOPS STATIONS
       </text>
 
       {/* Soft Slate Terrazzo Floor */}
@@ -173,13 +173,13 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <path d="M 460,68 C 460,38 1140,38 1140,68" fill="none" stroke="#fbbf24" strokeWidth="1.5" opacity="0.7" />
         <path d="M 460,136 C 460,166 1140,166 1140,136" fill="none" stroke="#d97706" strokeWidth="2.5" />
         <text x="800" y="76" textAnchor="middle" fill="#fbbf24" fontFamily="ui-monospace, SFMono-Regular, monospace" fontSize="13" fontWeight="700" letterSpacing="2.5">
-          INTERACTIVE LEARNING CAMPUS
+          9 LIVE STATIONS
         </text>
         <text x="800" y="118" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, -apple-system, sans-serif" fontSize="38" fontWeight="900" letterSpacing="2.5">
-          ZERO TRUST <tspan fill="#93c5fd">CAMPUS</tspan>
+          SIMULATION <tspan fill="#93c5fd">FLOOR</tspan>
         </text>
         <text x="800" y="143" textAnchor="middle" fill="#e2e8f0" fontFamily="system-ui, -apple-system, sans-serif" fontSize="12.5" fontWeight="600" letterSpacing="1">
-          GUIDED ATTACK &amp; DEFENSE SIMULATIONS
+          ATTACKER &amp; DEFENDER CONSOLES
         </text>
       </g>
 
@@ -218,7 +218,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <text x="97" y="95" textAnchor="middle" fill="#1d4ed8" fontFamily="ui-monospace, monospace" fontSize="11" fontWeight="700">{shortSecOps}</text>
         <text x="97" y="110" textAnchor="middle" fill="#475569" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Maya Lin</text>
         <rect x="34" y="134" width="126" height="36" rx="6" fill="#1e3a8a" />
-        <text x="97" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Step Inside →</text>
+        <text x="97" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Inspect Lab →</text>
       </g>
 
       <g id="booth-agentic-transaction" transform="translate(248, 576)" filter="url(#campusShadowLg)" {...boothProps('agentic-transaction')}>
@@ -231,7 +231,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <text x="97" y="95" textAnchor="middle" fill="#1d4ed8" fontFamily="ui-monospace, monospace" fontSize="11" fontWeight="700">{shortAiSec}</text>
         <text x="97" y="110" textAnchor="middle" fill="#475569" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Sarah Chen</text>
         <rect x="34" y="134" width="126" height="36" rx="6" fill="#1e3a8a" />
-        <text x="97" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Step Inside →</text>
+        <text x="97" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Inspect Lab →</text>
       </g>
 
       <g id="booth-devsecops-gatekeeper" transform="translate(460, 576)" filter="url(#campusShadowLg)" {...boothProps('devsecops-gatekeeper')}>
@@ -244,7 +244,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <text x="97" y="95" textAnchor="middle" fill="#1d4ed8" fontFamily="ui-monospace, monospace" fontSize="11" fontWeight="700">{shortAppSec}</text>
         <text x="97" y="110" textAnchor="middle" fill="#475569" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Jordan Lee</text>
         <rect x="34" y="134" width="126" height="36" rx="6" fill="#1e3a8a" />
-        <text x="97" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Step Inside →</text>
+        <text x="97" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Inspect Lab →</text>
       </g>
 
       {/* RIGHT AISLE — 4 DEEP FOREST TEAL BOOTHS */}
@@ -282,7 +282,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <text x="135" y="95" textAnchor="middle" fill="#0f766e" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">{shortSocLead}</text>
         <text x="135" y="110" textAnchor="middle" fill="#475569" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Kieran Patel · MLSecOps</text>
         <rect x="64" y="134" width="142" height="36" rx="6" fill="#115e59" />
-        <text x="135" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Step Inside →</text>
+        <text x="135" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Inspect Lab →</text>
       </g>
 
       <g id="booth-sase-tunnel" transform="translate(1286, 576)" filter="url(#campusShadowLg)" {...boothProps('sase-tunnel', true)}>
@@ -295,7 +295,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <text x="135" y="95" textAnchor="middle" fill="#0f766e" fontFamily="ui-monospace, monospace" fontSize="11.5" fontWeight="700">{shortNetAdmin}</text>
         <text x="135" y="110" textAnchor="middle" fill="#475569" fontFamily="system-ui, sans-serif" fontSize="10">Trigger: Samira Al-Mansoor</text>
         <rect x="64" y="134" width="142" height="36" rx="6" fill="#115e59" />
-        <text x="135" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Step Inside →</text>
+        <text x="135" y="157" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800">Inspect Lab →</text>
       </g>
 
       {/* CENTER ISLAND: IDENTITY & BADGING DESK (Slate Navy + Warm Gold/Brass, NO 4-person silhouettes) */}
@@ -328,20 +328,20 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <path d="M 664,706 C 664,734 936,734 936,706 C 936,690 664,690 664,706 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
         <path d="M 675,782 C 675,808 925,808 925,782" fill="none" stroke="#d97706" strokeWidth="2.5" />
         <text x="800" y="756" textAnchor="middle" fill="#ffffff" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="800" letterSpacing="0.5">
-          {consultantName ? `CLEARED: ${consultantName.toUpperCase()}` : 'REGISTER YOUR SECURITY PASS'}
+          {consultantName ? `CLEARED: ${consultantName.toUpperCase()}` : 'REGISTER FOR LAB ACCESS'}
         </text>
         <text x="800" y="775" textAnchor="middle" fill="#fbbf24" fontFamily="ui-monospace, monospace" fontSize="10.5" fontWeight="600">
-          {consultantName ? '12H PASS ACTIVE · CLICK TO MANAGE' : 'CLICK TO GET 12H LAB ACCESS'}
+          {consultantName ? '12H PASS ACTIVE · CLICK TO MANAGE' : 'CLICK TO GET 12H CONSOLE ACCESS'}
         </text>
       </g>
 
       {/* Footer Legend */}
       <rect x="0" y="866" width="1600" height="34" fill="#1e293b" />
       <text x="36" y="888" fill="#fbbf24" fontFamily="ui-monospace, monospace" fontSize="12" fontWeight="700">
-        ZERO TRUST INC. · 0TRUST.DEV/CAMPUS
+        0TRUST.DEV
       </text>
       <text x="800" y="888" textAnchor="middle" fill="#e2e8f0" fontFamily="system-ui, sans-serif" fontSize="12">
-        Click any lab station to inspect its Mission Brief &amp; seats · Trigger seats stay unlocked for simulation
+        Click any station to inspect its brief &amp; roles · Registration required for live consoles
       </text>
       <text x="1564" y="888" textAnchor="end" fill="#93c5fd" fontFamily="ui-monospace, monospace" fontSize="12" fontWeight="700">
         9 INTERACTIVE LABS

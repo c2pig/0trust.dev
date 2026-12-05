@@ -44,7 +44,7 @@ export const BoothModal: React.FC<BoothModalProps> = ({
                 letterSpacing: '0.06em'
               }}
             >
-              {manifest.domainLabel} · Archetype {manifest.archetype} ·{' '}
+              {manifest.domainLabel} ·{' '}
               {isSecOps ? 'Aisle B · SecOps & CISO' : 'Aisle A · Security & Governance'}
             </div>
             <h2
@@ -75,10 +75,10 @@ export const BoothModal: React.FC<BoothModalProps> = ({
               }}
             >
               <strong style={{ color: 'var(--text-primary)' }}>
-                Role-Switcher Seats ({manifest.seats.length})
+                Simulation Roles ({manifest.seats.length})
               </strong>
               <span style={{ color: 'var(--text-muted)' }}>
-                Trigger seats stay unlocked for single-consultant simulation
+                Switch between attacker and defender views inside the lab
               </span>
             </div>
 
@@ -102,7 +102,7 @@ export const BoothModal: React.FC<BoothModalProps> = ({
                       </div>
                     </div>
                     <span className="campus-seat-tag">
-                      {isPrimary ? 'Your Defender Seat' : 'Unlocked Trigger Seat'}
+                      {isPrimary ? 'Your Defender Console' : 'Simulation Trigger'}
                     </span>
                   </div>
                 );
@@ -127,7 +127,7 @@ export const BoothModal: React.FC<BoothModalProps> = ({
             <span>
               Endpoint: <code style={{ fontFamily: 'var(--font-mono)' }}>{targetUrl}</code>
             </span>
-            <span>{consultantName ? `Badge Active (${consultantName})` : 'Phase 1: Direct preview enabled'}</span>
+            <span>{consultantName ? `Badge Active (${consultantName})` : 'Registration required (12h access pass)'}</span>
           </div>
 
           <div className="campus-modal-footer">
@@ -140,7 +140,7 @@ export const BoothModal: React.FC<BoothModalProps> = ({
                   onOpenBadgingDesk();
                 }}
               >
-                Request 12h Clearance Badge
+                Register for 12h Access Pass
               </button>
             ) : (
               <span

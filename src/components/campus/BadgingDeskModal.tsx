@@ -52,7 +52,7 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
                 letterSpacing: '0.06em'
               }}
             >
-              Zero Trust Inc. · Center Island
+              Check-In · Center Island
             </div>
             <h2
               id="badging-desk-modal-title"
@@ -69,7 +69,7 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
         <div className="campus-modal-body">
           <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
             Check in as a <strong style={{ color: 'var(--text-primary)' }}>12-Hour Contingent Security Consultant</strong>.
-            Your ephemeral clearance badge lets you step into all 9 security booths with your verified name on every defender console.
+            Your ephemeral clearance badge lets you step into all 9 lab stations with your verified name on every defender console.
           </p>
 
           <div
@@ -85,7 +85,7 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
               gap: '6px'
             }}
           >
-            <strong style={{ color: 'var(--text-primary)' }}>Zero Trust Perimeter Flow (Phases 2–4)</strong>
+            <strong style={{ color: 'var(--text-primary)' }}>12-Hour Access Flow</strong>
             <span>1. <strong>Microsoft Entra:</strong> Passwordless Email OTP self-registration.</span>
             <span>2. <strong>Okta JIT Federation:</strong> Issues your 12h consultant badge &amp; 9-lab app tiles.</span>
             <span>3. <strong>Cloudflare Access:</strong> Unlocks <code>lab.0trust.dev/*</code> and auto-revokes after 12 hours.</span>
@@ -110,7 +110,7 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
                 htmlFor="campus-preview-name"
                 style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-primary)' }}
               >
-                Phase 1 Preview: Simulate Consultant Name on Campus Floor
+                Simulate Consultant Name on Lab Floor
               </label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <input
@@ -130,7 +130,7 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
                   }}
                 />
                 <button type="submit" className="btn-primary">
-                  Preview Badge
+                  Apply Name
                 </button>
                 {consultantName && (
                   <button
@@ -147,7 +147,7 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
                 )}
               </div>
               <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
-                Live Entra Email OTP + Okta JIT federation activates in Phase 2 (`VITE_BADGING_DESK_URL`). All 9 lab booths remain directly accessible today.
+                Account registration via Entra Email OTP + Okta JIT check-in is required to access live lab consoles.
               </span>
             </form>
           )}
