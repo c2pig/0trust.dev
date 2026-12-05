@@ -118,6 +118,44 @@ describe('0trust-lab-router worker', () => {
     assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), null);
   });
 
+  it('attaches CF-Access-Client-Id/Secret only for Pages origins and strips spoofed headers', async () => {
+    const env: Env = {
+      CF_ACCESS_SERVICE_TOKEN_ID: 'svc-id-123.access',
+      CF_ACCESS_SERVICE_TOKEN_SECRET: 'svc-secret-456',
+      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
+      LAB_ROUTER_SECRET: 'router-secret-123'
+    };
+
+    const pagesReq = new Request('https://lab.0trust.dev/workforce-journey/', {
+      headers: {
+        'CF-Access-Client-Id': 'spoofed-id',
+        'CF-Access-Client-Secret': 'spoofed-secret'
+      }
+    });
+    await worker.fetch(pagesReq, env);
+
+    assert.ok(captured);
+    assert.equal(captured.url, 'https://0trust-lab-workforce-journey.pages.dev/');
+    const pagesHeaders = new Headers(captured.init.headers);
+    assert.equal(pagesHeaders.get('cf-access-client-id'), 'svc-id-123.access');
+    assert.equal(pagesHeaders.get('cf-access-client-secret'), 'svc-secret-456');
+
+    captured = null;
+    const apiReq = new Request('https://lab.0trust.dev/api/workforce-journey/config', {
+      headers: {
+        'CF-Access-Client-Id': 'spoofed-id',
+        'CF-Access-Client-Secret': 'spoofed-secret'
+      }
+    });
+    await worker.fetch(apiReq, env);
+
+    assert.ok(captured);
+    assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-journey/config');
+    const apiHeaders = new Headers(captured.init.headers);
+    assert.equal(apiHeaders.get('cf-access-client-id'), null);
+    assert.equal(apiHeaders.get('cf-access-client-secret'), null);
+  });
+
   it('routes static SPA paths (/<slug> and /<slug>/assets/*) to Pages even when Cloud Run origin is set', async () => {
     const env: Env = {
       CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
