@@ -9,15 +9,18 @@ import { DesignSystemPage } from './pages/DesignSystemPage';
 
 const INTERNAL_ROUTES = new Set<AppRoute>(['home', 'campus', 'observability', 'design-system']);
 
+const HUB_ORIGIN = 'https://0trust.dev';
+const LAB_ORIGIN = 'https://lab.0trust.dev';
+
+function isLabHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hostname === 'lab.0trust.dev';
+}
+
 function detectInitialRoute(): AppRoute {
   const hash = window.location.hash.replace('#', '');
   const path = window.location.pathname;
-  if (
-    hash.includes('campus') ||
-    path.includes('/campus') ||
-    hash.includes('event-hall') ||
-    path.includes('/event-hall')
-  ) {
+  if (isLabHost() && (path === '/' || path === '')) {
     return 'campus';
   }
   if (hash.includes('observability') || path.includes('/observability')) {
@@ -76,15 +79,32 @@ export default function App() {
       return;
     }
 
-    setRoute(nextRoute);
+    if (nextRoute === 'campus') {
+      if (!isLabHost()) {
+        window.location.href = `${LAB_ORIGIN}/`;
+        return;
+      }
+      setRoute('campus');
+      if (window.location.pathname !== '/' || window.location.hash) {
+        window.history.pushState(null, '', '/');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     const targetPath =
-      nextRoute === 'campus'
-        ? '/campus'
-        : nextRoute === 'observability'
-          ? '/observability'
-          : nextRoute === 'design-system'
-            ? '/design-system'
-            : '/';
+      nextRoute === 'observability'
+        ? '/observability'
+        : nextRoute === 'design-system'
+          ? '/design-system'
+          : '/';
+
+    if (isLabHost()) {
+      window.location.href = `${HUB_ORIGIN}${targetPath}`;
+      return;
+    }
+
+    setRoute(nextRoute);
     if (window.location.pathname !== targetPath || window.location.hash) {
       window.history.pushState(null, '', targetPath);
     }
