@@ -52,37 +52,37 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
       aria-label="Security Operations Lab — Interactive Floor"
     >
       <defs>
-        {/* Option A: Modern University Atrium (Warm Limestone, Bright Skylight, Cobalt & Forest Teal) */}
+        {/* Warm-Paper Atrium Palette (aligned with 0trust.dev) */}
         <linearGradient id="campusSkyGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#e0f2fe" />
-          <stop offset="55%" stopColor="#f0f9ff" />
-          <stop offset="100%" stopColor="#e2e8f0" />
+          <stop offset="0%" stopColor="#f3f1ec" />
+          <stop offset="55%" stopColor="#faf9f6" />
+          <stop offset="100%" stopColor="#ece9e2" />
         </linearGradient>
 
         <linearGradient id="campusAtriumWall" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#faf8f5" />
-          <stop offset="100%" stopColor="#e7e2d8" />
+          <stop offset="0%" stopColor="#faf9f6" />
+          <stop offset="100%" stopColor="#ebe8e0" />
         </linearGradient>
 
         <linearGradient id="campusFloorGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#e2e8f0" />
-          <stop offset="35%" stopColor="#f1f5f9" />
-          <stop offset="100%" stopColor="#cbd5e1" />
+          <stop offset="0%" stopColor="#ece9e2" />
+          <stop offset="35%" stopColor="#f8f7f4" />
+          <stop offset="100%" stopColor="#e2dfd7" />
         </linearGradient>
 
         <linearGradient id="campusSlateBanner" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1e293b" />
-          <stop offset="100%" stopColor="#0f172a" />
+          <stop offset="0%" stopColor="#292524" />
+          <stop offset="100%" stopColor="#1c1917" />
         </linearGradient>
 
         <linearGradient id="campusAisleCobalt" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#2563eb" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#2563eb" stopOpacity="0.14" />
+          <stop offset="0%" stopColor="#1d4ed8" stopOpacity="0.04" />
+          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.09" />
         </linearGradient>
 
         <linearGradient id="campusAisleTeal" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#0f766e" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#0f766e" stopOpacity="0.14" />
+          <stop offset="0%" stopColor="#0f766e" stopOpacity="0.04" />
+          <stop offset="100%" stopColor="#0f766e" stopOpacity="0.09" />
         </linearGradient>
 
         <filter id="campusShadowLg" x="-15%" y="-15%" width="130%" height="140%">
