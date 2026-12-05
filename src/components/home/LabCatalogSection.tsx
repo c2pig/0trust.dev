@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import type { LabManifest } from '../../contracts/labManifest';
+import { LIVE_LAB_MANIFESTS, type LabManifest } from '../../contracts/labManifest';
 import type { CaseStudyId } from './HomeModals';
 
 export interface LabCatalogSectionProps {
@@ -8,74 +8,119 @@ export interface LabCatalogSectionProps {
   onSelectCaseStudy: (id: CaseStudyId) => void;
 }
 
-interface CatalogCardItem {
+interface LabSyllabusEntry {
+  num: string;
   id: LabManifest['id'];
-  domainLabel: string;
-  title: string;
-  description: string;
+  rolePlayDescription: string;
   caseStudyId?: CaseStudyId;
 }
 
-const CATALOG_ROWS: CatalogCardItem[][] = [
-  [
-    {
-      id: 'workforce-journey',
-      domainLabel: 'Workforce Identity',
-      title: 'Workforce Identity Lifecycle & 15m JIT',
-      description:
-        'Test SCIM 2.0 Joiner/SoD rules, mint a 15-minute JIT token, and prove instant Universal Logout (CAEP) revocation.',
-      caseStudyId: 'workforce'
-    },
-    {
-      id: 'secops-resilience',
-      domainLabel: 'AI SecOps & Kill Switch',
-      title: 'AI Supply Chain & Runtime Kill Switch',
-      description:
-        'Enforce CycloneDX AI-BOM prompt/model hash pinning, detect CUST-CANARY-999 exfiltration, and execute a 3-Tier Agentic Kill Switch with CISO dual-custody.',
-      caseStudyId: 'supply-chain'
-    }
-  ],
-  [
-    {
-      id: 'devsecops-gatekeeper',
-      domainLabel: 'DevSecOps & Supply Chain',
-      title: 'DevSecOps & Supply-Chain Gatekeeper',
-      description:
-        'Diagnose poisoned pull requests across Syft SBOM, Gitleaks, Checkov, and unpinned GitHub Actions, then patch OPA/Rego policies for keyless Cosign OIDC attestation.'
-    },
-    {
-      id: 'sase-tunnel',
-      domainLabel: 'Zero-Trust SASE',
-      title: 'Zero-Trust SASE & Browser-to-Origin Tunnel',
-      description:
-        'Enforce Cloudflare Access device posture, outbound-only cloudflared tunnels with zero public ingress, and Gateway DNS Shadow-AI egress filtering.'
-    }
-  ],
-  [
-    {
-      id: 'secops-soar',
-      domainLabel: 'SecOps & SOAR',
-      title: 'Live SecOps Detection & Automated SOAR',
-      description:
-        'Inject live attack telemetry, match Sigma detection rules in real time, and execute automated SOAR containment (CAEP Universal Logout, WAF block, Kill Switch).'
-    },
-    {
-      id: 'grc-compliance',
-      domainLabel: 'GRC & Continuous Compliance',
-      title: 'Continuous Compliance & BNM RMiT / ISO 27001 Mapper',
-      description:
-        'Inject live multi-cloud configuration drift, observe cross-framework impact across BNM RMiT, ISO/IEC 27001:2022, and NIST CSF 2.0, and enforce fail-closed verification.'
-    }
-  ],
-  [
-    {
-      id: 'data-byok',
-      domainLabel: 'Data & Cryptography',
-      title: 'Data Classification, Masking & BYOK Crypto-Shredding',
-      description:
-        'Tokenize PII/PCI at the edge, encrypt with real browser WebCrypto envelope keys, and prove irreversible tenant key revocation.'
-    }
-  ]
+interface LearningTrack {
+  id: string;
+  index: string;
+  shortLabel: string;
+  title: string;
+  summary: string;
+  labs: LabSyllabusEntry[];
+}
+
+const LEARNING_TRACKS: LearningTrack[] = [
+  {
+    id: 'track-identity-ai',
+    index: 'Track 01',
+    shortLabel: '01 Identity & Agentic AI',
+    title: 'Identity & Agentic AI',
+    summary:
+      'Scoping human and autonomous agent privileges with short-lived credentials, policy guardrails, and instant revocation.',
+    labs: [
+      {
+        num: '01',
+        id: 'workforce-journey',
+        rolePlayDescription:
+          'In this lab, you switch between Finance Ops, a Manager, and SecOps—requesting a 15-minute JIT privilege, enforcing Separation of Duties, and triggering instant Universal Logout (CAEP).',
+        caseStudyId: 'workforce'
+      },
+      {
+        num: '02',
+        id: 'agentic-transaction',
+        rolePlayDescription:
+          'In this lab, you step into Sales Ops, AI Security, and Finance Manager roles—delegating scoped OBO tokens to an AI copilot, inspecting MCP guardrails, and signing off high-value orders.'
+      }
+    ]
+  },
+  {
+    id: 'track-build-network',
+    index: 'Track 02',
+    shortLabel: '02 Build & Network',
+    title: 'Build & Network Defense',
+    summary:
+      'Enforcing cryptographic provenance in CI/CD pipelines and removing public ingress at the network edge.',
+    labs: [
+      {
+        num: '03',
+        id: 'devsecops-gatekeeper',
+        rolePlayDescription:
+          'In this lab, you play both the Release Engineer and AppSec Gatekeeper—triaging poisoned pull requests across Syft SBOM, Gitleaks, and Checkov, then patching OPA/Rego rules for Cosign attestation.'
+      },
+      {
+        num: '04',
+        id: 'sase-tunnel',
+        rolePlayDescription:
+          'In this lab, you alternate between a Remote Employee and Network Security—testing Cloudflare Access device posture, outbound-only cloudflared tunnels, and Gateway DNS Shadow-AI filtering.'
+      }
+    ]
+  },
+  {
+    id: 'track-detection-resilience',
+    index: 'Track 03',
+    shortLabel: '03 Detection & Resilience',
+    title: 'Detection, Response & Resilience',
+    summary:
+      'Detecting runtime compromise, automating containment playbooks, and rehearsing recovery under outage.',
+    labs: [
+      {
+        num: '05',
+        id: 'secops-resilience',
+        rolePlayDescription:
+          'In this lab, you operate as MLSecOps, SOC Lead, and CISO—verifying CycloneDX AI-BOM hashes, catching canary exfiltration, and co-signing a 3-tier Agentic Kill Switch.',
+        caseStudyId: 'supply-chain'
+      },
+      {
+        num: '06',
+        id: 'secops-soar',
+        rolePlayDescription:
+          'In this lab, you play both a Compromised User and a Tier-2 SOC Analyst—injecting live attack telemetry, matching Sigma rules in real time, and running automated SOAR containment.'
+      },
+      {
+        num: '07',
+        id: 'resilience-tabletop',
+        rolePlayDescription:
+          'In this lab, you lead recovery as an SRE and CISO co-signer—navigating ransomware and IdP outages with immutable R2 Object Lock, 2-of-2 break-glass quorum, and live RTO/RPO scoring.'
+      }
+    ]
+  },
+  {
+    id: 'track-data-compliance',
+    index: 'Track 04',
+    shortLabel: '04 Data & Compliance',
+    title: 'Data Protection & Compliance',
+    summary:
+      'Protecting sensitive fields cryptographically at the edge and mapping live posture drift to regulatory controls.',
+    labs: [
+      {
+        num: '08',
+        id: 'data-byok',
+        rolePlayDescription:
+          'In this lab, you switch across Customer, Data/AI Analyst, and DPO roles—tokenizing PII/PCI at the edge, encrypting with browser WebCrypto keys, and proving irreversible key shredding.'
+      },
+      {
+        num: '09',
+        id: 'grc-compliance',
+        rolePlayDescription:
+          'In this lab, you work as a Cloud Engineer and GRC Auditor—injecting multi-cloud drift, tracing impact across BNM RMiT, ISO 27001, and NIST CSF 2.0, and enforcing fail-closed evidence checks.'
+      }
+    ]
+  }
 ];
 
 export const LabCatalogSection: React.FC<LabCatalogSectionProps> = ({
@@ -83,144 +128,97 @@ export const LabCatalogSection: React.FC<LabCatalogSectionProps> = ({
   onSelectCaseStudy
 }) => {
   return (
-    <section style={{ marginBottom: '40px' }} aria-labelledby="value-streams-heading">
-      <div className="section-header">
-        <h2 id="value-streams-heading" className="section-title">
-          Interactive Zero Trust Security Labs
-        </h2>
-        <p className="section-subtitle">
-          Understand the business purpose and security outcome of each solution, or launch a
-          hands-on lab.
-        </p>
-      </div>
+    <section aria-label="Zero Trust Learning Tracks">
+      <nav className="home-track-index" aria-label="Jump to learning track">
+        <span className="home-track-index-label">Tracks</span>
+        {LEARNING_TRACKS.map((track) => (
+          <a key={track.id} href={`#${track.id}`} className="home-track-jump">
+            {track.shortLabel}
+          </a>
+        ))}
+      </nav>
 
-      {/* Featured Live Value Stream Spotlight */}
-      <article className="surface-card-featured">
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-            <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
-            <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-muted)' }}>
-              Agentic AI &amp; ERP
-            </span>
-          </div>
-
-          <h3
-            style={{
-              fontSize: '20px',
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              marginBottom: '6px'
-            }}
+      <div className="home-tracks-list">
+        {LEARNING_TRACKS.map((track) => (
+          <section
+            key={track.id}
+            id={track.id}
+            className="home-track-section"
+            aria-labelledby={`${track.id}-heading`}
           >
-            Controlled AI Financial &amp; Business Actions
-          </h3>
-          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-            Let AI assistants help review high-value customer orders while ensuring they never
-            bypass spending limits or human approval.
-          </p>
-
-          <div className="stage-chip-row">
-            <span className="stage-chip">1. Scoped Access (No Shared Passwords)</span>
-            <span style={{ color: '#94a3b8' }} aria-hidden="true">→</span>
-            <span className="stage-chip">2. Data Guardrails (Block Secret Leaks)</span>
-            <span style={{ color: '#94a3b8' }} aria-hidden="true">→</span>
-            <span className="stage-chip">3. Human Sign-Off (Approval Gate)</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="btn btn-dark"
-          onClick={() => onLaunchLab('agentic-transaction')}
-          style={{ padding: '13px 22px', fontSize: '13.5px', flexShrink: 0 }}
-        >
-          <span>Launch Lab Playground</span>
-          <ArrowRight size={15} aria-hidden="true" />
-        </button>
-      </article>
-
-      {/* Remaining 8 Live Interactive Labs in 2-Column Grid */}
-      {CATALOG_ROWS.map((row, rowIndex) => (
-        <div
-          key={row[0].id}
-          className="grid-2"
-          style={rowIndex > 0 ? { marginTop: '16px' } : undefined}
-        >
-          {row.map((item) => (
-            <article
-              key={item.id}
-              className="surface-card"
-              style={{ borderColor: 'var(--accent-emerald-border)' }}
-            >
+            <div className="home-track-header">
               <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    marginBottom: '12px'
-                  }}
-                >
-                  <span className="badge badge-emerald">LIVE INTERACTIVE LAB</span>
-                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                    {item.domainLabel}
-                  </span>
+                <div className="home-track-heading-row">
+                  <span className="home-track-num">{track.index}</span>
+                  <h2 id={`${track.id}-heading`} className="home-track-title">
+                    {track.title}
+                  </h2>
                 </div>
-                <h3
-                  style={{
-                    fontSize: '17px',
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    marginBottom: '8px'
-                  }}
-                >
-                  {item.title}
-                </h3>
-                <p
-                  style={{
-                    fontSize: '13.5px',
-                    color: 'var(--text-secondary)',
-                    lineHeight: 1.55,
-                    marginBottom: '16px'
-                  }}
-                >
-                  {item.description}
-                </p>
+                <p className="home-track-summary">{track.summary}</p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn btn-dark"
-                  onClick={() => onLaunchLab(item.id)}
-                  style={{ padding: '8px 14px', fontSize: '12.5px' }}
-                >
-                  <span>Launch Lab Playground</span>
-                  <ArrowRight size={14} aria-hidden="true" />
-                </button>
-                {item.caseStudyId && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectCaseStudy(item.caseStudyId!)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      color: '#0284c7',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      fontFamily: 'inherit'
-                    }}
+              <span className="home-track-count">{track.labs.length} labs</span>
+            </div>
+
+            <div className="home-lab-grid">
+              {track.labs.map((entry) => {
+                const manifest = LIVE_LAB_MANIFESTS[entry.id];
+                const roleCount = manifest.seats.length;
+
+                return (
+                  <article
+                    key={entry.id}
+                    className="home-lab-card"
+                    onClick={() => onLaunchLab(entry.id)}
                   >
-                    Case Study →
-                  </button>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      ))}
+                    <div>
+                      <div className="home-lab-meta">
+                        <span className="home-lab-domain">
+                          {entry.num} · {manifest.domainLabel}
+                        </span>
+                        <span className="home-lab-roles">
+                          {roleCount} {roleCount === 1 ? 'role' : 'roles'}
+                        </span>
+                      </div>
+
+                      <h3 className="home-lab-title">{manifest.title}</h3>
+                      <p className="home-lab-desc">{entry.rolePlayDescription}</p>
+                    </div>
+
+                    <div className="home-lab-footer">
+                      <button
+                        type="button"
+                        className="home-lab-open"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onLaunchLab(entry.id);
+                        }}
+                      >
+                        <span>Open lab</span>
+                        <span className="home-lab-arrow" aria-hidden="true">
+                          <ArrowRight size={14} />
+                        </span>
+                      </button>
+
+                      {entry.caseStudyId && (
+                        <button
+                          type="button"
+                          className="home-lab-case-study"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onSelectCaseStudy(entry.caseStudyId!);
+                          }}
+                        >
+                          Case study
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
     </section>
   );
 };

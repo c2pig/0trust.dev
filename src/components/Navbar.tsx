@@ -4,97 +4,65 @@ import { AppRoute } from '../types';
 export interface NavbarProps {
   activeRoute: AppRoute;
   onNavigate: (route: AppRoute) => void;
+  onOpenContact?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onNavigate }) => {
-  const scrollToOutcomes = () => {
-    if (activeRoute !== 'home') {
-      onNavigate('home');
-      setTimeout(() => {
-        document.getElementById('business-outcomes')?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    } else {
-      document.getElementById('business-outcomes')?.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
+export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onNavigate, onOpenContact }) => {
   return (
-    <header className="navbar" role="banner">
-      <button
-        type="button"
-        className="navbar-brand"
-        onClick={() => onNavigate('home')}
-        title="Return to 0trust.dev Overview"
-      >
-        <span className="brand-mark">0T</span>
-        <span className="brand-title">0trust.dev</span>
-        <span className="brand-subtitle">Zero Trust AI Architecture</span>
-      </button>
-
-      <nav className="navbar-actions" aria-label="Primary Navigation">
+    <header className="site-navbar" role="banner">
+      <div className="site-navbar-inner">
         <button
           type="button"
-          className={`nav-link ${activeRoute === 'home' ? 'active' : ''}`}
+          className="site-brand"
           onClick={() => {
             onNavigate('home');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
+          title="Return to 0trust.dev"
         >
-          Overview
+          <span className="site-brand-mark">0T</span>
+          <span className="site-brand-name">0trust.dev</span>
         </button>
 
-        <button
-          type="button"
-          className={`nav-link ${activeRoute === 'campus' ? 'active' : ''}`}
-          onClick={() => onNavigate('campus')}
-        >
-          Labs
-        </button>
+        <nav className="site-nav-links" aria-label="Primary Navigation">
+          <button
+            type="button"
+            className={`site-nav-link ${activeRoute === 'home' || activeRoute === 'campus' ? 'active' : ''}`}
+            onClick={() => onNavigate('campus')}
+          >
+            Labs
+          </button>
 
-        <button
-          type="button"
-          className="nav-pill-live"
-          onClick={() => onNavigate('agentic-transaction')}
-        >
-          <span className="nav-dot" aria-hidden="true" />
-          <span>Try Live Lab</span>
-        </button>
+          <button
+            type="button"
+            className={`site-nav-link ${activeRoute === 'observability' ? 'active' : ''}`}
+            onClick={() => onNavigate('observability')}
+          >
+            Observability
+          </button>
 
-        <button
-          type="button"
-          className={`nav-link ${activeRoute === 'observability' ? 'active' : ''}`}
-          onClick={() => onNavigate('observability')}
-        >
-          Observability
-        </button>
+          <a
+            href="https://github.com/c2pig/0trust.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="site-nav-link"
+            title="View 0trust.dev on GitHub"
+          >
+            <span>GitHub</span>
+            <span className="site-nav-ext" aria-hidden="true">↗</span>
+          </a>
 
-        <button
-          type="button"
-          className={`nav-link ${activeRoute === 'design-system' ? 'active' : ''}`}
-          onClick={() => onNavigate('design-system')}
-        >
-          Design System
-        </button>
-
-        <button
-          type="button"
-          className="nav-link"
-          onClick={scrollToOutcomes}
-        >
-          Business Outcomes
-        </button>
-
-        <a
-          href="https://github.com/c2pig/0trust.dev"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="nav-link"
-          title="View 0trust.dev on GitHub"
-        >
-          <span>GitHub</span>
-          <span aria-hidden="true">↗</span>
-        </a>
-      </nav>
+          {onOpenContact && (
+            <button
+              type="button"
+              className="site-nav-contact"
+              onClick={onOpenContact}
+            >
+              Contact
+            </button>
+          )}
+        </nav>
+      </div>
     </header>
   );
 };
