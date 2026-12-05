@@ -32,11 +32,14 @@ describe('0trust-lab-router worker', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('redirects root path / to https://0trust.dev/', async () => {
+  it('proxies root path / and hub assets to https://0trust.dev/', async () => {
     const res = await worker.fetch(new Request('https://lab.0trust.dev/'));
-    assert.equal(res.status, 302);
-    assert.equal(res.headers.get('location'), 'https://0trust.dev/');
-    assert.equal(captured, null);
+    assert.equal(res.status, 200);
+    assert.equal(captured?.url, 'https://0trust.dev/');
+
+    const assetRes = await worker.fetch(new Request('https://lab.0trust.dev/assets/index-abc.js'));
+    assert.equal(assetRes.status, 200);
+    assert.equal(captured?.url, 'https://0trust.dev/assets/index-abc.js');
   });
 
   it('routes /api/workforce-journey/* to Cloud Run when CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY is set', async () => {

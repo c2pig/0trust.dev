@@ -39,6 +39,7 @@ export interface Env {
   OTLP_ENDPOINT?: string;
   OTLP_AUTH_HEADER?: string;
   ENVIRONMENT?: string;
+  HUB_ORIGIN?: string;
   LAB_LEASE?: DurableObjectNamespaceLike;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
@@ -411,8 +412,23 @@ export default {
     const startPerf = performance.now();
     const incomingUrl = new URL(request.url);
 
-    if (incomingUrl.pathname === '/' || incomingUrl.pathname === '') {
-      return Response.redirect('https://0trust.dev/', 302);
+    const hubOrigin = (env.HUB_ORIGIN || 'https://0trust.dev').replace(/\/+$/, '');
+    const isHubPath =
+      incomingUrl.pathname === '/' ||
+      incomingUrl.pathname === '' ||
+      incomingUrl.pathname.startsWith('/assets/') ||
+      incomingUrl.pathname === '/favicon.ico' ||
+      incomingUrl.pathname === '/robots.txt' ||
+      incomingUrl.pathname === '/sitemap.xml' ||
+      incomingUrl.pathname === '/vite.svg';
+
+    if (isHubPath) {
+      const targetPath = incomingUrl.pathname || '/';
+      const hubUrl = `${hubOrigin}${targetPath}${incomingUrl.search}`;
+      return fetch(hubUrl, {
+        method: request.method,
+        redirect: 'manual'
+      });
     }
 
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
