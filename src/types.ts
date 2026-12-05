@@ -1,5 +1,6 @@
 export type AppRoute =
   | 'home'
+  | 'campus'
   | 'observability'
   | 'design-system'
   | 'workforce-journey'
