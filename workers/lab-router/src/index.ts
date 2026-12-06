@@ -134,6 +134,21 @@ export function resolveUpstream(url: URL, routes: LabRouteTarget[]): ResolvedUps
     }
   }
 
+  if (
+    pathname === '/api/resilience-tabletop' ||
+    pathname.startsWith('/api/resilience-tabletop/')
+  ) {
+    const resilienceRoute = routes.find((r) => r.slug === 'resilience-tabletop');
+    if (resilienceRoute) {
+      const targetOrigin = resilienceRoute.cloudRunOrigin || resilienceRoute.pagesOrigin;
+      return {
+        url: new URL(`${pathname}${search}`, targetOrigin),
+        isCloudRun: Boolean(resilienceRoute.cloudRunOrigin),
+        route: resilienceRoute
+      };
+    }
+  }
+
   for (const route of routes) {
     if (pathname === route.apiPrefix || pathname.startsWith(`${route.apiPrefix}/`)) {
       const targetOrigin = route.cloudRunOrigin || route.pagesOrigin;
@@ -458,7 +473,7 @@ export default {
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
     const routes = buildLabRoutes(env);
 
-    if (incomingUrl.pathname === '/api/campus/me') {
+    if (incomingUrl.pathname === '/api/campus/me' || incomingUrl.pathname === '/api/auth/me') {
       if (request.method !== 'GET') {
         return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
       }
@@ -549,6 +564,8 @@ export default {
     headers.delete('x-lab-router-secret');
     headers.delete('X-Campus-User-Name');
     headers.delete('X-Campus-User-Email');
+    headers.delete('X-Verified-User-Name');
+    headers.delete('X-Verified-User-Email');
 
     if (
       !verifiedIdentity &&
@@ -559,8 +576,10 @@ export default {
     }
     if (verifiedIdentity) {
       headers.set('X-Campus-User-Name', verifiedIdentity.name);
+      headers.set('X-Verified-User-Name', verifiedIdentity.name);
       if (verifiedIdentity.email) {
         headers.set('X-Campus-User-Email', verifiedIdentity.email);
+        headers.set('X-Verified-User-Email', verifiedIdentity.email);
       }
     }
     const rawCookie = headers.get('Cookie');

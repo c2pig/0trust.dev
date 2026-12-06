@@ -1,0 +1,146 @@
+name: Reusable Lab CI
+
+on:
+  workflow_call:
+    inputs:
+      node_version:
+        description: 'Node.js major version'
+        required: false
+        type: string
+        default: '22'
+      run_typecheck:
+        description: 'Whether to run typecheck'
+        required: false
+        type: boolean
+        default: true
+      typecheck_command:
+        description: 'Typecheck command'
+        required: false
+        type: string
+        default: 'npm run typecheck'
+      test_command:
+        description: 'Unit test command'
+        required: false
+        type: string
+        default: 'npm test'
+      build_command:
+        description: 'Build command'
+        required: false
+        type: string
+        default: 'npm run build'
+      prebuild_command:
+        description: 'Optional prebuild hook (e.g., OPA WASM compilation in Lab 4)'
+        required: false
+        type: string
+        default: ''
+      run_terraform_validate:
+        description: 'Whether to run Terraform format, pinning, and validate checks'
+        required: false
+        type: boolean
+        default: true
+      terraform_version:
+        description: 'Terraform version'
+        required: false
+        type: string
+        default: '1.11.4'
+      terraform_working_dir:
+        description: 'Terraform working directory'
+        required: false
+        type: string
+        default: 'infra/terraform'
+      upload_dist_artifact:
+        description: 'Whether to upload dist/ as a workflow artifact'
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      MANAGED_INFRA_READ_TOKEN:
+        description: 'Fine-grained PAT (contents:read) for c2pig/managed-infrastructure Terraform modules'
+        required: false
+      NPM_PACKAGES_TOKEN:
+        description: 'Optional token for reading @c2pig/* GitHub Packages (defaults to github.token)'
+        required: false
+
+jobs:
+  test-and-build:
+    name: Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@c2pig'
+          cache: 'npm'
+
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_PACKAGES_TOKEN || github.token }}
+        run: npm ci
+
+      - name: Run optional prebuild hook
+        if: inputs.prebuild_command != ''
+        run: ${{ inputs.prebuild_command }}
+
+      - name: Typecheck
+        if: inputs.run_typecheck
+        run: ${{ inputs.typecheck_command }}
+
+      - name: Run unit tests
+        run: ${{ inputs.test_command }}
+
+      - name: Build production bundle
+        run: ${{ inputs.build_command }}
+
+      - name: Upload dist artifact
+        if: inputs.upload_dist_artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-dist
+          path: dist/
+          retention-days: 1
+
+  terraform-validate:
+    name: Terraform Validate
+    if: inputs.run_terraform_validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+
+      - name: Terraform Format Check
+        run: terraform -chdir=${{ inputs.terraform_working_dir }} fmt -check
+
+      - name: Verify Immutable Module Pinning & GCS Backend
+        run: |
+          if grep -q '?ref=main' "${{ inputs.terraform_working_dir }}/main.tf"; then
+            echo "::error::Mutable ?ref=main module reference found in ${{ inputs.terraform_working_dir }}/main.tf"
+            exit 1
+          fi
+          grep -q 'backend "gcs"' "${{ inputs.terraform_working_dir }}/backend.tf"
+
+      - name: Terraform Init & Validate
+        env:
+          MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
+        run: |
+          if [ -z "$MANAGED_INFRA_READ_TOKEN" ]; then
+            echo "::error::MANAGED_INFRA_READ_TOKEN is not set; cannot download private Terraform modules from c2pig/managed-infrastructure. Configure a fine-grained contents:read PAT secret (MANAGED_INFRA_READ_TOKEN) so terraform validate does not silently pass."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
+          terraform -chdir=${{ inputs.terraform_working_dir }} init -backend=false -input=false
+          terraform -chdir=${{ inputs.terraform_working_dir }} validate

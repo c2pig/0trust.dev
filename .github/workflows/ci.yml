@@ -51,6 +51,12 @@ jobs:
       - name: Build Production Bundle
         run: npm run build
 
+      - name: Typecheck, Build & Test @c2pig/* Packages
+        run: |
+          npm run typecheck:packages
+          npm run build:packages
+          npm run test:packages
+
       - name: Validate Lab Manifests
         env:
           GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}

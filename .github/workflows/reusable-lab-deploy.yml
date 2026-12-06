@@ -1,0 +1,252 @@
+name: Reusable Lab Deploy (Pages + Cloud Run)
+
+on:
+  workflow_call:
+    inputs:
+      lab_slug:
+        description: 'Canonical lab slug (e.g., secops-soar)'
+        required: true
+        type: string
+      pages_project_name:
+        description: 'Cloudflare Pages project name (e.g., 0trust-lab-secops-soar)'
+        required: true
+        type: string
+      cloud_run_service:
+        description: 'GCP Cloud Run service name (e.g., zerotrust-lab-secops-soar)'
+        required: true
+        type: string
+      gcp_region:
+        description: 'GCP Artifact Registry & Cloud Run region'
+        required: false
+        type: string
+        default: 'us-central1'
+      artifact_registry_repo:
+        description: 'Artifact Registry repository name'
+        required: false
+        type: string
+        default: 'zerotrust-labs'
+      node_version:
+        description: 'Node.js major version'
+        required: false
+        type: string
+        default: '22'
+      prebuild_command:
+        description: 'Optional prebuild hook (e.g., OPA WASM compilation in Lab 4)'
+        required: false
+        type: string
+        default: ''
+      typecheck_command:
+        description: 'Typecheck command'
+        required: false
+        type: string
+        default: 'npm run typecheck'
+      test_command:
+        description: 'Unit test command'
+        required: false
+        type: string
+        default: 'npm test'
+      build_command:
+        description: 'Build command'
+        required: false
+        type: string
+        default: 'npm run build'
+      dockerfile:
+        description: 'Dockerfile path'
+        required: false
+        type: string
+        default: 'Dockerfile'
+      enable_sync_to_hub:
+        description: 'Dispatch lab_contract_updated to c2pig/0trust.dev when HUB_DISPATCH_TOKEN is set'
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      GCP_WIF_PROVIDER:
+        required: true
+      GCP_DEPLOYER_SA:
+        required: true
+      GCP_PROJECT_ID:
+        required: true
+      NPM_PACKAGES_TOKEN:
+        description: 'Optional token for reading @c2pig/* GitHub Packages (defaults to github.token)'
+        required: false
+      HUB_DISPATCH_TOKEN:
+        required: false
+
+jobs:
+  test-and-build:
+    name: Typecheck, Test & Single Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@c2pig'
+          cache: 'npm'
+
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_PACKAGES_TOKEN || github.token }}
+        run: npm ci
+
+      - name: Run optional prebuild hook
+        if: inputs.prebuild_command != ''
+        run: ${{ inputs.prebuild_command }}
+
+      - name: Typecheck, Test & Build
+        run: |
+          ${{ inputs.typecheck_command }}
+          ${{ inputs.test_command }}
+          ${{ inputs.build_command }}
+
+      - name: Upload static dist/ for Cloudflare Pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-dist
+          path: dist/
+          retention-days: 1
+
+  deploy-pages:
+    name: Deploy Static SPA to Cloudflare Pages
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Download built dist/
+        uses: actions/download-artifact@v4
+        with:
+          name: pages-dist
+          path: dist
+
+      - name: Deploy Static dist/ to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ inputs.pages_project_name }} --branch=main
+
+  deploy-cloudrun:
+    name: Build & Deploy API to GCP Cloud Run
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      packages: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js for optional prebuild hook
+        if: inputs.prebuild_command != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@c2pig'
+          cache: 'npm'
+
+      - name: Run optional prebuild hook
+        if: inputs.prebuild_command != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_PACKAGES_TOKEN || github.token }}
+        run: |
+          npm ci
+          ${{ inputs.prebuild_command }}
+
+      - name: Authenticate to Google Cloud (WIF OIDC)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SA }}
+
+      - name: Setup gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ inputs.gcp_region }}-docker.pkg.dev" --quiet
+
+      - name: Build and Push Cloud Run Container Image (BuildKit secret mount)
+        env:
+          IMAGE: ${{ inputs.gcp_region }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ inputs.artifact_registry_repo }}/${{ inputs.lab_slug }}:${{ github.sha }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_PACKAGES_TOKEN || github.token }}
+        run: |
+          umask 077
+          cat > .npmrc <<EOF
+          @c2pig:registry=https://npm.pkg.github.com
+          //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+          EOF
+          trap 'rm -f .npmrc' EXIT
+          DOCKER_BUILDKIT=1 docker build \
+            -f "${{ inputs.dockerfile }}" \
+            --secret id=npmrc,src=.npmrc \
+            -t "$IMAGE" .
+          rm -f .npmrc
+          docker push "$IMAGE"
+
+      - name: Deploy to GCP Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ inputs.cloud_run_service }}
+          region: ${{ inputs.gcp_region }}
+          image: ${{ inputs.gcp_region }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ inputs.artifact_registry_repo }}/${{ inputs.lab_slug }}:${{ github.sha }}
+
+  sync-to-hub:
+    name: Notify c2pig/0trust.dev (repository_dispatch)
+    if: inputs.enable_sync_to_hub && secrets.HUB_DISPATCH_TOKEN != ''
+    needs: [deploy-pages, deploy-cloudrun]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Fire repository_dispatch to c2pig/0trust.dev
+        env:
+          HUB_DISPATCH_TOKEN: ${{ secrets.HUB_DISPATCH_TOKEN }}
+          LAB_ID: ${{ inputs.lab_slug }}
+        run: |
+          if [ ! -f lab.manifest.json ]; then
+            echo "No lab.manifest.json found; skipping hub dispatch."
+            exit 0
+          fi
+          PAYLOAD=$(node -e '
+            const fs = require("fs");
+            const manifest = JSON.parse(fs.readFileSync("lab.manifest.json", "utf8"));
+            const manifestB64 = fs.readFileSync("lab.manifest.json").toString("base64");
+            console.log(JSON.stringify({
+              event_type: "lab_contract_updated",
+              client_payload: {
+                lab: manifest.id || process.env.LAB_ID,
+                lab_id: manifest.id || process.env.LAB_ID,
+                repo: process.env.GITHUB_REPOSITORY,
+                sha: process.env.GITHUB_SHA,
+                ref: process.env.GITHUB_REF,
+                changed_files: "lab.manifest.json",
+                manifest_b64: manifestB64
+              }
+            }));
+          ')
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $HUB_DISPATCH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/c2pig/0trust.dev/dispatches" \
+            -d "$PAYLOAD"

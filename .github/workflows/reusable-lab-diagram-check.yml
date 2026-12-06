@@ -1,0 +1,60 @@
+name: Reusable Lab Diagram Sync Check
+
+on:
+  workflow_call:
+    inputs:
+      code_pattern:
+        description: 'Regex of code/infra paths that require doc/diagram sync'
+        required: false
+        type: string
+        default: '^(src/|functions/|server/|infra/|Dockerfile$)'
+      diagram_pattern:
+        description: 'Regex of architecture doc/diagram paths'
+        required: false
+        type: string
+        default: '^(docs/ARCHITECTURE\.md|docs/diagrams/.*\.svg|docs/labs/.*\.md|README\.md)$'
+      skip_label:
+        description: 'PR label to bypass diagram check'
+        required: false
+        type: string
+        default: 'skip-diagram-check'
+
+jobs:
+  diagram-sync-check:
+    name: Verify Architecture Diagrams Updated
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.pull_request.labels.*.name, inputs.skip_label)"
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check if code or infra changed without diagram update
+        env:
+          CODE_PATTERN: ${{ inputs.code_pattern }}
+          DIAGRAM_PATTERN: ${{ inputs.diagram_pattern }}
+        run: |
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+            echo "Not a pull_request event; skipping diff check."
+            exit 0
+          fi
+
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          CODE_OR_INFRA_CHANGED=$(echo "$CHANGED_FILES" | grep -E "$CODE_PATTERN" || true)
+          DIAGRAM_UPDATED=$(echo "$CHANGED_FILES" | grep -E "$DIAGRAM_PATTERN" || true)
+
+          if [ -n "$CODE_OR_INFRA_CHANGED" ] && [ -z "$DIAGRAM_UPDATED" ]; then
+            echo "::error::Code or infrastructure files changed, but neither docs/ARCHITECTURE.md nor docs/diagrams/*.svg was updated. Please update the architecture docs/diagrams (or add the '${{ inputs.skip_label }}' label for trivial styling-only edits)."
+            exit 1
+          fi
+
+          echo "Architecture diagram sync check passed."
