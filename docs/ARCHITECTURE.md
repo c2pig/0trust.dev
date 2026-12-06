@@ -24,7 +24,7 @@ flowchart LR
         Resilience["Chaos & Cyber Resilience Tabletop Simulator (lab.0trust.dev/resilience-tabletop)"]
     end
 
-    subgraph Lab ["Model 1 Standalone Lab Repos (c2pig/0trust-lab-* + synced @0trust/lab-shell & templates/lab-runtime/*)"]
+    subgraph Lab ["Model 1 Standalone Lab Repos (c2pig/0trust-lab-* consuming @c2pig/lab-{contracts,shell,runtime})"]
         Header["Title-Only Header + Canonical RoleSwitcherBar (bar | dropdown) / War Room / POE"]
         Canvas["Adaptive Workplace Canvas (Archetypes A–D · Normal Document Scroll)"]
         Telemetry["Sticky Bottom X-Ray Telemetry Drawer (Audit Feed + Live Decoded Proof)"]
@@ -51,10 +51,10 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Multi-Target Typecheck, Tests, Build, Manifests, Shell Sync, TF Fmt & Validate)"]
+    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Multi-Target Typecheck, Tests, Build, Manifests, TF Fmt & Validate)"]
     Dev -->|"Merge to main"| Deploy["deploy.yml (npm test + Vite Build + Wrangler Direct Upload)"]
     RouterPR["Router / Manifest / Telemetry Changes (workers/lab-router/, labManifest.ts, _telemetry.ts)"] -->|"Push to main"| DeployRouter["deploy-router.yml (Typecheck + npm test + Wrangler Worker Deploy)"]
-    LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch + manifest_b64)"| SyncHub["sync-from-lab.yml (Manifest & Shell/Runtime Sync Gate · GH_READ_TOKEN)"]
+    LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch + manifest_b64)"| SyncHub["sync-from-lab.yml (Manifest Alignment Gate · GH_READ_TOKEN)"]
     InfraPR["Terraform Changes (infra/terraform/ · GCS backend gs://0trust-dev-tfstate, prefix hub/0trust-dev)"] -->|"PR Validate / Dispatch Plan & Apply"| TF["terraform.yml (TF 1.11.4 · Keyless WIF OIDC sa-tf-0trust-dev · environment: production · Cloudflare v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml (Sanitized Status Check)"]
     CleanupCron["Hourly Cron (0 * * * *) · managed-infrastructure"] -->|"workers/campus-cleanup"| CleanupWorker["0trust-campus-cleanup Worker<br/>Deprovisions >12h Security Pass (CF Access / Okta / Entra Graph)"]
@@ -69,7 +69,7 @@ flowchart TD
         KV["Shared Workers KV (c2pig/managed-infrastructure STATE_KV · Hub & Legacy Fallback)"]
     end
 
-    subgraph GCP ["GCP Serverless Lab Backends (Synced templates/lab-runtime/* -> server/{kvAdapter,origin,runtime,index}.ts + Dockerfile)"]
+    subgraph GCP ["GCP Serverless Lab Backends (@c2pig/lab-runtime -> server/{app,index,routes/*}.ts + BuildKit Dockerfile)"]
         CloudRun["Cloud Run Lab APIs (*.run.app · Node 22 Hono · min_instance_count=0)<br/>Routes: /api/workforce-journey/* .. /api/grc-compliance/*, /api/resilience{,-tabletop}/*, /api/{agentic-transaction/,}state<br/>Enforces constant-time X-Lab-Router-Secret & trusted X-Forwarded-Host"]
         Firestore["Firestore Native (c2pig/managed-infrastructure · kv_state · expireAt TTL)<br/>Per-session state, canonical hub reset baseline & synchronous TTL expiry check"]
     end
@@ -99,7 +99,7 @@ flowchart TD
     ResetWF --> FnReset
 ```
 
-> **Canonical Shell, `@c2pig/*` Packages & Reusable Workflows (Wave 4):** `0trust.dev` publishes `@c2pig/lab-contracts` (`packages/lab-contracts/`), `@c2pig/lab-shell` (`packages/lab-shell/` — components, `ds/*`, `LabBriefModal`, `useVerifiedUser`, `tokens.css`/`shell.css`, `createLabViteConfig`), and `@c2pig/lab-runtime` (`packages/lab-runtime/` — `createBaseLabApp`, `StateStore` / `FirestoreStateStore` / `MemoryStateStore`, `resolvePublicOrigin`, `createLabMiddleware`, `_telemetry`, `getGcpAccessToken`, and `@c2pig/lab-runtime/testing`) to GitHub Packages (`https://npm.pkg.github.com`) via `.github/workflows/publish-packages.yml` (`pkg-v*` tags), alongside reusable lab workflows (`reusable-lab-ci.yml`, `reusable-lab-deploy.yml` using BuildKit `--secret id=npmrc`, `reusable-lab-tf.yml`, and `reusable-lab-diagram-check.yml`). During Wave 4, `scripts/sync-lab-shell.mjs` and `ci.yml` (`Check Lab Shell Sync (Remote)`) remain active until the 9 labs migrate in Wave 5. `LabManifest.visibility` (`'public' | 'private'`, defaulting to `'public'`) hides private labs from public catalog/directory UI while keeping `0trust-lab-router` routing active.
+> **Canonical Shell, `@c2pig/*` Packages & Reusable Workflows (Waves 4–5):** `0trust.dev` publishes `@c2pig/lab-contracts` (`packages/lab-contracts/`), `@c2pig/lab-shell` (`packages/lab-shell/` — components, `ds/*`, `LabBriefModal`, `useVerifiedUser`, `tokens.css`/`shell.css`, `createLabViteConfig`), and `@c2pig/lab-runtime` (`packages/lab-runtime/` — `createBaseLabApp`, `StateStore` / `FirestoreStateStore` / `MemoryStateStore`, `resolvePublicOrigin`, `createLabMiddleware`, `_telemetry`, `getGcpAccessToken`, and `@c2pig/lab-runtime/testing`) to GitHub Packages (`https://npm.pkg.github.com`) via `.github/workflows/publish-packages.yml` (`pkg-v*` tags), alongside reusable lab workflows (`reusable-lab-ci.yml`, `reusable-lab-deploy.yml` using BuildKit `--secret id=npmrc`, `reusable-lab-tf.yml`, and `reusable-lab-diagram-check.yml`). All 9 `0trust-lab-*` repos now consume `@c2pig/*` packages directly (Wave 5 completed); `scripts/sync-lab-shell.mjs` and `templates/lab-runtime/` have been retired. `LabManifest.visibility` (`'public' | 'private'`, defaulting to `'public'`) hides private labs from public catalog/directory UI while keeping `0trust-lab-router` routing active.
 >
 > **Hub & Lab Terraform Remote State & KV Single-Ownership:** The hub stack (`infra/terraform/`) stores remote state in GCS (`gs://0trust-dev-tfstate`, prefix `hub/0trust-dev`) and authenticates via keyless GCP Workload Identity Federation OIDC (`sa-tf-0trust-dev`) in `.github/workflows/terraform.yml` (Terraform `1.11.4`, with `apply` gated behind `environment: production` and no unguarded `destroy`). The shared `0trust-dev-state-kv` namespace is owned exclusively by `managed-infrastructure/stacks/global/cloudflare/platform` (`prevent_destroy = true`) and consumed here via `var.state_kv_namespace_id` (preview deployments do not bind production `STATE_KV` unless `preview_state_kv_namespace_id` is explicitly provided). All 9 standalone lab Terraform stacks similarly use `gs://0trust-dev-tfstate` (`prefix = "labs/<slug>"`). See the Operator Runbook in [`managed-infrastructure/docs/state-backends.md`](https://github.com/c2pig/managed-infrastructure/blob/main/docs/state-backends.md).
 >
@@ -154,7 +154,7 @@ Maintained automatically per [`.gemini/skills/architecture-diagram-sync/SKILL.md
 
 ## Lab Runtime 3-Layer Test Scaffold & CI Coverage Guardrails
 
-The `templates/lab-runtime/tests/` directory provides the canonical, zero-dependency (`node:test` / `tsx --test`) 3-layer test scaffold for all distributed lab repositories:
+Standalone lab repositories implement a canonical, zero-dependency (`node:test` / `tsx --test`) 3-layer test suite paired with `@c2pig/lab-runtime`:
 
 1. **Layer 1 (`tests/server.test.ts`)**: Cloud Run adapter, `X-Lab-Router-Secret` fail-closed `403` enforcement, `resolvePublicOrigin` host-header injection guards, `MemoryKvAdapter` / `FirestoreKvAdapter` invariants, and request-hardening (`413 PAYLOAD_TOO_LARGE` >64KB, `400 INVALID_JSON`, `400 MISSING_SESSION_ID`).
 2. **Layer 2 (`tests/api.test.ts`)**: Domain API route handlers against `MemoryKvAdapter`, verifying session isolation and negative/error paths.
@@ -166,4 +166,4 @@ The `templates/lab-runtime/tests/` directory provides the canonical, zero-depend
 
 ## Lease-Boundary State Isolation (`LabLeaseGuard`)
 
-- **Lifecycle Hook (`src/components/LabLeaseGuard.tsx`)**: Exposes `onLeaseEnded?: () => void`, invoked when the user clicks **End Lab** (`handleRelease()`) or when the 5-minute lease transitions away from `'active'` on expiry. Lab apps use this hook and unmount cleanup to purge in-memory/browser state between leases.
+- **Lifecycle Hook (`@c2pig/lab-shell` `LabLeaseGuard`)**: Exposes `onLeaseEnded?: () => void`, invoked when the user clicks **End Lab** (`handleRelease()`) or when the 5-minute lease transitions away from `'active'` on expiry. Lab apps use this hook and unmount cleanup to purge in-memory/browser state between leases.

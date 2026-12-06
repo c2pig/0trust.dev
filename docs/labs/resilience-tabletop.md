@@ -24,7 +24,7 @@ flowchart TB
 
     subgraph S2 ["Phases 2–3 (Understanding & Practice): Safe-to-Fail Traps & Containment"]
         Traps["Vulnerable Stage 2 Defaults (GOVERNANCE RPO 1440m / Cold Rebuild +240m / Single-Admin 403)"]
-        Probe["Cloud Run API: POST /api/resilience/probe-delete (_gcpAuth.ts + Firestore kv_state lab9:resilience:* 1h TTL)"]
+        Probe["Cloud Run API: POST /api/resilience-tabletop/probe-delete (@c2pig/lab-runtime + Firestore kv_state lab9:resilience:* 1h TTL)"]
         R2["Gate 1: GCS Object Retention WORM (Locked/COMPLIANCE -> 403 ObjectLockComplianceViolation)"]
         Failover["Gate 2: Warm-Standby Promotion (Quorum >= 2 Failed Probes -> +12m RTO)"]
         BG["Gate 3: 2-of-2 WebCrypto ECDSA P-256 Break-Glass (SRE 1/2 + CISO 2/2, 15m Max TTL -> +8m RTO)"]
@@ -63,10 +63,10 @@ flowchart TB
 
 | Lab Phase & Seat | Plain-English Purpose | Owning Application Repo | Provisioning Infrastructure |
 | :--- | :--- | :--- | :--- |
-| **Phase 1 (Discovery · Seat 1 SRE)**: Crisis Injection & Blast Radius | Simulate ransomware, region+IdP outage (`503`), or insider tamper across 5 infrastructure tiers | [`0trust.dev`](https://github.com/c2pig/0trust.dev) (`src/engine/resilienceTabletopEngine.ts`) | `0trust.dev/infra/terraform` (Cloudflare Health Checks) |
-| **Phase 2 (Understanding · Edge API)**: R2 Object Lock WORM Probe | Probe R2 immutability via `POST /api/resilience/probe-delete` (`200 R2_UNLOCKED_RISK` vs `403 ObjectLockComplianceViolation`) | [`0trust.dev`](https://github.com/c2pig/0trust.dev) (`functions/api/resilience/probe-delete.ts`) | `managed-infrastructure` + Cloudflare R2 Object Lock + `STATE_KV` (`1h TTL`) |
-| **Phase 3 (Practice · Seat 1 SRE ↔ Seat 2 CISO)**: 2-of-2 FIDO2 Co-Sign & Failover | Harden vulnerable Stage 2 defaults, promote Warm-Standby (`quorum >= 2`), and co-sign 2-of-2 FIDO2 out-of-band | [`0trust.dev`](https://github.com/c2pig/0trust.dev) (`src/pages/ResilienceTabletopPage.tsx`, `src/components/RoleSwitcherBar.tsx`) | Cloudflare Load Balancer + Hardware WebAuthn / FIDO2 |
-| **Phase 4 (Reflection)**: Deterministic Scorecard & Sticky X-Ray Drawer | Compute RTO/RPO SLA (`PLATINUM` / `GOLD` / `BREACH`), chronological timeline (`+0m -> +20m`), and W3C `traceparent` proof | [`0trust.dev`](https://github.com/c2pig/0trust.dev) (`src/contracts/resilienceContract.ts`, `src/components/XRayTelemetryDrawer.tsx`) | `$0.00` Guided Sandbox + `_middleware.ts` OTLP Trace Context |
+| **Phase 1 (Discovery · Seat 1 SRE)**: Crisis Injection & Blast Radius | Simulate ransomware, region+IdP outage (`503`), or insider tamper across 5 infrastructure tiers | [`0trust-lab-resilience-tabletop`](https://github.com/c2pig/0trust-lab-resilience-tabletop) (`src/engine/resilienceTabletopEngine.ts`) | `0trust-lab-resilience-tabletop/infra/terraform` |
+| **Phase 2 (Understanding · Edge API)**: R2 Object Lock WORM Probe | Probe R2 immutability via `POST /api/resilience-tabletop/probe-delete` (`200 R2_UNLOCKED_RISK` vs `403 ObjectLockComplianceViolation`) | [`0trust-lab-resilience-tabletop`](https://github.com/c2pig/0trust-lab-resilience-tabletop) (`server/routes/probe-delete.ts`) | `managed-infrastructure` + Cloudflare R2 / GCS Object Retention + `STATE_KV` (`1h TTL`) |
+| **Phase 3 (Practice · Seat 1 SRE ↔ Seat 2 CISO)**: 2-of-2 FIDO2 Co-Sign & Failover | Harden vulnerable Stage 2 defaults, promote Warm-Standby (`quorum >= 2`), and co-sign 2-of-2 FIDO2 out-of-band | [`0trust-lab-resilience-tabletop`](https://github.com/c2pig/0trust-lab-resilience-tabletop) + `@c2pig/lab-shell` (`RoleSwitcherBar`) | Cloudflare Load Balancer + Hardware WebAuthn / FIDO2 |
+| **Phase 4 (Reflection)**: Deterministic Scorecard & Sticky X-Ray Drawer | Compute RTO/RPO SLA (`PLATINUM` / `GOLD` / `BREACH`), chronological timeline (`+0m -> +20m`), and W3C `traceparent` proof | [`0trust-lab-resilience-tabletop`](https://github.com/c2pig/0trust-lab-resilience-tabletop) + `@c2pig/lab-shell` (`XRayTelemetryDrawer`) | `$0.00` Guided Sandbox + `@c2pig/lab-runtime` OTLP Trace Context |
 
 ---
 
@@ -74,7 +74,7 @@ flowchart TB
 
 1. **Vulnerable Stage 2 Safe-to-Fail Defaults**:
    - Stage 2 initializes in a vulnerable baseline (`R2_GOVERNANCE_OR_UNLOCKED`, `COLD_REBUILD`, `1` health probe, `SINGLE_ADMIN_BYPASS`) so learners can experience real failure modes (`HTTP 200 R2_UNLOCKED_RISK`, `HTTP 403 BREAK_GLASS_QUORUM_REQUIRED`, `SLA_BREACHED`) before hardening controls.
-2. **Cloudflare R2 Object Lock (`COMPLIANCE` mode via `POST /api/resilience/probe-delete`)**:
+2. **Cloudflare R2 Object Lock (`COMPLIANCE` mode via `POST /api/resilience-tabletop/probe-delete`)**:
    - Session state is isolated in `STATE_KV` under `lab9:resilience:<sessionId>` with `expirationTtl: 3600` (`1h TTL`) and mirrored by a deterministic browser fallback for `vite dev`.
    - Any `DELETE`, `BYPASS_GOVERNANCE`, or retention-shortening call when `COMPLIANCE` mode is active fails closed with **`403 ObjectLockComplianceViolation`** (`R2_IMMUTABILITY_HELD`, `RPO = 5m`).
 3. **Warm-Standby Failover Quorum**:

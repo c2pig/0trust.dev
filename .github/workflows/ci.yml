@@ -70,11 +70,6 @@ jobs:
           GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
         run: node scripts/validate-lab-manifests.mjs
 
-      - name: Check Lab Shell Sync (Remote)
-        env:
-          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
-        run: node scripts/sync-lab-shell.mjs --check --remote
-
       - name: Terraform Format & Validate
         run: |
           terraform -chdir=infra/terraform fmt -check

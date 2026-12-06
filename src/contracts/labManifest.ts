@@ -144,7 +144,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       '/api/agentic-transaction/exchange',
       '/api/agentic-transaction/execute',
       '/api/agentic-transaction/approve',
-      '/api/state'
+      '/api/agentic-transaction/state'
     ],
     kvPrefixes: ['lab2:agentic:', 'lab2:cap:', 'playground:v1:'],
     infraDependencies: [
@@ -208,7 +208,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
       'Simulate ransomware and primary IdP outages with immutable R2 Object Lock, 2-of-2 break-glass quorum, and live RTO/RPO scoring.',
     repo: 'c2pig/0trust-lab-resilience-tabletop',
     routePath: '/resilience-tabletop',
-    apiPrefix: '/api/resilience',
+    apiPrefix: '/api/resilience-tabletop',
     standaloneUrl: 'https://lab.0trust.dev/resilience-tabletop',
     localDevPort: 5177,
     archetype: 'B',
@@ -226,7 +226,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
         appLabel: '2-of-2 Break-Glass Hardware Vault'
       }
     ],
-    apiEndpoints: ['/api/resilience/probe-delete'],
+    apiEndpoints: ['/api/resilience-tabletop/probe-delete'],
     kvPrefixes: ['lab9:resilience:'],
     infraDependencies: [
       'managed-infrastructure/modules/cloudflare-pages-lab',
