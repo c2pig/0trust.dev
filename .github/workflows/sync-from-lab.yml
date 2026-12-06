@@ -35,6 +35,8 @@ jobs:
           DISPATCH_REPO: ${{ github.event.client_payload.repo || github.event.inputs.lab_repo }}
           DISPATCH_SHA: ${{ github.event.client_payload.sha }}
           DISPATCH_FILES: ${{ github.event.client_payload.changed_files }}
+          DISPATCH_MANIFEST_B64: ${{ github.event.client_payload.manifest_b64 }}
+          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
         run: |
           if [ -n "$DISPATCH_REPO" ]; then
             echo "Triggered for lab repo: $DISPATCH_REPO (sha: ${DISPATCH_SHA:-n/a})"
@@ -47,6 +49,7 @@ jobs:
       - name: Verify @0trust/lab-shell parity across labs
         env:
           DISPATCH_REPO: ${{ github.event.client_payload.repo || github.event.inputs.lab_repo }}
+          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
         run: |
           if [ -n "$DISPATCH_REPO" ]; then
             node scripts/sync-lab-shell.mjs --check --remote --repo "$DISPATCH_REPO"

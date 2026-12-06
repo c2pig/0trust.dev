@@ -35,6 +35,7 @@ export interface LabManifest {
   apiEndpoints: string[];
   kvPrefixes: string[];
   infraDependencies: string[];
+  visibility?: 'public' | 'private';
   diagrams: {
     localArchitectureMd: string;
     topdownSvg?: string;
@@ -446,6 +447,10 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     }
   }
 };
+
+export function isLabPublic(manifest: Pick<LabManifest, 'visibility'>): boolean {
+  return manifest.visibility !== 'private';
+}
 
 export function resolveLabTargetUrl(manifest: LabManifest): string {
   if (typeof window === 'undefined') {

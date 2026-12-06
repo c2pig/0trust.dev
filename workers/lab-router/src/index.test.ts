@@ -1279,4 +1279,24 @@ describe('0trust-lab-router worker', () => {
       assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-journey/config');
     });
   });
+
+  describe('LabManifest visibility & router retention', () => {
+    it('treats omitted visibility as public, filters private labs from public UI helper, and retains router targets for all labs', async () => {
+      const { LIVE_LAB_MANIFESTS, isLabPublic } = await import('../../../src/contracts/labManifest.ts');
+      const { buildLabRoutes } = await import('./index.ts');
+
+      assert.equal(isLabPublic({}), true);
+      assert.equal(isLabPublic({ visibility: 'public' }), true);
+      assert.equal(isLabPublic({ visibility: 'private' }), false);
+
+      const routes = buildLabRoutes({});
+      assert.equal(routes.length, Object.keys(LIVE_LAB_MANIFESTS).length);
+      for (const manifest of Object.values(LIVE_LAB_MANIFESTS)) {
+        assert.ok(
+          routes.some((r) => r.slug === manifest.id && r.apiPrefix === manifest.apiPrefix),
+          `Expected router to preserve route for ${manifest.id}`
+        );
+      }
+    });
+  });
 });

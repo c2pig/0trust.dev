@@ -1,7 +1,13 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { onRequest, resolveServiceName, type EdgeMiddlewareEnv } from './_middleware.ts';
-import { redactAuthHeader } from './_telemetry.ts';
+import {
+  buildOtlpLogPayload,
+  buildOtlpTracePayload,
+  redactAuthHeader,
+  redactSensitiveStrings,
+  sanitizeErrorMessage
+} from './_telemetry.ts';
 import { onRequestPost as resetOnRequestPost } from './admin/reset.ts';
 
 interface CapturedOtlpCall {
@@ -365,4 +371,145 @@ describe('functions/api/_middleware.ts OTLP observability', () => {
     const body2 = (await resWhitespace.json()) as { _telemetry: { otlp_export: string } };
     assert.equal(body2._telemetry.otlp_export, 'in-lab-only');
   });
+
+  it('redactSensitiveStrings() and sanitizeErrorMessage() scrub JWTs, Bearer/Basic, custom Authorization, PEM blocks, and query/JSON/colon secrets', () => {
+    const secretJwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiJ9.SuperSecretJwtSignature999';
+    const secretPem =
+      '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7\n-----END PRIVATE KEY-----';
+
+    const raw = [
+      `jwt=${secretJwt}`,
+      'Bearer tok_live_secret_abc123XYZ',
+      'Basic dXNlcjpzdXBlcnNlY3JldA==',
+      'Authorization: ApiKey custom-auth-secret-999',
+      secretPem,
+      'client_secret=cs_live_verysecret_42',
+      'private_key=pk_secret_val',
+      'id_token=id_tok_secret_1',
+      'pwd=super_pwd',
+      '{"api_key":"ak_live_987654","password":"pw_secret_value"}',
+      'token: colon_secret_456'
+    ].join(' ');
+
+    const result = redactSensitiveStrings(raw);
+    assert.equal(result.changed, true);
+    for (const leaked of [
+      'SuperSecretJwtSignature999',
+      'tok_live_secret_abc123XYZ',
+      'dXNlcjpzdXBlcnNlY3JldA==',
+      'custom-auth-secret-999',
+      'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7',
+      'cs_live_verysecret_42',
+      'pk_secret_val',
+      'id_tok_secret_1',
+      'super_pwd',
+      'ak_live_987654',
+      'pw_secret_value',
+      'colon_secret_456'
+    ]) {
+      assert.ok(!result.redacted.includes(leaked), `Expected secret to be redacted: ${leaked}`);
+    }
+    assert.ok(result.redacted.includes('***REDACTED_PEM***'));
+    assert.ok(result.redacted.includes('Bearer ***REDACTED***'));
+    assert.ok(result.redacted.includes('Basic ***REDACTED***'));
+    assert.ok(result.redacted.includes('client_secret=***REDACTED***'));
+    assert.ok(result.redacted.includes('"api_key":"***REDACTED***"'));
+    assert.ok(result.redacted.includes('token: ***REDACTED***'));
+
+    // Idempotent on already-redacted and clean strings
+    const secondPass = redactSensitiveStrings(result.redacted);
+    assert.equal(secondPass.changed, false);
+    assert.equal(secondPass.redacted, result.redacted);
+    assert.deepEqual(redactSensitiveStrings('healthy request'), {
+      redacted: 'healthy request',
+      changed: false
+    });
+
+    assert.equal(sanitizeErrorMessage(null), '');
+    assert.equal(sanitizeErrorMessage(undefined), '');
+    assert.equal(
+      sanitizeErrorMessage(new Error('Failed with Bearer err_secret_777&token=tok_999')),
+      'Failed with Bearer ***REDACTED***&token=***REDACTED***'
+    );
+  });
+
+  it('scrubs non-JWT secrets in buildOtlpTracePayload, buildOtlpLogPayload, and middleware console.error', async () => {
+    const rawError =
+      'Upstream failed: Bearer secret_bearer_999 client_secret=cs_secret_111 {"password":"pw_secret_222"}';
+
+    const tracePayload = buildOtlpTracePayload({
+      serviceName: '0trust-dev-edge',
+      scopeName: 'test',
+      traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+      spanId: '00f067aa0ba902b7',
+      method: 'POST',
+      path: '/api/crash',
+      status: 500,
+      latencyMs: 12,
+      sessionId: 'sess-1',
+      redactionApplied: false,
+      startUnixNano: '1000',
+      endUnixNano: '2000',
+      errorMessage: rawError
+    });
+    const traceJson = JSON.stringify(tracePayload);
+    assert.ok(!traceJson.includes('secret_bearer_999'));
+    assert.ok(!traceJson.includes('cs_secret_111'));
+    assert.ok(!traceJson.includes('pw_secret_222'));
+    assert.equal(
+      tracePayload.resourceSpans[0].scopeSpans[0].spans[0].attributes.find(
+        (a: any) => a.key === '0trust.redaction_applied'
+      )?.value.boolValue,
+      true
+    );
+
+    const logPayload = buildOtlpLogPayload({
+      serviceName: '0trust-dev-edge',
+      scopeName: 'test',
+      traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+      spanId: '00f067aa0ba902b7',
+      method: 'POST',
+      path: '/api/crash?token=query_tok_secret',
+      status: 500,
+      latencyMs: 12,
+      sessionId: 'sess-1',
+      redactionApplied: false,
+      endUnixNano: '2000',
+      errorMessage: rawError
+    });
+    const logJson = JSON.stringify(logPayload);
+    assert.ok(!logJson.includes('secret_bearer_999'));
+    assert.ok(!logJson.includes('cs_secret_111'));
+    assert.ok(!logJson.includes('pw_secret_222'));
+    assert.ok(!logJson.includes('query_tok_secret'));
+
+    const capturedErrors: string[] = [];
+    const originalConsoleError = console.error;
+    console.error = (...args: unknown[]) => {
+      capturedErrors.push(args.map((a) => String(a)).join(' '));
+    };
+
+    try {
+      const waits: Promise<unknown>[] = [];
+      const res = await onRequest({
+        request: new Request('https://0trust.dev/api/crash'),
+        env: { OTLP_ENDPOINT: 'https://otlp.example.com/otlp' },
+        next: async () => {
+          throw new Error(rawError);
+        },
+        waitUntil: (p) => waits.push(p)
+      });
+      await Promise.all(waits);
+
+      assert.equal(res.status, 500);
+      assert.equal(capturedErrors.length, 1);
+      assert.ok(!capturedErrors[0].includes('secret_bearer_999'));
+      assert.ok(!capturedErrors[0].includes('cs_secret_111'));
+      assert.ok(!capturedErrors[0].includes('pw_secret_222'));
+      assert.ok(capturedErrors[0].includes('***REDACTED***'));
+    } finally {
+      console.error = originalConsoleError;
+    }
+  });
 });
+

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { LIVE_LAB_MANIFESTS, type LabManifest } from '../../contracts/labManifest';
+import { LIVE_LAB_MANIFESTS, isLabPublic, type LabManifest } from '../../contracts/labManifest';
 import type { CaseStudyId } from './HomeModals';
 
 export interface LabCatalogSectionProps {
@@ -127,11 +127,16 @@ export const LabCatalogSection: React.FC<LabCatalogSectionProps> = ({
   onLaunchLab,
   onSelectCaseStudy
 }) => {
+  const visibleTracks = LEARNING_TRACKS.map((track) => ({
+    ...track,
+    labs: track.labs.filter((entry) => isLabPublic(LIVE_LAB_MANIFESTS[entry.id]))
+  })).filter((track) => track.labs.length > 0);
+
   return (
     <section aria-label="Zero Trust Learning Tracks">
       <nav className="home-track-index" aria-label="Jump to learning track">
         <span className="home-track-index-label">Tracks</span>
-        {LEARNING_TRACKS.map((track) => (
+        {visibleTracks.map((track) => (
           <a key={track.id} href={`#${track.id}`} className="home-track-jump">
             {track.shortLabel}
           </a>
@@ -139,7 +144,7 @@ export const LabCatalogSection: React.FC<LabCatalogSectionProps> = ({
       </nav>
 
       <div className="home-tracks-list">
-        {LEARNING_TRACKS.map((track) => (
+        {visibleTracks.map((track) => (
           <section
             key={track.id}
             id={track.id}
@@ -156,7 +161,9 @@ export const LabCatalogSection: React.FC<LabCatalogSectionProps> = ({
                 </div>
                 <p className="home-track-summary">{track.summary}</p>
               </div>
-              <span className="home-track-count">{track.labs.length} labs</span>
+              <span className="home-track-count">
+                {track.labs.length} {track.labs.length === 1 ? 'lab' : 'labs'}
+              </span>
             </div>
 
             <div className="home-lab-grid">
