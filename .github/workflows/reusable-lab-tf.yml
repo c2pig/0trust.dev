@@ -49,6 +49,8 @@ on:
       CLOUD_RUN_IMAGE:
         required: false
 
+permissions: {}
+
 jobs:
   validate:
     name: Terraform Format & Validate
@@ -60,11 +62,18 @@ jobs:
       run:
         working-directory: ${{ inputs.working_directory }}
     steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: ${{ inputs.terraform_version }}
 
@@ -91,7 +100,7 @@ jobs:
 
   plan:
     name: Terraform Plan
-    if: inputs.action == 'plan'
+    if: inputs.action == 'plan' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -110,17 +119,24 @@ jobs:
       TF_VAR_otlp_auth_header_secret_id: ${{ secrets.OTLP_AUTH_HEADER_SECRET_ID }}
       TF_VAR_cloud_run_image: ${{ secrets.CLOUD_RUN_IMAGE }}
     steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Authenticate to Google Cloud (WIF OIDC)
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
         with:
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
           service_account: ${{ secrets.GCP_DEPLOYER_SA }}
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: ${{ inputs.terraform_version }}
 
@@ -139,7 +155,7 @@ jobs:
 
   apply:
     name: Terraform Apply
-    if: inputs.action == 'apply'
+    if: inputs.action == 'apply' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     permissions:
@@ -159,17 +175,24 @@ jobs:
       TF_VAR_otlp_auth_header_secret_id: ${{ secrets.OTLP_AUTH_HEADER_SECRET_ID }}
       TF_VAR_cloud_run_image: ${{ secrets.CLOUD_RUN_IMAGE }}
     steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Authenticate to Google Cloud (WIF OIDC)
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
         with:
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
           service_account: ${{ secrets.GCP_DEPLOYER_SA }}
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: ${{ inputs.terraform_version }}
 
