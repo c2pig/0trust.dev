@@ -207,7 +207,7 @@ jobs:
 
   sync-to-hub:
     name: Notify c2pig/0trust.dev (repository_dispatch)
-    if: inputs.enable_sync_to_hub && secrets.HUB_DISPATCH_TOKEN != ''
+    if: inputs.enable_sync_to_hub
     needs: [deploy-pages, deploy-cloudrun]
     runs-on: ubuntu-latest
     permissions:
@@ -223,6 +223,10 @@ jobs:
           HUB_DISPATCH_TOKEN: ${{ secrets.HUB_DISPATCH_TOKEN }}
           LAB_ID: ${{ inputs.lab_slug }}
         run: |
+          if [ -z "$HUB_DISPATCH_TOKEN" ]; then
+            echo "::warning::HUB_DISPATCH_TOKEN secret is not configured; skipping cross-repo repository_dispatch to c2pig/0trust.dev."
+            exit 0
+          fi
           if [ ! -f lab.manifest.json ]; then
             echo "No lab.manifest.json found; skipping hub dispatch."
             exit 0
