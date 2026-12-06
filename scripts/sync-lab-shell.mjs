@@ -57,8 +57,7 @@ const DIRECT_SYNC_FILES = [
   'src/shell/index.ts',
   'src/styles/tokens.css',
   'src/styles/shell.css',
-  'src/styles/campus.css',
-  'src/index.css',
+  // Hub-only styles moved to src/styles/workbench.css in Wave 3; lab repos drop campus.css in Wave 5
   'functions/api/_middleware.ts',
   'functions/api/_telemetry.ts'
 ].map((relPath) => ({ source: relPath, target: relPath }));

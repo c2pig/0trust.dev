@@ -10,9 +10,9 @@ Clean light-mode portfolio hub leading into title-only adaptive labs governed by
 
 ```mermaid
 flowchart LR
-    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage + CampusPage + labManifest.ts SSoT)"]
+    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage + LabDirectoryPage + labManifest.ts SSoT)"]
         Hero["Home: Zero Trust Interactive Labs (4 Learning Tracks)"]
-        Campus["Zero Trust Lab Marketplace (lab.0trust.dev · 9-Booth 3D SVG + Identity & Badging Desk)"]
+        Labs["Security Operations Lab Directory (lab.0trust.dev · LabTopologyMap SVG + JIT Access Enrollment)"]
         Agentic["Controlled AI Financial Actions (lab.0trust.dev/agentic-transaction)"]
         Workforce["Workforce Identity Lifecycle (lab.0trust.dev/workforce-journey)"]
         SecopsRes["AI Supply Chain & Runtime Kill Switch (lab.0trust.dev/secops-resilience)"]
@@ -62,7 +62,7 @@ flowchart TD
     subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + 9 Lab Static SPAs)"]
         DNS["Cloudflare DNS (0trust.dev, www, lab.0trust.dev)"]
         Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Derives routes from LIVE_LAB_MANIFESTS (apiPrefix, including visibility: private) + imports functions/api/_telemetry.ts<br/>Splits static SPA -> *.pages.dev (CF Access Service Token) & /api/* -> *.run.app (with *.pages.dev fallback)<br/>Verifies Cf-Access-Jwt-Assertion via Cloudflare JWKS + exposes GET /api/campus/me (strips/injects X-Campus-User-*)<br/>Cloudflare Turnstile siteverify + SQLite Durable Object LabLeaseDO (5m hard-cap single-session lock + per-lease/daily quota)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, X-Lab-Router-Secret (Cloud Run only)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces & /v1/logs (0trust-lab-router)"]
-        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + CampusPage + labManifest.ts SSoT · filters visibility: private)"]
+        Pages["Master Hub Pages (c2pig/0trust.dev: HomePage + LabDirectoryPage + labManifest.ts SSoT · filters visibility: private)"]
         MW["Portable Middleware: functions/api/_middleware.ts + _telemetry.ts (W3C traceparent + Non-JWT/JWT/PEM/Secret Redactor + OTLP /v1/traces & /v1/logs)"]
         LabPages["9 Lab Static SPAs (0trust-lab-*.pages.dev · Locked to Router Service Token)<br/>workforce-journey · agentic-transaction · secops-resilience · devsecops-gatekeeper<br/>sase-tunnel · secops-soar · data-byok · grc-compliance · resilience-tabletop"]
         FnReset["Master Hub Function: /api/admin/reset (WebCrypto Firestore REST + legacy STATE_KV dual-write)"]
@@ -99,7 +99,7 @@ flowchart TD
     ResetWF --> FnReset
 ```
 
-> **Canonical Shell & Runtime Sync (`scripts/sync-lab-shell.mjs`):** `0trust.dev` is the Single Source of Truth for `@0trust/lab-shell` (`LabLeaseGuard.tsx`, `RoleSwitcherBar.tsx`, `XRayTelemetryDrawer.tsx`, `components/ds/*`, `src/shell/index.ts`, `src/styles/{tokens,shell,campus}.css`, `src/index.css`), portable OTLP middleware (`functions/api/_middleware.ts`, `functions/api/_telemetry.ts`), and Cloud Run runtime templates (`templates/lab-runtime/{kvAdapter,origin,runtime,index}.ts`, `Dockerfile` excluding `0trust-lab-devsecops-gatekeeper` which bundles `./policies`). `ci.yml` enforces `Check Lab Shell Sync (Remote)` without `continue-on-error`, and both `validate-lab-manifests.mjs` and `sync-lab-shell.mjs` support `manifest_b64` / `GH_READ_TOKEN` while skipping unreachable private repos gracefully. `LabManifest.visibility` (`'public' | 'private'`, defaulting to `'public'`) hides private labs from public catalog/campus UI while keeping `0trust-lab-router` routing active.
+> **Canonical Shell & Runtime Sync (`scripts/sync-lab-shell.mjs`):** `0trust.dev` is the Single Source of Truth for `@0trust/lab-shell` (`LabLeaseGuard.tsx`, `RoleSwitcherBar.tsx`, `XRayTelemetryDrawer.tsx`, `components/ds/*`, `src/shell/index.ts`, `src/styles/{tokens,shell}.css`; hub-only directory styles live in `src/styles/workbench.css`), portable OTLP middleware (`functions/api/_middleware.ts`, `functions/api/_telemetry.ts`), and Cloud Run runtime templates (`templates/lab-runtime/{kvAdapter,origin,runtime,index}.ts`, `Dockerfile` excluding `0trust-lab-devsecops-gatekeeper` which bundles `./policies`). `ci.yml` enforces `Check Lab Shell Sync (Remote)` without `continue-on-error`, and both `validate-lab-manifests.mjs` and `sync-lab-shell.mjs` support `manifest_b64` / `GH_READ_TOKEN` while skipping unreachable private repos gracefully. `LabManifest.visibility` (`'public' | 'private'`, defaulting to `'public'`) hides private labs from public catalog/directory UI while keeping `0trust-lab-router` routing active.
 >
 > **Hub & Lab Terraform Remote State & KV Single-Ownership:** The hub stack (`infra/terraform/`) stores remote state in GCS (`gs://0trust-dev-tfstate`, prefix `hub/0trust-dev`) and authenticates via keyless GCP Workload Identity Federation OIDC (`sa-tf-0trust-dev`) in `.github/workflows/terraform.yml` (Terraform `1.11.4`, with `apply` gated behind `environment: production` and no unguarded `destroy`). The shared `0trust-dev-state-kv` namespace is owned exclusively by `managed-infrastructure/stacks/global/cloudflare/platform` (`prevent_destroy = true`) and consumed here via `var.state_kv_namespace_id` (preview deployments do not bind production `STATE_KV` unless `preview_state_kv_namespace_id` is explicitly provided). All 9 standalone lab Terraform stacks similarly use `gs://0trust-dev-tfstate` (`prefix = "labs/<slug>"`). See the Operator Runbook in [`managed-infrastructure/docs/state-backends.md`](https://github.com/c2pig/managed-infrastructure/blob/main/docs/state-backends.md).
 >

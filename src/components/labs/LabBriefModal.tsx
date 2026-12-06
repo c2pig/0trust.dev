@@ -1,19 +1,19 @@
 import React from 'react';
 import { resolveLabTargetUrl, type LabManifest } from '../../contracts/labManifest';
 
-export interface BoothModalProps {
+export interface LabBriefModalProps {
   manifest: LabManifest | null;
-  consultantName: string | null;
+  operatorName: string | null;
   onClose: () => void;
-  onOpenBadgingDesk: () => void;
+  onOpenAccessRegistration: () => void;
   onLaunchLab: (labId: LabManifest['id']) => void;
 }
 
-export const BoothModal: React.FC<BoothModalProps> = ({
+export const LabBriefModal: React.FC<LabBriefModalProps> = ({
   manifest,
-  consultantName,
+  operatorName,
   onClose,
-  onOpenBadgingDesk,
+  onOpenAccessRegistration,
   onLaunchLab
 }) => {
   if (!manifest) return null;
@@ -26,28 +26,28 @@ export const BoothModal: React.FC<BoothModalProps> = ({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="campus-booth-modal-title"
+      aria-labelledby="lab-brief-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="campus-modal-card">
-        <div className={`campus-modal-head ${isSecOps ? 'is-teal' : ''}`}>
+      <div className="workbench-modal-card">
+        <div className={`workbench-modal-head ${isSecOps ? 'is-teal' : ''}`}>
           <div>
-            <div className="campus-modal-eyebrow">
-              {manifest.domainLabel} ·{' '}
-              {isSecOps ? 'Aisle B · SecOps & CISO' : 'Aisle A · Security & Governance'}
+            <div className="workbench-modal-eyebrow">
+              <code>{manifest.id}</code> · {manifest.domainLabel} ·{' '}
+              {isSecOps ? 'Track B · SecOps & CISO' : 'Track A · Security & Governance'}
             </div>
-            <h2 id="campus-booth-modal-title" className="campus-modal-title">
+            <h2 id="lab-brief-modal-title" className="workbench-modal-title">
               {manifest.title}
             </h2>
           </div>
-          <button type="button" className="campus-btn-close" onClick={onClose}>
-            Exit Booth
+          <button type="button" className="workbench-btn-close" onClick={onClose}>
+            Close
           </button>
         </div>
 
-        <div className="campus-modal-body">
+        <div className="workbench-modal-body">
           <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
             {manifest.description}
           </p>
@@ -70,18 +70,18 @@ export const BoothModal: React.FC<BoothModalProps> = ({
               </span>
             </div>
 
-            <div className="campus-seat-list">
+            <div className="workbench-seat-list">
               {manifest.seats.map((seat) => {
                 const isPrimary = seat.id === manifest.primarySecuritySeatId;
 
                 return (
-                  <div key={seat.id} className={`campus-seat-row ${isPrimary ? 'is-primary' : ''}`}>
+                  <div key={seat.id} className={`workbench-seat-row ${isPrimary ? 'is-primary' : ''}`}>
                     <div>
                       <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                         {isPrimary ? (
-                          consultantName ? (
+                          operatorName ? (
                             <>
-                              {consultantName} (You) ·{' '}
+                              {operatorName} (You) ·{' '}
                               <span style={{ color: 'var(--accent-primary-ink)' }}>
                                 {seat.roleLabel}
                               </span>
@@ -107,7 +107,7 @@ export const BoothModal: React.FC<BoothModalProps> = ({
                         Console: {seat.appLabel}
                       </div>
                     </div>
-                    <span className="campus-seat-tag">
+                    <span className="workbench-seat-tag">
                       {isPrimary ? 'Your Defender Console' : 'Simulation Trigger'}
                     </span>
                   </div>
@@ -133,17 +133,17 @@ export const BoothModal: React.FC<BoothModalProps> = ({
             <span>
               Endpoint: <code style={{ fontFamily: 'var(--font-mono)' }}>{targetUrl}</code>
             </span>
-            <span>{consultantName ? `Badge Active (${consultantName})` : 'Registration required (12h access pass)'}</span>
+            <span>{operatorName ? `Pass Active (${operatorName})` : 'Registration required (12h access pass)'}</span>
           </div>
 
-          <div className="campus-modal-footer">
-            {!consultantName ? (
+          <div className="workbench-modal-footer">
+            {!operatorName ? (
               <button
                 type="button"
-                className="campus-btn-ghost"
+                className="workbench-btn-ghost"
                 onClick={() => {
                   onClose();
-                  onOpenBadgingDesk();
+                  onOpenAccessRegistration();
                 }}
               >
                 Register for 12h Access Pass
@@ -160,7 +160,7 @@ export const BoothModal: React.FC<BoothModalProps> = ({
                   borderRadius: '8px'
                 }}
               >
-                Cleared as {consultantName}
+                Cleared as {operatorName}
               </span>
             )}
             <button

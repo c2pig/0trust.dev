@@ -1,23 +1,26 @@
 import React, { useState } from 'react';
 
-export interface BadgingDeskModalProps {
+export interface AccessRegistrationModalProps {
   isOpen: boolean;
-  consultantName: string | null;
+  operatorName: string | null;
   onClose: () => void;
   onPreviewBadge: (name: string | null) => void;
 }
 
-const BADGING_DESK_URL =
+const ACCESS_ENROLLMENT_URL =
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-    ?.VITE_BADGING_DESK_URL ?? '';
+    ?.VITE_ACCESS_ENROLLMENT_URL ??
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_BADGING_DESK_URL ??
+  '';
 
-export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
+export const AccessRegistrationModal: React.FC<AccessRegistrationModalProps> = ({
   isOpen,
-  consultantName,
+  operatorName,
   onClose,
   onPreviewBadge
 }) => {
-  const [previewInput, setPreviewInput] = useState(consultantName ?? '');
+  const [previewInput, setPreviewInput] = useState(operatorName ?? '');
 
   if (!isOpen) return null;
 
@@ -34,28 +37,28 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="badging-desk-modal-title"
+      aria-labelledby="access-registration-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="campus-modal-card" style={{ maxWidth: '540px' }}>
-        <div className="campus-modal-head">
+      <div className="workbench-modal-card" style={{ maxWidth: '540px' }}>
+        <div className="workbench-modal-head">
           <div>
-            <div className="campus-modal-eyebrow">Check-In · Center Island</div>
-            <h2 id="badging-desk-modal-title" className="campus-modal-title">
-              Identity &amp; Badging Desk
+            <div className="workbench-modal-eyebrow">JIT Access Enrollment · 12h Session</div>
+            <h2 id="access-registration-modal-title" className="workbench-modal-title">
+              JIT Access Enrollment
             </h2>
           </div>
-          <button type="button" className="campus-btn-close" onClick={onClose}>
+          <button type="button" className="workbench-btn-close" onClick={onClose}>
             Close
           </button>
         </div>
 
-        <div className="campus-modal-body">
+        <div className="workbench-modal-body">
           <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-            Check in as a <strong style={{ color: 'var(--text-primary)' }}>12-Hour Contingent Security Consultant</strong>.
-            Your ephemeral clearance badge lets you step into all 9 lab stations with your verified name on every defender console.
+            Enroll as a <strong style={{ color: 'var(--text-primary)' }}>12-Hour Ephemeral Operator</strong>.
+            Your ephemeral clearance pass lets you step into all 9 labs with your verified name on every defender console.
           </p>
 
           <div
@@ -78,13 +81,13 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
             after 12 hours.
           </div>
 
-          {BADGING_DESK_URL ? (
-            <div className="campus-modal-footer">
-              <button type="button" className="campus-btn-ghost" onClick={onClose}>
+          {ACCESS_ENROLLMENT_URL ? (
+            <div className="workbench-modal-footer">
+              <button type="button" className="workbench-btn-ghost" onClick={onClose}>
                 Cancel
               </button>
               <a
-                href={BADGING_DESK_URL}
+                href={ACCESS_ENROLLMENT_URL}
                 className="btn btn-primary"
                 style={{ textDecoration: 'none' }}
               >
@@ -94,14 +97,14 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
           ) : (
             <form onSubmit={handlePreviewSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <label
-                htmlFor="campus-preview-name"
+                htmlFor="workbench-preview-name"
                 style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-primary)' }}
               >
-                Simulate Consultant Name on Lab Floor
+                Simulate Operator Name in Lab Topology
               </label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <input
-                  id="campus-preview-name"
+                  id="workbench-preview-name"
                   type="text"
                   value={previewInput}
                   onChange={(e) => setPreviewInput(e.target.value)}
@@ -119,10 +122,10 @@ export const BadgingDeskModal: React.FC<BadgingDeskModalProps> = ({
                 <button type="submit" className="btn btn-primary">
                   Apply Name
                 </button>
-                {consultantName && (
+                {operatorName && (
                   <button
                     type="button"
-                    className="campus-btn-ghost"
+                    className="workbench-btn-ghost"
                     onClick={() => {
                       onPreviewBadge(null);
                       setPreviewInput('');

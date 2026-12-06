@@ -9,7 +9,6 @@ export interface LabCatalogSectionProps {
 }
 
 interface LabSyllabusEntry {
-  num: string;
   id: LabManifest['id'];
   rolePlayDescription: string;
   caseStudyId?: CaseStudyId;
@@ -27,21 +26,19 @@ interface LearningTrack {
 const LEARNING_TRACKS: LearningTrack[] = [
   {
     id: 'track-identity-ai',
-    index: 'Track 01',
-    shortLabel: '01 Identity & Agentic AI',
+    index: 'Track A',
+    shortLabel: 'Identity & Agentic AI',
     title: 'Identity & Agentic AI',
     summary:
       'Scoping human and autonomous agent privileges with short-lived credentials, policy guardrails, and instant revocation.',
     labs: [
       {
-        num: '01',
         id: 'workforce-journey',
         rolePlayDescription:
           'In this lab, you switch between Finance Ops, a Manager, and SecOps—requesting a 15-minute JIT privilege, enforcing Separation of Duties, and triggering instant Universal Logout (CAEP).',
         caseStudyId: 'workforce'
       },
       {
-        num: '02',
         id: 'agentic-transaction',
         rolePlayDescription:
           'In this lab, you step into Sales Ops, AI Security, and Finance Manager roles—delegating scoped OBO tokens to an AI copilot, inspecting MCP guardrails, and signing off high-value orders.'
@@ -50,20 +47,18 @@ const LEARNING_TRACKS: LearningTrack[] = [
   },
   {
     id: 'track-build-network',
-    index: 'Track 02',
-    shortLabel: '02 Build & Network',
+    index: 'Track B',
+    shortLabel: 'Build & Network',
     title: 'Build & Network Defense',
     summary:
       'Enforcing cryptographic provenance in CI/CD pipelines and removing public ingress at the network edge.',
     labs: [
       {
-        num: '03',
         id: 'devsecops-gatekeeper',
         rolePlayDescription:
           'In this lab, you play both the Release Engineer and AppSec Gatekeeper—triaging poisoned pull requests across Syft SBOM, Gitleaks, and Checkov, then patching OPA/Rego rules for Cosign attestation.'
       },
       {
-        num: '04',
         id: 'sase-tunnel',
         rolePlayDescription:
           'In this lab, you alternate between a Remote Employee and Network Security—testing Cloudflare Access device posture, outbound-only cloudflared tunnels, and Gateway DNS Shadow-AI filtering.'
@@ -72,27 +67,24 @@ const LEARNING_TRACKS: LearningTrack[] = [
   },
   {
     id: 'track-detection-resilience',
-    index: 'Track 03',
-    shortLabel: '03 Detection & Resilience',
+    index: 'Track C',
+    shortLabel: 'Detection & Resilience',
     title: 'Detection, Response & Resilience',
     summary:
       'Detecting runtime compromise, automating containment playbooks, and rehearsing recovery under outage.',
     labs: [
       {
-        num: '05',
         id: 'secops-resilience',
         rolePlayDescription:
           'In this lab, you operate as MLSecOps, SOC Lead, and CISO—verifying CycloneDX AI-BOM hashes, catching canary exfiltration, and co-signing a 3-tier Agentic Kill Switch.',
         caseStudyId: 'supply-chain'
       },
       {
-        num: '06',
         id: 'secops-soar',
         rolePlayDescription:
           'In this lab, you play both a Compromised User and a Tier-2 SOC Analyst—injecting live attack telemetry, matching Sigma rules in real time, and running automated SOAR containment.'
       },
       {
-        num: '07',
         id: 'resilience-tabletop',
         rolePlayDescription:
           'In this lab, you lead recovery as an SRE and CISO co-signer—navigating ransomware and IdP outages with immutable R2 Object Lock, 2-of-2 break-glass quorum, and live RTO/RPO scoring.'
@@ -101,20 +93,18 @@ const LEARNING_TRACKS: LearningTrack[] = [
   },
   {
     id: 'track-data-compliance',
-    index: 'Track 04',
-    shortLabel: '04 Data & Compliance',
+    index: 'Track D',
+    shortLabel: 'Data & Compliance',
     title: 'Data Protection & Compliance',
     summary:
       'Protecting sensitive fields cryptographically at the edge and mapping live posture drift to regulatory controls.',
     labs: [
       {
-        num: '08',
         id: 'data-byok',
         rolePlayDescription:
           'In this lab, you switch across Customer, Data/AI Analyst, and DPO roles—tokenizing PII/PCI at the edge, encrypting with browser WebCrypto keys, and proving irreversible key shredding.'
       },
       {
-        num: '09',
         id: 'grc-compliance',
         rolePlayDescription:
           'In this lab, you work as a Cloud Engineer and GRC Auditor—injecting multi-cloud drift, tracing impact across BNM RMiT, ISO 27001, and NIST CSF 2.0, and enforcing fail-closed evidence checks.'
@@ -179,9 +169,10 @@ export const LabCatalogSection: React.FC<LabCatalogSectionProps> = ({
                   >
                     <div>
                       <div className="home-lab-meta">
-                        <span className="home-lab-domain">
-                          {entry.num} · {manifest.domainLabel}
-                        </span>
+                        <div className="home-lab-badges">
+                          <span className="home-lab-slug">{manifest.id}</span>
+                          <span className="home-lab-domain">{manifest.domainLabel}</span>
+                        </div>
                         <span className="home-lab-roles">
                           {roleCount} {roleCount === 1 ? 'role' : 'roles'}
                         </span>
