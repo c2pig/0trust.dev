@@ -112,7 +112,7 @@
   <!-- ====================================================================== -->
   <rect x="40" y="378" width="1120" height="68" rx="10" fill="#0f172a" />
   <text x="64" y="402" fill="#ffffff" font-size="13.5" font-weight="700">Edge Router &amp; Observability Bus: 0trust-lab-router (lab.0trust.dev/*) + Hono / Edge Middleware</text>
-  <text x="64" y="422" fill="#94a3b8" font-size="10.5">Splits SPA (/{slug}/* → *.pages.dev + Access Service Token) &amp; /api/* (→ *.run.app + X-Lab-Router-Secret) · CF Access (9 Labs) + /api/{auth,campus}/me · OTLP</text>
+  <text x="64" y="422" fill="#94a3b8" font-size="10.5">Splits SPA (/{slug}/* → *.pages.dev + Access Service Token) &amp; /api/* (→ *.run.app + X-Lab-Router-Secret) · CF Access (9 Labs) + /api/auth/me · OTLP</text>
   <rect x="64" y="428" width="292" height="14" rx="3" fill="#1e293b" />
   <text x="70" y="438" fill="#cbd5e1" font-size="8.5" font-family="monospace">repo: c2pig/0trust.dev · workers/lab-router/</text>
   <rect x="978" y="396" width="160" height="28" rx="5" fill="#10b981" />
@@ -204,7 +204,7 @@
   <text x="950" y="666" fill="#78350f" font-size="11.5">• Sticky X-Ray Telemetry Drawer</text>
   <line x1="950" y1="686" x2="1126" y2="686" stroke="#fde68a" />
   <text x="950" y="706" fill="#92400e" font-size="11" font-weight="700">Shell &amp; OTLP Export:</text>
-  <text x="950" y="724" fill="#78350f" font-size="10.5">@0trust/lab-shell (sync script)</text>
+  <text x="950" y="724" fill="#78350f" font-size="10.5">@c2pig/lab-shell (GitHub Pkg)</text>
   <text x="950" y="740" fill="#78350f" font-size="10.5">Grafana Cloud (Tempo + Loki)</text>
   <text x="950" y="766" fill="#b45309" font-size="10.5" font-weight="700">Default on: All Labs (1–9)</text>
 

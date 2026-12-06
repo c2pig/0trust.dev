@@ -1,6 +1,6 @@
 {
   "name": "@c2pig/lab-contracts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared Zero Trust lab manifests, route metadata, visibility helpers, and ecosystem contracts for c2pig/0trust.dev and 0trust-lab-* repositories.",
   "type": "module",
   "main": "./dist/index.js",

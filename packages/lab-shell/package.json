@@ -1,6 +1,6 @@
 {
   "name": "@c2pig/lab-shell",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared Adaptive Lab Shell components (LabLeaseGuard, RoleSwitcherBar, XRayTelemetryDrawer, LabBriefModal, ds/*, useVerifiedUser, shell CSS tokens, and Vite config helper) for c2pig/0trust-lab-* repositories.",
   "type": "module",
   "main": "./dist/index.js",

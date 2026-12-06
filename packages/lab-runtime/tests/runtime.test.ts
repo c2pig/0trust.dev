@@ -81,7 +81,7 @@ describe('@c2pig/lab-runtime', () => {
     assert.equal(res.status, 403);
   });
 
-  it('extracts X-Verified-User-* with X-Campus-User-* fallback', () => {
+  it('extracts X-Verified-User-* headers and ignores legacy X-Campus-User-* headers', () => {
     const both = new Headers({
       'X-Verified-User-Name': 'Alice Verified',
       'X-Verified-User-Email': 'alice@example.com',
@@ -98,8 +98,8 @@ describe('@c2pig/lab-runtime', () => {
       'X-Campus-User-Email': 'bob@example.com'
     });
     assert.deepEqual(resolveVerifiedUserFromHeaders(legacyOnly), {
-      name: 'Legacy Bob',
-      email: 'bob@example.com'
+      name: null,
+      email: null
     });
 
     assert.deepEqual(resolveVerifiedUserFromHeaders(new Headers()), {

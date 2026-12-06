@@ -17,7 +17,7 @@ export { redactJwtSignatures, redactSensitiveStrings, sanitizeErrorMessage };
 
 const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 const DEFAULT_SCOPE_NAME = '@c2pig/lab-runtime/middleware';
-const DEFAULT_SCOPE_VERSION = '0.1.0';
+const DEFAULT_SCOPE_VERSION = '0.2.0';
 
 export interface VerifiedUserHeaders {
   name: string | null;
@@ -26,17 +26,10 @@ export interface VerifiedUserHeaders {
 
 /**
  * Extracts verified user claims injected by 0trust-lab-router.
- * Prefers X-Verified-User-* and falls back to X-Campus-User-* during expand-migrate.
  */
 export function resolveVerifiedUserFromHeaders(headers: Headers): VerifiedUserHeaders {
-  const name =
-    headers.get('X-Verified-User-Name')?.trim() ||
-    headers.get('X-Campus-User-Name')?.trim() ||
-    null;
-  const email =
-    headers.get('X-Verified-User-Email')?.trim() ||
-    headers.get('X-Campus-User-Email')?.trim() ||
-    null;
+  const name = headers.get('X-Verified-User-Name')?.trim() || null;
+  const email = headers.get('X-Verified-User-Email')?.trim() || null;
   return { name, email };
 }
 
