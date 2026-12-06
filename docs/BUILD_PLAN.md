@@ -18,13 +18,14 @@
 | **Sprint 8** | Production Hosting, `0trust.dev` DNS Cutover & Edge Reset API | ✅ **Complete** | Cloudflare Pages + KV + DNS ([Terraform Run](https://github.com/c2pig/0trust.dev/actions/runs/44339578916) · [Deploy Run](https://github.com/c2pig/0trust.dev/actions/runs/44339636621)) |
 | **Sprint 9** | **Value Stream 2** (`/workforce-journey`) | ✅ **Complete** | JML/SCIM/JIT + Cloudflare CASB/SASE + Okta ITP/SSF/CAEP (`0trust-lab-workforce-journey`) |
 | **Sprint 10** | **Value Stream 3** (`/secops-resilience`) | ✅ **Complete** | SLSA L3 / Cosign / AI-BOM + Canary Tripwires + 3-Tier Kill Switch (`0trust-lab-secops-resilience`) |
-| **Sprint 11** | Live Cloud Mode (`☁️ Live Cloud`) & Cross-Repo Contract Sync | 📋 **Planned** | Cloudflare Turnstile + Edge KV 100/day circuit breaker + `repository_dispatch` |
-| **Sprint 12** | **Lab 4**: DevSecOps & Supply-Chain Gatekeeper (`/devsecops-gatekeeper`) | ✅ **Complete** | SBOM (Syft) + SAST/IaC scan + Sigstore Cosign + OPA/Rego admission gate (`0trust-lab-devsecops-gatekeeper`) |
-| **Sprint 13** | **Lab 5**: Zero-Trust SASE & Browser-to-Origin Tunnel (`/sase-tunnel`) | ✅ **Complete** | Cloudflare Access + Tunnel + Gateway DNS filtering (`0trust-lab-sase-tunnel`) |
-| **Sprint 14** | **Lab 6**: Live SecOps Detection & Automated SOAR Playbook (`/secops-soar`) | ✅ **Complete** | Sigma detection + Workers Logs/KV + CAEP/WAF containment (`0trust-lab-secops-soar`) |
+| **Sprint 11** | Live Cloud Mode, `LabLeaseDO` Turnstile & Cross-Repo Contract Sync | ✅ **Complete** | `LabLeaseDO` (`300s` lease + Turnstile) + `sync-to-hub.yml` / `sync-from-lab.yml` |
+| **Sprint 12** | **Lab 4**: DevSecOps & Supply-Chain Gatekeeper (`/devsecops-gatekeeper`) | ✅ **Complete** | SBOM (Syft) + SAST/IaC scan + Sigstore Cosign + OPA/Rego WASM (`0trust-lab-devsecops-gatekeeper`) |
+| **Sprint 13** | **Lab 5**: Zero-Trust SASE & Browser-to-Origin Tunnel (`/sase-tunnel`) | ✅ **Complete** | Cloudflare Access + Tunnel + Gateway DNS DoH filtering (`0trust-lab-sase-tunnel`) |
+| **Sprint 14** | **Lab 6**: Live SecOps Detection & Automated SOAR Playbook (`/secops-soar`) | ✅ **Complete** | Sigma detection + SOAR CAEP/WAF/Kill-Switch containment (`0trust-lab-secops-soar`) |
 | **Sprint 15** | **Lab 7**: Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`) | ✅ **Complete** | Edge DLP/Tokenization + WebCrypto envelope encryption + Tenant key revocation (`$0`) |
-| **Sprint 16** | **Lab 8**: Continuous Compliance & BNM RMiT / ISO 27001 Mapper (`/grc-compliance`) | ✅ **Complete** | Automated posture checks mapped to BNM RMiT, NIST CSF 2.0 & ISO 27001 (`0trust-lab-grc-compliance`) |
-| **Sprint 17** | **Lab 9**: Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`) | ✅ **Complete** | Interactive ransomware/outage tabletop + R2 Object Lock + RTO/RPO scoring (`$0`) |
+| **Sprint 16** | **Lab 8**: Continuous Compliance & BNM RMiT / ISO 27001 Mapper (`/grc-compliance`) | ✅ **Complete** | Automated posture drift mapped to BNM RMiT, NIST CSF 2.0 & ISO 27001 (`0trust-lab-grc-compliance`) |
+| **Sprint 17** | **Lab 9**: Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`) | ✅ **Complete** | Interactive ransomware/outage tabletop + R2/GCS WORM + 2-of-2 FIDO2 (`$0`) |
+| **Waves 1–7** | Model 1 Split, Cloud Run + Firestore, `@c2pig/*` Packages, CF Access & Onboarding | ✅ **Complete** | `@c2pig/lab-{contracts,shell,runtime}` (`0.2.0`), `0trust-lab-router`, `0trust-lab-template`, `ONBOARDING.md` |
 
 ---
 
@@ -38,85 +39,20 @@
 - [x] **Sprint 5 (`agent-governance`)**: Declarative JSON policies (`tool-allowlist`, `dlp-classification`, `hitl-thresholds`), Python MCP interceptor, OpenTelemetry traces, 7 passing evals.
 - [x] **Sprint 6 (`now-erp-overlay-app`)**: Merged ServiceNow Fluent TypeScript app (`x_ent_erp_ovl`), verified `npm run typecheck && npm run build`, elevated README with SigV4 & HITL invariants.
 
-### ✅ Completed: Sprint 7 — `0trust.dev` Web App & Value Stream 1
-- [x] Consolidated 9 security capabilities into **3 End-to-End Value Streams** in [`docs/EXPERIENCE_BLUEPRINT.md`](EXPERIENCE_BLUEPRINT.md).
-- [x] Scaffolded Vite + React + TypeScript application in `0trust.dev` with Vanilla CSS dark-mode engineering design system ([`src/index.css`](../src/index.css)).
-- [x] Built Master Portfolio Hub (`HomePage.tsx`) with Value-Stream cards, 9-repo catalog, and Operating Model & IaC Contract Modal (`InfraContractModal.tsx`).
-- [x] Built **Value Stream 1: Autonomous Agent Transaction (`/#/agentic-transaction`)** uniting:
-  - Stage 1: Okta ID-JAG (`oauth-id-jag+jwt`) + GCP $\leftrightarrow$ AWS OBO token exchange + 3 Confused Deputy attacks.
-  - Stage 2: MCP Policy Interceptor synced with `agent-governance/policies/*.json` + RBAC/DLP/HITL tests.
-  - Stage 3: ServiceNow Order-to-Cash 5-stage workspace + AWS SigV4 Bedrock audit + authenticated callback release gate + dual `sys_audit` & `x_ent_erp_ovl_audit_events` trails.
-- [x] Added GitHub Actions CI/CD ([`deploy.yml`](../.github/workflows/deploy.yml)) and Sunday `00:00 UTC` weekly reset workflow ([`weekly-reset.yml`](../.github/workflows/weekly-reset.yml)).
+### ✅ Completed: Hub, Production Hosting & All 9 Standalone Labs (Sprints 7–17)
+- [x] **Sprint 7–8 (`0trust.dev` + Lab 2)**: Master Hub SPA, Design System, `/api/admin/reset`, Cloudflare Pages + DNS (`https://0trust.dev`), and Lab 2 (`/agentic-transaction`).
+- [x] **Sprint 9 (Lab 1 · `/workforce-journey`)**: SCIM 2.0 JML/SoD, vendored 15m JIT PAM desk, Entra External ID PKCE OIDC, CAEP Universal Logout (`0trust-lab-workforce-journey`).
+- [x] **Sprint 10 (Lab 3 · `/secops-resilience`)**: CycloneDX AI-BOM + Sigstore Rekor gate, `CUST-CANARY-999` tripwire, Vertex AI Gemini probe, 3-tier Kill Switch + GCP IAM quarantine (`0trust-lab-secops-resilience`).
+- [x] **Sprint 11 (`LabLeaseDO` & Cross-Repo Sync)**: Turnstile `siteverify`, SQLite Durable Object single-session lock (`300s`), `sync-to-hub.yml` ↔ `sync-from-lab.yml`.
+- [x] **Sprint 12 (Lab 4 · `/devsecops-gatekeeper`)**: 5-job scanner DAG, real OPA/Rego WASM admission gate (`gatekeeper.wasm`), WebCrypto ECDSA P-256 SLSA verification (`0trust-lab-devsecops-gatekeeper`).
+- [x] **Sprint 13 (Lab 5 · `/sase-tunnel`)**: Device posture gate, `cloudflared` outbound-only tunnel model, live Cloudflare Security DoH `1.1.1.2` sinkholing (`0trust-lab-sase-tunnel`).
+- [x] **Sprint 14 (Lab 6 · `/secops-soar`)**: Attack telemetry ingestion, Sigma rule matcher, automated SOAR containment (`CAEP` / `WAF` / `Kill Switch`) (`0trust-lab-secops-soar`).
+- [x] **Sprint 15 (Lab 7 · `/data-byok`)**: Edge DLP/tokenization, WebCrypto envelope encryption (`AES-GCM-256` + `AES-KW-256`), per-tenant BYOK crypto-shredding (`0trust-lab-data-byok`).
+- [x] **Sprint 16 (Lab 8 · `/grc-compliance`)**: Drift injection mapped to BNM RMiT, ISO/IEC 27001:2022 & NIST CSF 2.0, fail-closed `409 EVIDENCE_DRIFT_MISMATCH` (`0trust-lab-grc-compliance`).
+- [x] **Sprint 17 (Lab 9 · `/resilience-tabletop`)**: Ransomware/IdP outage tabletop, R2/GCS WORM `403`, 2-of-2 FIDO2 break-glass, deterministic RTO/RPO scorecard (`0trust-lab-resilience-tabletop`).
 
----
-
-### ✅ Completed: Sprint 8 — Production Hosting & `0trust.dev` Domain Cutover
-- [x] **Application IaC (`infra/terraform/`)**: Created `cloudflare/cloudflare (~> 5.0)` stack provisioning `cloudflare_workers_kv_namespace` (`STATE_KV`), `cloudflare_pages_project` (`0trust-dev`), `cloudflare_pages_domain` (`0trust.dev` & `www.0trust.dev`), and proxied `cloudflare_dns_record` CNAMEs.
-- [x] **Edge State & Weekly Reset API (`functions/api/`)**: Created `functions/api/state.ts` (session-isolated KV persistence, `1h TTL`) and `functions/api/admin/reset.ts` (constant-time `RESET_WEBHOOK_SECRET` verification).
-- [x] **CI/CD & Cron Pipelines (`.github/workflows/`)**: Configured `deploy.yml` (`cloudflare/wrangler-action@v3` Direct Upload), `weekly-reset.yml` (Sunday `00:00 UTC` webhook call), and `terraform.yml` (`plan`/`apply`/`destroy` with state artifact persistence).
-- [x] **Live Cloud Apply & Cutover**: Provisioned all 6 Cloudflare resources ([Run #44339578916](https://github.com/c2pig/0trust.dev/actions/runs/44339578916)) and deployed production bundle to **`https://0trust.dev`** ([Run #44339636621](https://github.com/c2pig/0trust.dev/actions/runs/44339636621)).
-
----
-
-### 📋 Sprint 9: Value Stream 2 — Workforce-to-Edge Zero Trust (`/workforce-journey`)
-- [ ] **Stage 1 (`iam-demo`)**: Interactive SCIM 2.0 Joiner/Mover/Leaver stepper for *Sarah*, Segregation of Duties (SoD) check, and 15-minute `pam-api` JIT elevation countdown.
-- [ ] **Stage 2 (`Cloudflare One`)**: WARP device posture gate, Shadow AI file upload block (`q4-M&A-forecast.xlsx`), inline GenAI prompt DLP (`AKIA...` / SSN), and API CASB misconfiguration scanner with Terraform remediation HCL.
-- [ ] **Stage 3 (`Okta for Security`)**: OpenID Shared Signals (`SSF / CAEP`) event injector, real-time Entity Risk gauge (`LOW` $\to$ `CRITICAL`), and Universal Logout cascade revocation across Salesforce, AWS, and internal apps.
-
----
-
-### 📋 Sprint 10: Value Stream 3 — AI Supply Chain & Runtime Kill Switch (`/secops-resilience`)
-- [ ] **Stage 1 (Path-to-Production Gate)**: Interactive 5-gate pipeline (Signed Commit $\to$ Lockfile & **CycloneDX AI-BOM** pinning model ID + system prompt SHA-256 + MCP tool schema $\to$ Ephemeral OIDC Build $\to$ SLSA L3 / Sigstore Cosign $\to$ Runtime Admission Controller).
-- [ ] **Stage 2 (Runtime Compromise Tripwires)**: Indirect prompt injection via poisoned support ticket hitting canary record `CUST-CANARY-999`, plus runaway cost-loop velocity detector.
-- [ ] **Stage 3 (3-Tier Agentic Kill Switch)**: Tactile emergency containment switchboard (Tier 1: Surgical MCP Tool Freeze, Tier 2: Identity Quarantine & AWS IAM `Deny *`, Tier 3: Global Fleet Circuit Breaker) with millisecond cascade log.
-
----
-
-### 📋 Sprint 11: Live Cloud Mode & Cross-Repo Contract Automation
-- [ ] Implement **Cloudflare Turnstile** + Edge KV daily circuit breaker (`100 live calls/day` cap, falling back gracefully to `$0` Guided Sandbox).
-- [ ] Add `repository_dispatch` triggers in `managed-infrastructure`, `agent-governance`, `iam-demo`, and `now-erp-overlay-app` so policy/schema updates automatically sync contracts into `0trust.dev`.
-- [ ] Add **GitHub Profile Pinning** across the top 6 repositories (`0trust.dev`, `cross-cloud-agent-identity`, `agent-governance`, `now-erp-overlay-app`, `managed-infrastructure`, `attack-vector-navigator`).
-
----
-
-### 📋 Sprint 12: Lab 4 — DevSecOps & Supply-Chain Gatekeeper (`/devsecops-gatekeeper`)
-> *Domains: DevSecOps & Pipeline Security (#11) · Application Security (#5) · Security Architecture Governance (#14) — Cost: `$0`*
-- [ ] **Stage 1 (PR Security Gate Simulation)**: Interactive "Deploy PR" runner comparing clean vs. poisoned dependency, leaked secret, and unpinned GitHub Action scenarios.
-- [ ] **Stage 2 (SBOM & Keyless Attestation)**: Generate CycloneDX/SPDX SBOM via **Syft**, scan via **Gitleaks / Semgrep / Trivy / Checkov**, and sign artifacts keyless via **Sigstore Cosign** (OIDC).
-- [ ] **Stage 3 (Policy-as-Code Admission)**: Evaluate **OPA/Rego** admission gate before deploy, persisting attestation & gate results in Cloudflare Worker + D1 (free tier).
-
----
-
-### 📋 Sprint 13: Lab 5 — Zero-Trust SASE & Browser-to-Origin Tunnel (`/sase-tunnel`)
-> *Domains: Network Security Architecture (#3) · Zero Trust Architecture (#2) · Infrastructure & Endpoint Security (#7) — Cost: `$0`*
-- [ ] **Stage 1 (Identity-Aware Access)**: Route private internal app access through **Cloudflare Access + Cloudflare Tunnel** (free tier up to 50 users), contrasting compliant Okta/Auth0 + managed posture vs. unmanaged device blocks.
-- [ ] **Stage 2 (DNS Security & Egress Filtering)**: Interactive **Cloudflare Gateway DNS** policy toggle blocking simulated C2 and data-exfiltration domains at the edge with live policy-evaluation trace.
-
----
-
-### 📋 Sprint 14: Lab 6 — Live SecOps Detection & Automated SOAR Playbook (`/secops-soar`)
-> *Domains: Security Operations (#8) · Vulnerability & Threat Management (#9) · Business Continuity & Resilience (#13) — Cost: `$0`*
-- [ ] **Stage 1 (Attack Telemetry)**: One-click attack simulations (credential stuffing, impossible travel, public bucket misconfig + canary token trigger) streaming into **Workers Logs / D1 / Queues**.
-- [ ] **Stage 2 (Detection & SOAR Containment)**: Match **Sigma-style** detection rules, auto-create an incident, and fire containment webhooks (Auth0/Okta session revocation, Cloudflare WAF IP/ASN block, and Lab 3 Kill Switch integration).
-- [ ] **Stage 3 (Post-Incident Timeline)**: Auto-generate a structured incident timeline for tabletop and resilience review.
-
----
-
-### ✅ Sprint 15: Lab 7 — Data Classification, Masking & BYOK Crypto-Shredding (`/data-byok`)
-> *Domains: Data Security Architecture (#6) · Application Security (#5) — Cost: `$0` (or `~$1/mo` optional AWS KMS CMK)*
-- [x] **Stage 1 (Edge DLP & Tokenization)**: Classify and mask/tokenize PII/PCI payloads (NRIC/SSN, credit cards, sensitive prompt data) in a Cloudflare Worker before storage or LLM inference.
-- [x] **Stage 2 (Envelope Encryption & Crypto-Shredding)**: Encrypt records with **WebCrypto API** (DEK wrapped by tenant KEK in D1/KV); provide a **"Revoke Tenant Key"** action proving immediate cryptographic unreadable state.
-
----
-
-### 📋 Sprint 16: Lab 8 — Continuous Compliance & BNM RMiT / ISO 27001 Mapper (`/grc-compliance`)
-> *Domains: Governance, Risk & Compliance (#10) · Cloud Security Architecture (#4) · Security Architecture Governance (#14) — Cost: `$0`*
-- [ ] **Stage 1 (Live Posture Ingestion)**: Collect automated checks from GitHub Actions (`Prowler` / `Steampipe` / `diagram-check` / IAM & DLP states across Labs 1–7) into Cloudflare Worker + D1.
-- [ ] **Stage 2 (Regulatory Control Mapping)**: Map posture signals to **BNM RMiT**, **NIST CSF 2.0**, and **ISO 27001** clauses with live **Pass / Drift / Evidence Link** status and an interactive drift-injection toggle.
-
----
-
-### ✅ Sprint 17: Lab 9 — Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`)
-> *Domains: Business Continuity & Resilience (#13) · Security Operations (#8) · Network Security Architecture (#3) — Cost: `$0`*
-- [x] **Stage 1 (Crisis Scenario Runner)**: Interactive tabletop scenarios (*Ransomware encrypts primary DB*, *Primary Cloud Region / IdP outage*) on `0trust.dev`.
-- [x] **Stage 2 (Immutability & RTO/RPO Scoring)**: Model **Cloudflare R2 Object Lock** immutable restore vs. warm standby failover and break-glass access without IdP, calculating live **RTO/RPO** outcomes.
+### ✅ Completed: Platform Consolidation & Developer Onboarding (Waves 1–7)
+- [x] **Waves 1–3**: Split all 9 labs into standalone Model 1 repos (`0trust-lab-*`), migrated APIs to zero-idle GCP Cloud Run + Firestore Native (`expireAt` TTL), and deployed `0trust-lab-router` (`lab.0trust.dev`) + Grafana Cloud OTLP.
+- [x] **Wave 4–5**: Published `@c2pig/lab-{contracts,shell,runtime}` (`pkg-v0.1.0`) + reusable GitHub Actions workflows, migrated all 9 labs off `sync-lab-shell.mjs`, and pinned Terraform modules (`v1.1.0`) + GCS remote state (`gs://0trust-dev-tfstate`).
+- [x] **Wave 6**: Cut over `lab.0trust.dev` Cloudflare Access (`edge-access` + `Okta temp-security-pass`) across all 9 labs and retired `0trust-campus-cleanup` in favor of `0trust-jit-access-cleanup`.
+- [x] **Wave 7**: Contracted legacy router aliases (`/api/campus/me`, `/api/resilience/*`, root `/api/state`, `X-Campus-User-*` injection), published `pkg-v0.2.0`, added `scripts/dev-workspace.mjs` + `ONBOARDING.md`, created `c2pig/0trust-lab-template`, documented all 9 labs (`docs/labs/*.md`), and badged the 4 upstream pillars + sample fixture repo.

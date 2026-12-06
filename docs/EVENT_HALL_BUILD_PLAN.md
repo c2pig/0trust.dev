@@ -1,7 +1,7 @@
 # Handover Build Plan: Virtual Event Hall (Phase 1) & Progressive Lab Migration (Phase 5)
 
-> **Purpose:** This document is a self-contained implementation handover for an engineer/agent working in `c2pig/0trust.dev` and the 9 `c2pig/0trust-lab-*` repositories.
-> **Scope:** Detailed build specifications for **Phase 1** (Virtual Event Hall UI) and **Phase 5** (Progressive Lab Migration), with full context of **Phases 2–4** so dependencies and boundaries are unambiguous.
+> **Purpose:** Historical handover design document for **Phase 1** (Lab Directory UI) and **Phase 5** (Progressive Lab Migration across `c2pig/0trust.dev` and `c2pig/0trust-lab-*`).
+> **Completion Note (Waves 4–7):** All phases are complete and live. The directory route is `/labs` (`LabDirectoryPage.tsx`, `lab.0trust.dev/`), the Okta group is `temp-security-pass`, shared packages are published as `@c2pig/lab-{contracts,shell,runtime}` (replacing `sync-lab-shell.mjs` and `@0trust/lab-shell`), and `0trust-jit-access-cleanup` runs hourly. See [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and [`ONBOARDING.md`](../ONBOARDING.md) for current architecture.
 
 ---
 
