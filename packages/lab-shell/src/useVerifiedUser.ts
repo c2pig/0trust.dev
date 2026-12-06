@@ -63,8 +63,7 @@ export async function fetchVerifiedUser(
   }
 
   const primaryEndpoint = options.endpoint ?? '/api/auth/me';
-  const fallbackEndpoint =
-    options.fallbackEndpoint === undefined ? '/api/campus/me' : options.fallbackEndpoint;
+  const fallbackEndpoint = options.fallbackEndpoint ?? null;
 
   const primary = await queryAuthEndpoint(primaryEndpoint, fetchFn);
   if (primary.payload !== null) {

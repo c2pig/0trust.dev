@@ -76,7 +76,7 @@ describe('@c2pig/lab-shell', () => {
     assert.equal(resolveLabApiPort(5181, 8181), 8181);
   });
 
-  it('fetchVerifiedUser calls /api/auth/me and falls back to /api/campus/me only on 404', async () => {
+  it('fetchVerifiedUser calls only /api/auth/me by default and honors explicit fallbackEndpoint on 404', async () => {
     const calledUrls: string[] = [];
     const primaryOk = await fetchVerifiedUser({
       fetchImpl: (async (url: string | URL | Request) => {
@@ -95,23 +95,34 @@ describe('@c2pig/lab-shell', () => {
     });
 
     calledUrls.length = 0;
-    const fallbackOk = await fetchVerifiedUser({
+    const default404 = await fetchVerifiedUser({
+      fetchImpl: (async (url: string | URL | Request) => {
+        calledUrls.push(String(url));
+        return new Response('Not Found', { status: 404 });
+      }) as typeof fetch
+    });
+    assert.deepEqual(calledUrls, ['/api/auth/me']);
+    assert.deepEqual(default404, { authenticated: false, name: null, email: null });
+
+    calledUrls.length = 0;
+    const explicitFallbackOk = await fetchVerifiedUser({
+      fallbackEndpoint: '/api/custom/me',
       fetchImpl: (async (url: string | URL | Request) => {
         calledUrls.push(String(url));
         if (String(url) === '/api/auth/me') {
           return new Response('Not Found', { status: 404 });
         }
         return new Response(
-          JSON.stringify({ authenticated: true, name: 'Legacy User', email: 'legacy@example.com' }),
+          JSON.stringify({ authenticated: true, name: 'Custom User', email: 'custom@example.com' }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );
       }) as typeof fetch
     });
-    assert.deepEqual(calledUrls, ['/api/auth/me', '/api/campus/me']);
-    assert.deepEqual(fallbackOk, {
+    assert.deepEqual(calledUrls, ['/api/auth/me', '/api/custom/me']);
+    assert.deepEqual(explicitFallbackOk, {
       authenticated: true,
-      name: 'Legacy User',
-      email: 'legacy@example.com'
+      name: 'Custom User',
+      email: 'custom@example.com'
     });
 
     const htmlFallback = await fetchVerifiedUser({
