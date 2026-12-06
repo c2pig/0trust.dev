@@ -1,6 +1,6 @@
 export type LabArchetype = 'A' | 'B' | 'C' | 'D' | 'A+C' | 'B+C';
 
-export type CampusTrack = 'security-governance' | 'secops-ciso';
+export type LabTrack = 'security-governance' | 'secops-ciso';
 
 export interface LabSeatDescriptor {
   id: string;
@@ -20,7 +20,7 @@ export interface LabManifest {
     | 'sase-tunnel'
     | 'secops-soar'
     | 'grc-compliance';
-  hallTrack: CampusTrack;
+  hallTrack: LabTrack;
   primarySecuritySeatId: string;
   title: string;
   domainLabel: string;

@@ -27,8 +27,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeRoute, onNavigate, onOpenC
         <nav className="site-nav-links" aria-label="Primary Navigation">
           <button
             type="button"
-            className={`site-nav-link ${activeRoute === 'home' || activeRoute === 'campus' ? 'active' : ''}`}
-            onClick={() => onNavigate('campus')}
+            className={`site-nav-link ${activeRoute === 'home' || activeRoute === 'labs' ? 'active' : ''}`}
+            onClick={() => onNavigate('labs')}
           >
             Labs
           </button>

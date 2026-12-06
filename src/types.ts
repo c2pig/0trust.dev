@@ -1,6 +1,6 @@
 export type AppRoute =
   | 'home'
-  | 'campus'
+  | 'labs'
   | 'design-system'
   | 'workforce-journey'
   | 'agentic-transaction'
@@ -11,29 +11,6 @@ export type AppRoute =
   | 'sase-tunnel'
   | 'secops-soar'
   | 'grc-compliance';
-
-export type ErpProcessStage = 'credit' | 'order' | 'fulfillment' | 'invoice' | 'cash';
-
-export type ErpRecordStatus = 'BLOCKED' | 'PROCESSING' | 'RELEASED';
-
-export interface ErpExceptionRecord {
-  sys_id: string;
-  order_id: string;
-  customer_id: string;
-  customer_name: string;
-  process: ErpProcessStage;
-  amount_usd: number;
-  credit_limit_usd: number;
-  current_exposure_usd: number;
-  risk_tier: 'LOW' | 'MEDIUM' | 'HIGH';
-  days_past_due: number;
-  current_status: ErpRecordStatus;
-  correlation_id: string;
-  aws_request_id: string;
-  ai_justification: string;
-  updated_at: string;
-  updated_by: string;
-}
 
 export interface ObservabilitySpan {
   id: string;
@@ -54,6 +31,7 @@ export interface ObservabilitySpan {
   response_summary: Record<string, unknown>;
 }
 
+// Retained until Wave 5 (@c2pig/lab-shell migration): synced XRayTelemetryDrawer.tsx imports this type.
 export interface WorkforceJourneyScimRecord {
   schemas: string[];
   id: string;
