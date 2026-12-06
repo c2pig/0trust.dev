@@ -117,15 +117,15 @@ flowchart TD
 
 | Lab Route | Status | Deep-Dive Architecture |
 | :--- | :--- | :--- |
-| **`lab.0trust.dev/workforce-journey`** | **Live (Lab 1 · 3-Seat Role-Play: Maya Lin, Marcus Chen, Priya Nair)** | [`docs/diagrams/workforce_journey_blueprint_topdown.svg`](diagrams/workforce_journey_blueprint_topdown.svg) · [`docs/diagrams/workforce_journey_platform_capability_zoomin.svg`](diagrams/workforce_journey_platform_capability_zoomin.svg) |
+| **`lab.0trust.dev/workforce-journey`** | **Live (Lab 1 · 3-Seat Role-Play: Maya Lin, Marcus Chen, Priya Nair)** | [`docs/labs/workforce-journey.md`](labs/workforce-journey.md) · [`workforce_journey_blueprint_topdown.svg`](diagrams/workforce_journey_blueprint_topdown.svg) · [`workforce_journey_platform_capability_zoomin.svg`](diagrams/workforce_journey_platform_capability_zoomin.svg) |
 | **`lab.0trust.dev/agentic-transaction`** | **Live (Lab 2 · 3-Seat Role-Play + POE Gate: Sarah Chen, Marcus Thorne, Elena Vance)** | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
-| **`lab.0trust.dev/secops-resilience`** | **Live (Lab 3 · 3-Seat War Room + POE: Kieran Patel, Nadia Morales, Morgan Vance)** | `0trust-lab-secops-resilience/docs/ARCHITECTURE.md` |
-| **`lab.0trust.dev/devsecops-gatekeeper`** | **Live (Lab 4 · 2-Seat POE + Patch: Jordan Lee, Sora Takahashi)** | `0trust-lab-devsecops-gatekeeper/docs/ARCHITECTURE.md` |
-| **`lab.0trust.dev/sase-tunnel`** | **Live (Lab 5 · 2-Seat POE + Patch: Samira Al-Mansoor, Carlos Mendez)** | `0trust-lab-sase-tunnel/docs/ARCHITECTURE.md` |
-| **`lab.0trust.dev/secops-soar`** | **Live (Lab 6 · 2-Seat Incident War Room: Tyler Brooks, Amina Diallo)** | `0trust-lab-secops-soar/docs/ARCHITECTURE.md` |
-| **`lab.0trust.dev/data-byok`** | **Live (Lab 7 · 3-Seat Role-Play: Mei-Ling Tan, Devon Park, Elena Rostova)** | [`docs/labs/data-byok.md`](labs/data-byok.md) · [`docs/diagrams/data_byok_architecture.svg`](diagrams/data_byok_architecture.svg) |
-| **`lab.0trust.dev/grc-compliance`** | **Live (Lab 8 · 2-Seat Drift ↔ Auditor: Rohan Verma, Claire Dubois)** | `0trust-lab-grc-compliance/docs/ARCHITECTURE.md` |
-| **`lab.0trust.dev/resilience-tabletop`** | **Live (Lab 9 · 2-Seat Incident War Room: Alex Rivera, Morgan Vance)** | [`docs/labs/resilience-tabletop.md`](labs/resilience-tabletop.md) · [`docs/diagrams/resilience_tabletop_architecture.svg`](diagrams/resilience_tabletop_architecture.svg) |
+| **`lab.0trust.dev/secops-resilience`** | **Live (Lab 3 · 3-Seat War Room + POE: Kieran Patel, Nadia Morales, Morgan Vance)** | [`docs/labs/secops-resilience.md`](labs/secops-resilience.md) · [`0trust-lab-secops-resilience/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-secops-resilience/blob/main/docs/ARCHITECTURE.md) |
+| **`lab.0trust.dev/devsecops-gatekeeper`** | **Live (Lab 4 · 2-Seat POE + Patch: Jordan Lee, Sora Takahashi)** | [`docs/labs/devsecops-gatekeeper.md`](labs/devsecops-gatekeeper.md) · [`0trust-lab-devsecops-gatekeeper/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-devsecops-gatekeeper/blob/main/docs/ARCHITECTURE.md) |
+| **`lab.0trust.dev/sase-tunnel`** | **Live (Lab 5 · 2-Seat POE + Patch: Samira Al-Mansoor, Carlos Mendez)** | [`docs/labs/sase-tunnel.md`](labs/sase-tunnel.md) · [`0trust-lab-sase-tunnel/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-sase-tunnel/blob/main/docs/ARCHITECTURE.md) |
+| **`lab.0trust.dev/secops-soar`** | **Live (Lab 6 · 2-Seat Incident War Room: Tyler Brooks, Amina Diallo)** | [`docs/labs/secops-soar.md`](labs/secops-soar.md) · [`0trust-lab-secops-soar/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-secops-soar/blob/main/docs/ARCHITECTURE.md) |
+| **`lab.0trust.dev/data-byok`** | **Live (Lab 7 · 3-Seat Role-Play: Mei-Ling Tan, Devon Park, Elena Rostova)** | [`docs/labs/data-byok.md`](labs/data-byok.md) · [`data_byok_architecture.svg`](diagrams/data_byok_architecture.svg) |
+| **`lab.0trust.dev/grc-compliance`** | **Live (Lab 8 · 2-Seat Drift ↔ Auditor: Rohan Verma, Claire Dubois)** | [`docs/labs/grc-compliance.md`](labs/grc-compliance.md) · [`0trust-lab-grc-compliance/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-grc-compliance/blob/main/docs/ARCHITECTURE.md) |
+| **`lab.0trust.dev/resilience-tabletop`** | **Live (Lab 9 · 2-Seat Incident War Room: Alex Rivera, Morgan Vance)** | [`docs/labs/resilience-tabletop.md`](labs/resilience-tabletop.md) · [`resilience_tabletop_architecture.svg`](diagrams/resilience_tabletop_architecture.svg) |
 
 ---
 

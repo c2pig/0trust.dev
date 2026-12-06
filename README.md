@@ -157,17 +157,31 @@ Every project across this portfolio adheres to these core architectural invarian
 3. **Default-Deny Egress:** Agents operating in cloud runtimes cannot establish arbitrary outbound network connections without explicit registration in an Agent Registry.
 4. **Forensic Traceability:** Every downstream state mutation carries an unforgeable trace join (`correlation_id` + `initiating_user`) across cloud audit logs.
 
-## Interactive Value-Stream Playgrounds (`0trust.dev/*`)
+## Interactive Zero Trust Labs (`lab.0trust.dev/*`)
 
-Rather than presenting 9 disconnected point-product pages, `0trust.dev` combines all **9 Enterprise AI & Cloud Security Capabilities** into **3 End-to-End Value Stream Playgrounds**. Visitors can execute a complete user/agent journey from Stage 1 $\to$ Stage 3 under a single `correlation_id`, or jump directly to any stage to inject red-team boundary attacks.
+All **9 Interactive Security Capabilities** run as independent **Model 1** repositories (`c2pig/0trust-lab-*`), consuming shared `@c2pig/lab-{contracts,shell,runtime}` packages and served under same-origin `https://lab.0trust.dev/<slug>` via `0trust-lab-router` (Cloudflare Access + `LabLeaseDO` + static Cloudflare Pages SPA + zero-idle GCP Cloud Run Hono APIs + Firestore Native).
 
-Full specification of the **Operating Model**, **Weekly Stateful Reset (`0 0 * * 0`)**, **Free-Tier Tech Stack ($0/mo)**, **Risk & Cost-Spike Controls**, and **3-Pane Playground UX** is documented in **[docs/EXPERIENCE_BLUEPRINT.md](docs/EXPERIENCE_BLUEPRINT.md)**. Updated Web App UX Flow and Cloudflare Edge/CI/CD Mermaid diagrams are maintained in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+Full specification of the **Operating Model**, **4 Experience Archetypes (A–D)**, **Weekly Stateful Reset (`0 0 * * 0`)**, and **`$0/mo` Guardrails** is documented in **[docs/EXPERIENCE_BLUEPRINT.md](docs/EXPERIENCE_BLUEPRINT.md)**. Architecture and 3-tier SVG diagrams live in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** and **[docs/ECOSYSTEM_MAP.md](docs/ECOSYSTEM_MAP.md)**.
 
-| Value Stream Route | Stage 1 | Stage 2 | Stage 3 | End-to-End User Journey |
-| :--- | :--- | :--- | :--- | :--- |
-| **`/workforce-journey`**<br/>*Workforce-to-Edge Zero Trust* | **Workforce IAM & JIT PAM**<br/>SCIM 2.0, JML, SoD & 15m JIT elevation ([`iam-demo`](https://github.com/c2pig/iam-demo)) | **Cloudflare CASB & SASE**<br/>WARP ZTNA posture, Shadow AI block & inline GenAI prompt DLP | **Okta for Security (ITP)**<br/>Shared Signals (SSF/CAEP), Entity Risk scoring & Universal Logout | Secures the human workforce operator from onboarding and device/edge inspection to mid-session threat containment. |
-| **`/agentic-transaction`**<br/>*Autonomous Agent Transaction* | **Okta ID-JAG & Cross-Cloud OBO**<br/>IETF `oauth-id-jag+jwt` + GCP $\leftrightarrow$ AWS STS federation ([`cross-cloud-agent-identity`](https://github.com/c2pig/cross-cloud-agent-identity)) | **MCP Runtime Governance**<br/>JSON-RPC `tools/call` RBAC, regex DLP & HITL threshold gates ([`agent-governance`](https://github.com/c2pig/agent-governance)) | **ServiceNow Agentic ERP Overlay**<br/>5-stage Order-to-Cash, SigV4 Bedrock audit & callback release gate ([`now-erp-overlay-app`](https://github.com/c2pig/now-erp-overlay-app)) | Traces a single user request across cross-app/cloud delegation, MCP policy enforcement, and audited ERP execution. |
-| **`/secops-resilience`**<br/>*Supply Chain & Runtime Kill Switch* | **Supply Chain Path-to-Prod**<br/>SLSA Level 3, Sigstore Cosign & CycloneDX **AI-BOM** admission gate | **Runtime Anomaly Tripwires**<br/>Indirect prompt injection canary trap & velocity loop detection | **3-Tier Agentic Kill Switch**<br/>Surgical MCP tool freeze, identity quarantine & global fleet circuit breaker | Pairs pre-deployment cryptographic provenance (*"Trust what you deploy"*) with millisecond runtime containment (*"Kill it when compromised"*). |
+| Capability / Lab Route | Repository | Archetype | Deep-Dive Spec |
+| :--- | :--- | :---: | :--- |
+| **Workforce Identity Lifecycle** (`/workforce-journey`) | [`0trust-lab-workforce-journey`](https://github.com/c2pig/0trust-lab-workforce-journey) | **A** (3-Seat) | [`docs/labs/workforce-journey.md`](docs/labs/workforce-journey.md) |
+| **Controlled AI Financial Actions** (`/agentic-transaction`) | [`0trust-lab-agentic-transaction`](https://github.com/c2pig/0trust-lab-agentic-transaction) | **A + C** (3-Seat + POE) | [`docs/labs/agentic-transaction.md`](docs/labs/agentic-transaction.md) |
+| **AI Supply Chain & Runtime Kill Switch** (`/secops-resilience`) | [`0trust-lab-secops-resilience`](https://github.com/c2pig/0trust-lab-secops-resilience) | **B + C** (3-Seat War Room) | [`docs/labs/secops-resilience.md`](docs/labs/secops-resilience.md) |
+| **DevSecOps & Supply-Chain Gatekeeper** (`/devsecops-gatekeeper`) | [`0trust-lab-devsecops-gatekeeper`](https://github.com/c2pig/0trust-lab-devsecops-gatekeeper) | **C** (2-Seat POE + Patch) | [`docs/labs/devsecops-gatekeeper.md`](docs/labs/devsecops-gatekeeper.md) |
+| **Zero-Trust SASE & Browser-to-Origin Tunnel** (`/sase-tunnel`) | [`0trust-lab-sase-tunnel`](https://github.com/c2pig/0trust-lab-sase-tunnel) | **C** (2-Seat POE + Patch) | [`docs/labs/sase-tunnel.md`](docs/labs/sase-tunnel.md) |
+| **Live SecOps Detection & Automated SOAR** (`/secops-soar`) | [`0trust-lab-secops-soar`](https://github.com/c2pig/0trust-lab-secops-soar) | **B** (2-Seat War Room) | [`docs/labs/secops-soar.md`](docs/labs/secops-soar.md) |
+| **Data Classification, Masking & BYOK Crypto-Shredding** (`/data-byok`) | [`0trust-lab-data-byok`](https://github.com/c2pig/0trust-lab-data-byok) | **A** (3-Seat) | [`docs/labs/data-byok.md`](docs/labs/data-byok.md) |
+| **Continuous Compliance & BNM RMiT / ISO 27001 Mapper** (`/grc-compliance`) | [`0trust-lab-grc-compliance`](https://github.com/c2pig/0trust-lab-grc-compliance) | **D** (2-Seat Drift ↔ Auditor) | [`docs/labs/grc-compliance.md`](docs/labs/grc-compliance.md) |
+| **Chaos & Cyber Resilience Tabletop Simulator** (`/resilience-tabletop`) | [`0trust-lab-resilience-tabletop`](https://github.com/c2pig/0trust-lab-resilience-tabletop) | **B** (2-Seat War Room) | [`docs/labs/resilience-tabletop.md`](docs/labs/resilience-tabletop.md) |
+
+---
+
+## Developer Onboarding & New Lab Template
+
+- **New-Joiner Guide**: Read **[ONBOARDING.md](ONBOARDING.md)** for `~/.npmrc` setup, `npm link` across `@c2pig/*` packages, non-colliding local ports, and diagram-sync rules.
+- **Multi-Repo Bootstrap CLI**: Run `node scripts/dev-workspace.mjs --help` to clone accessible `c2pig/*` repos, validate `.npmrc`, link `@c2pig/*`, and launch the local router (`:8787`) + labs.
+- **Create a New Lab**: Generate from the GitHub template **[`c2pig/0trust-lab-template`](https://github.com/c2pig/0trust-lab-template)**.
 
 ---
 
