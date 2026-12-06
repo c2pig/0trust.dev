@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LIVE_LAB_MANIFESTS, type LabManifest } from '../contracts/labManifest';
+import { LIVE_LAB_MANIFESTS, isLabPublic, type LabManifest } from '../contracts/labManifest';
 import { CampusHallSvg } from '../components/campus/CampusHallSvg';
 import { BoothModal } from '../components/campus/BoothModal';
 import { BadgingDeskModal } from '../components/campus/BadgingDeskModal';
@@ -52,6 +52,10 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  const visibleLeftAisle = ORDERED_LEFT_AISLE.filter((id) => isLabPublic(LIVE_LAB_MANIFESTS[id]));
+  const visibleRightAisle = ORDERED_RIGHT_AISLE.filter((id) => isLabPublic(LIVE_LAB_MANIFESTS[id]));
+  const visibleStationCount = visibleLeftAisle.length + visibleRightAisle.length;
+
   const selectedManifest = selectedLabId ? LIVE_LAB_MANIFESTS[selectedLabId] : null;
 
   const renderDockChip = (labId: LabManifest['id'], isTeal = false) => {
@@ -81,7 +85,7 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
           <div className="campus-header-eyebrow">0trust.dev · Hands-On Simulations</div>
           <h1 className="campus-header-title">Security Operations Lab</h1>
           <p className="campus-header-subtitle">
-            Select any of the 9 stations below to inspect its brief. Registration at the Badging
+            Select any of the {visibleStationCount} stations below to inspect its brief. Registration at the Badging
             Desk is required for 12-hour console access.
           </p>
         </div>
@@ -121,19 +125,27 @@ export const CampusPage: React.FC<CampusPageProps> = ({ onLaunchLab }) => {
         </div>
 
         <div className="campus-dock-aisles">
-          <div className="campus-aisle-box">
-            <div className="campus-aisle-label cobalt">Aisle A · Security &amp; Governance (5 Labs)</div>
-            <div className="campus-chip-row">
-              {ORDERED_LEFT_AISLE.map((id) => renderDockChip(id, false))}
+          {visibleLeftAisle.length > 0 && (
+            <div className="campus-aisle-box">
+              <div className="campus-aisle-label cobalt">
+                Aisle A · Security &amp; Governance ({visibleLeftAisle.length} {visibleLeftAisle.length === 1 ? 'Lab' : 'Labs'})
+              </div>
+              <div className="campus-chip-row">
+                {visibleLeftAisle.map((id) => renderDockChip(id, false))}
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="campus-aisle-box">
-            <div className="campus-aisle-label teal">Aisle B · SecOps &amp; CISO War Room (4 Labs)</div>
-            <div className="campus-chip-row">
-              {ORDERED_RIGHT_AISLE.map((id) => renderDockChip(id, true))}
+          {visibleRightAisle.length > 0 && (
+            <div className="campus-aisle-box">
+              <div className="campus-aisle-label teal">
+                Aisle B · SecOps &amp; CISO War Room ({visibleRightAisle.length} {visibleRightAisle.length === 1 ? 'Lab' : 'Labs'})
+              </div>
+              <div className="campus-chip-row">
+                {visibleRightAisle.map((id) => renderDockChip(id, true))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 

@@ -26,6 +26,12 @@ const WORKSPACE_ROOT =
 const localMode = args.includes('--local');
 const repoArgIdx = args.indexOf('--repo');
 const repoFilter = repoArgIdx !== -1 ? args[repoArgIdx + 1] : null;
+const manifestB64Idx = args.indexOf('--manifest-b64');
+const manifestB64 =
+  (manifestB64Idx !== -1 && args[manifestB64Idx + 1]) ||
+  process.env.DISPATCH_MANIFEST_B64?.trim() ||
+  '';
+const ghReadToken = process.env.GH_READ_TOKEN?.trim() || '';
 
 async function loadHubManifests() {
   const tsPath = path.join(HUB_ROOT, 'src/contracts/labManifest.ts');
@@ -49,22 +55,72 @@ async function loadHubManifests() {
   }
 }
 
-async function fetchLabManifest(repoSlug) {
+async function isRepoAccessible(repoSlug) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': '0trust-dev-validate-lab-manifests'
+  };
+  if (ghReadToken) {
+    headers.Authorization = `Bearer ${ghReadToken}`;
+  }
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repoSlug}`, { headers });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchLabManifest(repoSlug, usePayloadB64) {
+  if (usePayloadB64 && manifestB64) {
+    const decoded = Buffer.from(manifestB64, 'base64').toString('utf8');
+    return { manifest: JSON.parse(decoded), skippedPrivate: false };
+  }
+
   const repoDir = repoSlug.replace(/^c2pig\//, '');
   if (localMode) {
     const manifestPath = path.join(WORKSPACE_ROOT, repoDir, 'lab.manifest.json');
     if (!fs.existsSync(manifestPath)) {
       throw new Error(`Missing local manifest at ${manifestPath}`);
     }
-    return JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    return { manifest: JSON.parse(fs.readFileSync(manifestPath, 'utf8')), skippedPrivate: false };
+  }
+
+  if (ghReadToken) {
+    const apiUrl = `https://api.github.com/repos/${repoSlug}/contents/lab.manifest.json?ref=main`;
+    const res = await fetch(apiUrl, {
+      headers: {
+        Accept: 'application/vnd.github.raw+json',
+        Authorization: `Bearer ${ghReadToken}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': '0trust-dev-validate-lab-manifests'
+      }
+    });
+    if (res.ok) {
+      return { manifest: await res.json(), skippedPrivate: false };
+    }
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+      const accessible = await isRepoAccessible(repoSlug);
+      if (!accessible) {
+        return { manifest: null, skippedPrivate: true };
+      }
+    }
+    throw new Error(`HTTP ${res.status} fetching ${apiUrl}`);
   }
 
   const url = `https://raw.githubusercontent.com/${repoSlug}/main/lab.manifest.json`;
   const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
+  if (res.ok) {
+    return { manifest: await res.json(), skippedPrivate: false };
   }
-  return res.json();
+  if (res.status === 401 || res.status === 403 || res.status === 404) {
+    const accessible = await isRepoAccessible(repoSlug);
+    if (!accessible) {
+      return { manifest: null, skippedPrivate: true };
+    }
+  }
+  throw new Error(`HTTP ${res.status} fetching ${url}`);
 }
 
 function normalize(val) {
@@ -99,11 +155,28 @@ if (entries.length === 0) {
   process.exit(1);
 }
 
+if (manifestB64 && entries.length !== 1) {
+  console.error('DISPATCH_MANIFEST_B64 / --manifest-b64 requires --repo targeting a single lab.');
+  process.exit(1);
+}
+
 let failures = 0;
+let validatedCount = 0;
+let skippedCount = 0;
 
 for (const expected of entries) {
   try {
-    const actual = await fetchLabManifest(expected.repo);
+    const { manifest: actual, skippedPrivate } = await fetchLabManifest(
+      expected.repo,
+      Boolean(manifestB64)
+    );
+    if (skippedPrivate) {
+      skippedCount++;
+      console.warn(`SKIP (private/unreachable without GH_READ_TOKEN): ${expected.repo}`);
+      continue;
+    }
+
+    validatedCount++;
     const diffs = [];
 
     for (const field of COMPARED_FIELDS) {
@@ -112,6 +185,14 @@ for (const expected of entries) {
           `  - ${field}:\n      hub: ${normalize(expected[field])}\n      lab: ${normalize(actual[field])}`
         );
       }
+    }
+
+    const expectedVisibility = expected.visibility ?? 'public';
+    const actualVisibility = actual.visibility ?? 'public';
+    if (actualVisibility !== expectedVisibility) {
+      diffs.push(
+        `  - visibility:\n      hub: ${normalize(expectedVisibility)}\n      lab: ${normalize(actualVisibility)}`
+      );
     }
 
     if (diffs.length > 0) {
@@ -131,4 +212,6 @@ if (failures > 0) {
   process.exit(1);
 }
 
-console.log(`\nAll ${entries.length} lab manifest(s) aligned with src/contracts/labManifest.ts.`);
+console.log(
+  `\nValidated ${validatedCount} lab manifest(s) (${skippedCount} private/unreachable skipped) against src/contracts/labManifest.ts.`
+);

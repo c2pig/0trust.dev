@@ -1,5 +1,20 @@
 import React from 'react';
-import type { LabManifest } from '../../contracts/labManifest';
+import { LIVE_LAB_MANIFESTS, isLabPublic, type LabManifest } from '../../contracts/labManifest';
+
+const LEFT_AISLE_IDS: LabManifest['id'][] = [
+  'workforce-journey',
+  'agentic-transaction',
+  'devsecops-gatekeeper',
+  'data-byok',
+  'grc-compliance'
+];
+
+const RIGHT_AISLE_IDS: LabManifest['id'][] = [
+  'secops-resilience',
+  'sase-tunnel',
+  'secops-soar',
+  'resilience-tabletop'
+];
 
 export interface CampusHallSvgProps {
   highlightedLabId: LabManifest['id'] | null;
@@ -16,6 +31,11 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
   onHoverLab,
   onOpenBadgingDesk
 }) => {
+  const showBooth = (labId: LabManifest['id']) => isLabPublic(LIVE_LAB_MANIFESTS[labId]);
+  const leftCount = LEFT_AISLE_IDS.filter(showBooth).length;
+  const rightCount = RIGHT_AISLE_IDS.filter(showBooth).length;
+  const totalCount = leftCount + rightCount;
+
   const boothProps = (labId: LabManifest['id'], isTeal = false) => ({
     className: `campus-svg-booth${isTeal ? ' is-teal' : ''}${
       highlightedLabId === labId ? ' is-highlighted' : ''
@@ -155,11 +175,11 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
       <g fontFamily="var(--font-sans)">
         <rect x="92" y="330" width="320" height="28" rx="14" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.3" filter="url(#campusShadowMd)" />
         <text x="252" y="348" textAnchor="middle" fill="#3b506b" fontSize="11" fontWeight="700" letterSpacing="0.6">
-          AISLE A · SECURITY &amp; GOVERNANCE (5)
+          AISLE A · SECURITY &amp; GOVERNANCE ({leftCount})
         </text>
         <rect x="1188" y="330" width="320" height="28" rx="14" fill="#ffffff" stroke="#c5d8d3" strokeWidth="1.3" filter="url(#campusShadowMd)" />
         <text x="1348" y="348" textAnchor="middle" fill="#3b5752" fontSize="11" fontWeight="700" letterSpacing="0.6">
-          AISLE B · SECOPS &amp; CISO WAR ROOM (4)
+          AISLE B · SECOPS &amp; CISO WAR ROOM ({rightCount})
         </text>
       </g>
 
@@ -173,7 +193,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <path d="M 460,68 C 460,38 1140,38 1140,68" fill="none" stroke="#ffffff" strokeWidth="1.4" opacity="0.9" />
         <path d="M 460,136 C 460,166 1140,166 1140,136" fill="none" stroke="#e2dfd7" strokeWidth="1.2" opacity="0.8" />
         <text x="800" y="76" textAnchor="middle" fill="#78716c" fontFamily="var(--font-mono)" fontSize="12" fontWeight="600" letterSpacing="1.8">
-          9 LIVE STATIONS
+          {totalCount} LIVE {totalCount === 1 ? 'STATION' : 'STATIONS'}
         </text>
         <text x="800" y="117" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="34" fontWeight="700" letterSpacing="-0.02em">
           SIMULATION <tspan fill="#475e7a">FLOOR</tspan>
@@ -183,7 +203,8 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         </text>
       </g>
 
-      {/* LEFT AISLE — 5 GENTLE DUSTY SLATE-BLUE BOOTHS */}
+      {/* LEFT AISLE — GENTLE DUSTY SLATE-BLUE BOOTHS */}
+      {showBooth('data-byok') && (
       <g id="booth-data-byok" transform="translate(88, 376)" filter="url(#campusShadowMd)" {...boothProps('data-byok')}>
         <polygon points="-8,154 228,154 240,168 -20,168" fill="#475e7a" opacity="0.1" />
         <rect x="6" y="34" width="208" height="118" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.4" />
@@ -195,7 +216,9 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="44" y="118" width="132" height="32" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.1" />
         <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
+      {showBooth('grc-compliance') && (
       <g id="booth-grc-compliance" transform="translate(342, 376)" filter="url(#campusShadowMd)" {...boothProps('grc-compliance')}>
         <polygon points="-8,154 228,154 240,168 -20,168" fill="#475e7a" opacity="0.1" />
         <rect x="6" y="34" width="208" height="118" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.4" />
@@ -207,7 +230,9 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="44" y="118" width="132" height="32" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.1" />
         <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
+      {showBooth('workforce-journey') && (
       <g id="booth-workforce-journey" transform="translate(36, 576)" filter="url(#campusShadowLg)" {...boothProps('workforce-journey')}>
         <polygon points="-8,176 202,176 216,194 -22,194" fill="#475e7a" opacity="0.12" />
         <rect x="6" y="38" width="182" height="138" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.5" />
@@ -220,7 +245,9 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="34" y="134" width="126" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
         <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
+      {showBooth('agentic-transaction') && (
       <g id="booth-agentic-transaction" transform="translate(248, 576)" filter="url(#campusShadowLg)" {...boothProps('agentic-transaction')}>
         <polygon points="-8,176 202,176 216,194 -22,194" fill="#475e7a" opacity="0.12" />
         <rect x="6" y="38" width="182" height="138" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.5" />
@@ -233,7 +260,9 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="34" y="134" width="126" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
         <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
+      {showBooth('devsecops-gatekeeper') && (
       <g id="booth-devsecops-gatekeeper" transform="translate(460, 576)" filter="url(#campusShadowLg)" {...boothProps('devsecops-gatekeeper')}>
         <polygon points="-8,176 202,176 216,194 -22,194" fill="#475e7a" opacity="0.12" />
         <rect x="6" y="38" width="182" height="138" fill="#ffffff" stroke="#d5dfe9" strokeWidth="1.5" />
@@ -246,8 +275,10 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="34" y="134" width="126" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
         <text x="97" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
-      {/* RIGHT AISLE — 4 GENTLE MUTED SAGE-SLATE BOOTHS */}
+      {/* RIGHT AISLE — GENTLE MUTED SAGE-SLATE BOOTHS */}
+      {showBooth('secops-soar') && (
       <g id="booth-secops-soar" transform="translate(1032, 376)" filter="url(#campusShadowMd)" {...boothProps('secops-soar', true)}>
         <polygon points="-8,154 228,154 240,168 -20,168" fill="#4a6b65" opacity="0.1" />
         <rect x="6" y="34" width="208" height="118" fill="#ffffff" stroke="#d3e2de" strokeWidth="1.4" />
@@ -259,7 +290,9 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="44" y="118" width="132" height="32" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.1" />
         <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
+      {showBooth('resilience-tabletop') && (
       <g id="booth-resilience-tabletop" transform="translate(1288, 376)" filter="url(#campusShadowMd)" {...boothProps('resilience-tabletop', true)}>
         <polygon points="-8,154 228,154 240,168 -20,168" fill="#4a6b65" opacity="0.1" />
         <rect x="6" y="34" width="208" height="118" fill="#ffffff" stroke="#d3e2de" strokeWidth="1.4" />
@@ -271,7 +304,9 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="44" y="118" width="132" height="32" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.1" />
         <text x="110" y="138" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
+      {showBooth('secops-resilience') && (
       <g id="booth-secops-resilience" transform="translate(972, 576)" filter="url(#campusShadowLg)" {...boothProps('secops-resilience', true)}>
         <polygon points="-10,176 280,176 296,194 -26,194" fill="#4a6b65" opacity="0.12" />
         <rect x="8" y="38" width="254" height="138" fill="#ffffff" stroke="#d3e2de" strokeWidth="1.5" />
@@ -284,7 +319,9 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="64" y="134" width="142" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
         <text x="135" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
+      {showBooth('sase-tunnel') && (
       <g id="booth-sase-tunnel" transform="translate(1286, 576)" filter="url(#campusShadowLg)" {...boothProps('sase-tunnel', true)}>
         <polygon points="-10,176 280,176 296,194 -26,194" fill="#4a6b65" opacity="0.12" />
         <rect x="8" y="38" width="254" height="138" fill="#ffffff" stroke="#d3e2de" strokeWidth="1.5" />
@@ -297,6 +334,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         <rect x="64" y="134" width="142" height="34" rx="6" fill="#f5f4f0" stroke="#d6d3cb" strokeWidth="1.2" />
         <text x="135" y="155" textAnchor="middle" fill="#1c1917" fontFamily="var(--font-sans)" fontSize="11.5" fontWeight="600">Inspect Lab →</text>
       </g>
+      )}
 
       {/* CENTER ISLAND: IDENTITY & BADGING DESK (Soft Warm-Paper + Gentle Slate Trim) */}
       <g
@@ -345,7 +383,7 @@ export const CampusHallSvg: React.FC<CampusHallSvgProps> = ({
         Click any station to inspect its brief &amp; roles · Registration required for live consoles
       </text>
       <text x="1564" y="887" textAnchor="end" fill="#78716c" fontFamily="var(--font-mono)" fontSize="11.5" fontWeight="600">
-        9 INTERACTIVE LABS
+        {totalCount} INTERACTIVE {totalCount === 1 ? 'LAB' : 'LABS'}
       </text>
     </svg>
   );

@@ -68,7 +68,12 @@ const TEMPLATE_SYNC_FILES = [
   { source: 'templates/lab-runtime/origin.ts', target: 'server/origin.ts' },
   { source: 'templates/lab-runtime/runtime.ts', target: 'server/runtime.ts' },
   { source: 'templates/lab-runtime/index.ts', target: 'server/index.ts' },
-  { source: 'templates/lab-runtime/Dockerfile', target: 'Dockerfile' }
+  {
+    source: 'templates/lab-runtime/Dockerfile',
+    target: 'Dockerfile',
+    // Gatekeeper bundles compiled OPA/Rego WASM policies from ./policies
+    excludeRepos: ['0trust-lab-devsecops-gatekeeper']
+  }
 ];
 
 const ALL_SYNC_ENTRIES = [...DIRECT_SYNC_FILES, ...TEMPLATE_SYNC_FILES];
@@ -88,6 +93,7 @@ const explicitTargetRoot =
   explicitDirIdx !== -1 && process.argv[explicitDirIdx + 1]
     ? path.resolve(process.argv[explicitDirIdx + 1])
     : null;
+const ghReadToken = process.env.GH_READ_TOKEN?.trim() || '';
 
 const reposToProcess = targetRepoFilter
   ? LAB_REPOS.filter((r) => r === targetRepoFilter)
@@ -119,19 +125,73 @@ function sha256(content) {
   return createHash('sha256').update(content).digest('hex').slice(0, 12);
 }
 
+const repoAccessibleCache = new Map();
+
+async function isRepoAccessible(repo) {
+  if (repoAccessibleCache.has(repo)) {
+    return repoAccessibleCache.get(repo);
+  }
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': '0trust-dev-sync-lab-shell'
+  };
+  if (ghReadToken) {
+    headers.Authorization = `Bearer ${ghReadToken}`;
+  }
+  try {
+    const res = await fetch(`https://api.github.com/repos/c2pig/${repo}`, { headers });
+    const accessible = res.ok;
+    repoAccessibleCache.set(repo, accessible);
+    return accessible;
+  } catch {
+    repoAccessibleCache.set(repo, false);
+    return false;
+  }
+}
+
 async function fetchRemoteFile(repo, relPath) {
+  if (ghReadToken) {
+    const apiUrl = `https://api.github.com/repos/c2pig/${repo}/contents/${relPath}?ref=main`;
+    const res = await fetch(apiUrl, {
+      headers: {
+        Accept: 'application/vnd.github.raw+json',
+        Authorization: `Bearer ${ghReadToken}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': '0trust-dev-sync-lab-shell'
+      }
+    });
+    if (res.ok) {
+      return { bytes: Buffer.from(await res.arrayBuffer()), skippedPrivate: false };
+    }
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+      const accessible = await isRepoAccessible(repo);
+      if (!accessible) {
+        return { bytes: null, skippedPrivate: true };
+      }
+    }
+    throw new Error(`HTTP ${res.status} fetching ${apiUrl}`);
+  }
+
   const url = `https://raw.githubusercontent.com/c2pig/${repo}/main/${relPath}`;
   const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
+  if (res.ok) {
+    return { bytes: Buffer.from(await res.arrayBuffer()), skippedPrivate: false };
   }
-  return Buffer.from(await res.arrayBuffer());
+  if (res.status === 401 || res.status === 403 || res.status === 404) {
+    const accessible = await isRepoAccessible(repo);
+    if (!accessible) {
+      return { bytes: null, skippedPrivate: true };
+    }
+  }
+  throw new Error(`HTTP ${res.status} fetching ${url}`);
 }
 
 let driftCount = 0;
 let updatedCount = 0;
+const skippedPrivateRepos = new Set();
 
-for (const { source, target } of ALL_SYNC_ENTRIES) {
+for (const { source, target, excludeRepos } of ALL_SYNC_ENTRIES) {
   const canonicalPath = path.join(HUB_ROOT, source);
   if (!fs.existsSync(canonicalPath)) {
     console.error(`Missing canonical file: ${canonicalPath}`);
@@ -141,9 +201,24 @@ for (const { source, target } of ALL_SYNC_ENTRIES) {
   const canonicalHash = sha256(canonicalBytes);
 
   for (const repo of reposToProcess) {
+    if (excludeRepos?.includes(repo)) {
+      console.log(`SKIP (lab-specific override): ${repo}/${target}`);
+      continue;
+    }
+
     if (remoteMode) {
+      if (skippedPrivateRepos.has(repo)) {
+        continue;
+      }
       try {
-        const remoteBytes = await fetchRemoteFile(repo, target);
+        const { bytes: remoteBytes, skippedPrivate } = await fetchRemoteFile(repo, target);
+        if (skippedPrivate) {
+          skippedPrivateRepos.add(repo);
+          console.warn(
+            `SKIP (private/unreachable without GH_READ_TOKEN): c2pig/${repo}`
+          );
+          continue;
+        }
         const remoteHash = sha256(remoteBytes);
         if (!canonicalBytes.equals(remoteBytes)) {
           driftCount++;
