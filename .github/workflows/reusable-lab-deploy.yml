@@ -77,19 +77,29 @@ on:
       HUB_DISPATCH_TOKEN:
         required: false
 
+permissions: {}
+
 jobs:
   test-and-build:
     name: Typecheck, Test & Single Build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
     steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ inputs.node_version }}
           registry-url: 'https://npm.pkg.github.com'
@@ -112,7 +122,7 @@ jobs:
           ${{ inputs.build_command }}
 
       - name: Upload static dist/ for Cloudflare Pages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pages-dist
           path: dist/
@@ -120,20 +130,26 @@ jobs:
 
   deploy-pages:
     name: Deploy Static SPA to Cloudflare Pages
+    if: github.ref == 'refs/heads/main'
     needs: test-and-build
     runs-on: ubuntu-latest
     permissions:
       contents: read
       deployments: write
     steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Download built dist/
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: pages-dist
           path: dist
 
       - name: Deploy Static dist/ to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -141,6 +157,7 @@ jobs:
 
   deploy-cloudrun:
     name: Build & Deploy API to GCP Cloud Run
+    if: github.ref == 'refs/heads/main'
     needs: test-and-build
     runs-on: ubuntu-latest
     permissions:
@@ -148,12 +165,19 @@ jobs:
       id-token: write
       packages: read
     steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js for optional prebuild hook
         if: inputs.prebuild_command != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ inputs.node_version }}
           registry-url: 'https://npm.pkg.github.com'
@@ -169,13 +193,13 @@ jobs:
           ${{ inputs.prebuild_command }}
 
       - name: Authenticate to Google Cloud (WIF OIDC)
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
         with:
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
           service_account: ${{ secrets.GCP_DEPLOYER_SA }}
 
       - name: Setup gcloud CLI
-        uses: google-github-actions/setup-gcloud@v2
+        uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
 
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker "${{ inputs.gcp_region }}-docker.pkg.dev" --quiet
@@ -199,7 +223,7 @@ jobs:
           docker push "$IMAGE"
 
       - name: Deploy to GCP Cloud Run
-        uses: google-github-actions/deploy-cloudrun@v2
+        uses: google-github-actions/deploy-cloudrun@251330ba9a8a34bfbc1622895f42e1d53fd14522 # v2.7.6
         with:
           service: ${{ inputs.cloud_run_service }}
           region: ${{ inputs.gcp_region }}
@@ -207,16 +231,22 @@ jobs:
 
   sync-to-hub:
     name: Notify c2pig/0trust.dev (repository_dispatch)
-    if: inputs.enable_sync_to_hub
+    if: inputs.enable_sync_to_hub && github.ref == 'refs/heads/main'
     needs: [deploy-pages, deploy-cloudrun]
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - name: Fire repository_dispatch to c2pig/0trust.dev
         env:

@@ -10,13 +10,18 @@ on:
         required: false
         default: 'Scheduled Sunday 00:00 UTC Canonical Seed Reset'
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   reset-state:
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Trigger Authenticated Edge Reset Webhook
         env:
           RESET_WEBHOOK_SECRET: ${{ secrets.RESET_WEBHOOK_SECRET }}
