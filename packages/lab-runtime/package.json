@@ -1,0 +1,68 @@
+{
+  "name": "@c2pig/lab-runtime",
+  "version": "0.1.0",
+  "description": "Shared Cloud Run + Hono + Firestore runtime, OTLP telemetry/redaction middleware, origin sanitization, GCP ADC auth helper, and Layer-1 testing utilities for c2pig/0trust-lab-* repositories.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./middleware": {
+      "types": "./dist/middleware.d.ts",
+      "import": "./dist/middleware.js"
+    },
+    "./telemetry": {
+      "types": "./dist/telemetry.d.ts",
+      "import": "./dist/telemetry.js"
+    },
+    "./stateStore": {
+      "types": "./dist/stateStore.d.ts",
+      "import": "./dist/stateStore.js"
+    },
+    "./origin": {
+      "types": "./dist/origin.d.ts",
+      "import": "./dist/origin.js"
+    },
+    "./gcpAuth": {
+      "types": "./dist/gcpAuth.d.ts",
+      "import": "./dist/gcpAuth.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "import": "./dist/runtime.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/c2pig/0trust.dev.git",
+    "directory": "packages/lab-runtime"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^9.4.1",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.21"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.3"
+  }
+}

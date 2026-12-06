@@ -1,0 +1,187 @@
+name: Reusable Lab Terraform
+
+on:
+  workflow_call:
+    inputs:
+      action:
+        description: 'Terraform action to execute: validate | plan | apply'
+        required: false
+        type: string
+        default: 'validate'
+      terraform_version:
+        description: 'Terraform version'
+        required: false
+        type: string
+        default: '1.11.4'
+      working_directory:
+        description: 'Terraform working directory'
+        required: false
+        type: string
+        default: 'infra/terraform'
+      environment:
+        description: 'GitHub deployment environment for apply'
+        required: false
+        type: string
+        default: 'production'
+    secrets:
+      MANAGED_INFRA_READ_TOKEN:
+        required: true
+      GCP_WIF_PROVIDER:
+        required: false
+      GCP_DEPLOYER_SA:
+        required: false
+      GCP_PROJECT_ID:
+        required: false
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+      CLOUDFLARE_ZONE_ID:
+        required: false
+      STATE_KV_NAMESPACE_ID:
+        required: false
+      LAB_ROUTER_SECRET_ID:
+        required: false
+      OTLP_ENDPOINT:
+        required: false
+      OTLP_AUTH_HEADER_SECRET_ID:
+        required: false
+      CLOUD_RUN_IMAGE:
+        required: false
+
+jobs:
+  validate:
+    name: Terraform Format & Validate
+    if: inputs.action == 'validate'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ inputs.working_directory }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+
+      - name: Terraform Format & Pinning Check
+        run: |
+          terraform fmt -check
+          if grep -q '?ref=main' main.tf; then
+            echo "::error::Mutable ?ref=main module reference found in ${{ inputs.working_directory }}/main.tf"
+            exit 1
+          fi
+          grep -q 'backend "gcs"' backend.tf
+
+      - name: Configure Private Module Access & Validate
+        env:
+          MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
+        run: |
+          if [ -z "$MANAGED_INFRA_READ_TOKEN" ]; then
+            echo "::error::MANAGED_INFRA_READ_TOKEN is required."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
+          terraform init -backend=false -input=false
+          terraform validate
+
+  plan:
+    name: Terraform Plan
+    if: inputs.action == 'plan'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: ${{ inputs.working_directory }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_cloudflare_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_state_kv_namespace_id: ${{ secrets.STATE_KV_NAMESPACE_ID }}
+      TF_VAR_gcp_project_id: ${{ secrets.GCP_PROJECT_ID }}
+      TF_VAR_lab_router_secret_id: ${{ secrets.LAB_ROUTER_SECRET_ID }}
+      TF_VAR_otlp_endpoint: ${{ secrets.OTLP_ENDPOINT }}
+      TF_VAR_otlp_auth_header_secret_id: ${{ secrets.OTLP_AUTH_HEADER_SECRET_ID }}
+      TF_VAR_cloud_run_image: ${{ secrets.CLOUD_RUN_IMAGE }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud (WIF OIDC)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SA }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+
+      - name: Configure Private Module Access & Plan
+        env:
+          MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
+        run: |
+          if [ -z "$MANAGED_INFRA_READ_TOKEN" ]; then
+            echo "::error::MANAGED_INFRA_READ_TOKEN is required."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
+          terraform init -input=false
+          terraform validate
+          terraform plan -input=false -no-color
+
+  apply:
+    name: Terraform Apply
+    if: inputs.action == 'apply'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: ${{ inputs.working_directory }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_cloudflare_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_state_kv_namespace_id: ${{ secrets.STATE_KV_NAMESPACE_ID }}
+      TF_VAR_gcp_project_id: ${{ secrets.GCP_PROJECT_ID }}
+      TF_VAR_lab_router_secret_id: ${{ secrets.LAB_ROUTER_SECRET_ID }}
+      TF_VAR_otlp_endpoint: ${{ secrets.OTLP_ENDPOINT }}
+      TF_VAR_otlp_auth_header_secret_id: ${{ secrets.OTLP_AUTH_HEADER_SECRET_ID }}
+      TF_VAR_cloud_run_image: ${{ secrets.CLOUD_RUN_IMAGE }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud (WIF OIDC)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SA }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+
+      - name: Configure Private Module Access & Apply
+        env:
+          MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
+        run: |
+          if [ -z "$MANAGED_INFRA_READ_TOKEN" ]; then
+            echo "::error::MANAGED_INFRA_READ_TOKEN is required."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
+          terraform init -input=false
+          terraform validate
+          terraform apply -auto-approve -input=false -no-color

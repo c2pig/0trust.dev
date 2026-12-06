@@ -1,0 +1,85 @@
+name: Publish @c2pig/* Packages to GitHub Packages
+
+on:
+  push:
+    tags:
+      - 'pkg-v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run npm publish with --dry-run instead of publishing'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: "publish-packages-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, Test & Publish @c2pig/* Packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 0trust.dev
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 with GitHub Packages Registry
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@c2pig'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, Build & Test Packages
+        run: |
+          npm run typecheck:packages
+          npm run build:packages
+          npm run test:packages
+
+      - name: Publish @c2pig/lab-contracts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish -w packages/lab-contracts --dry-run
+          else
+            npm publish -w packages/lab-contracts
+          fi
+
+      - name: Publish @c2pig/lab-shell
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish -w packages/lab-shell --dry-run
+          else
+            npm publish -w packages/lab-shell
+          fi
+
+      - name: Publish @c2pig/lab-runtime
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish -w packages/lab-runtime --dry-run
+          else
+            npm publish -w packages/lab-runtime
+          fi
+
+      - name: Summarize Published Packages
+        run: |
+          echo "### Published Packages (@c2pig/*)" >> "$GITHUB_STEP_SUMMARY"
+          for pkg in packages/lab-contracts packages/lab-shell packages/lab-runtime; do
+            NAME=$(node -p "require('./${pkg}/package.json').name")
+            VER=$(node -p "require('./${pkg}/package.json').version")
+            echo "- \`${NAME}@${VER}\` -> \`https://npm.pkg.github.com\`" >> "$GITHUB_STEP_SUMMARY"
+          done

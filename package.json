@@ -4,12 +4,18 @@
   "version": "1.0.0",
   "description": "0trust.dev — Enterprise Zero Trust AI & Cloud Security Portfolio and Interactive Value-Stream Playgrounds",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "typecheck": "tsc --noEmit",
+    "typecheck:packages": "npm run typecheck --workspaces",
     "build": "tsc --noEmit && vite build",
+    "build:packages": "npm run build --workspaces",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "test": "node --test tests/routeUtils.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts templates/lab-runtime/runtime.test.ts templates/lab-runtime/tests/*.test.ts",
+    "test:packages": "npm run test --workspaces",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 tests/routeUtils.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts templates/lab-runtime/runtime.test.ts templates/lab-runtime/tests/*.test.ts",
     "check:manifests": "node scripts/validate-lab-manifests.mjs",
     "check:shell-sync": "node scripts/sync-lab-shell.mjs --check"

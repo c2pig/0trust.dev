@@ -185,7 +185,7 @@ describe('0trust-lab-router worker', () => {
     assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), null);
   });
 
-  it('maps /api/resilience/* to resilience-tabletop Cloud Run or Pages fallback', async () => {
+  it('maps /api/resilience/* and /api/resilience-tabletop/* to resilience-tabletop Cloud Run or Pages fallback', async () => {
     const req = new Request('https://lab.0trust.dev/api/resilience/probe-delete', {
       method: 'POST',
       body: JSON.stringify({ target: 'snapshot-1' })
@@ -202,11 +202,43 @@ describe('0trust-lab-router worker', () => {
     assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'secret-9');
 
     captured = null;
+    const reqAlias = new Request('https://lab.0trust.dev/api/resilience-tabletop/probe-delete?mode=worm', {
+      method: 'POST',
+      body: JSON.stringify({ target: 'snapshot-2' })
+    });
+
+    await worker.fetch(reqAlias, {
+      CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP: 'https://resilience-svc.a.run.app',
+      LAB_ROUTER_SECRET: 'secret-9'
+    });
+
+    assert.ok(captured);
+    assert.equal(
+      captured.url,
+      'https://resilience-svc.a.run.app/api/resilience-tabletop/probe-delete?mode=worm'
+    );
+    assert.equal(captured.init.method, 'POST');
+    assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'secret-9');
+
+    captured = null;
     const reqFallback = new Request('https://lab.0trust.dev/api/resilience/probe-delete', { method: 'POST' });
     await worker.fetch(reqFallback, {});
 
     assert.ok(captured);
     assert.equal(captured.url, 'https://0trust-lab-resilience-tabletop.pages.dev/api/resilience/probe-delete');
+    assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), null);
+
+    captured = null;
+    const reqAliasFallback = new Request('https://lab.0trust.dev/api/resilience-tabletop/probe-delete', {
+      method: 'POST'
+    });
+    await worker.fetch(reqAliasFallback, {});
+
+    assert.ok(captured);
+    assert.equal(
+      captured.url,
+      'https://0trust-lab-resilience-tabletop.pages.dev/api/resilience-tabletop/probe-delete'
+    );
     assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), null);
   });
 
@@ -377,7 +409,7 @@ describe('0trust-lab-router worker', () => {
     assert.equal(logBody.redaction_applied, true);
   });
 
-  it('routes both /api/state and /agentic-transaction/api/state to agentic-transaction upstream', async () => {
+  it('routes /api/state, /api/agentic-transaction/state, and slug-prefixed variants to agentic-transaction upstream', async () => {
     const env: Env = {
       CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
       LAB_ROUTER_SECRET: 'secret-2'
@@ -396,6 +428,36 @@ describe('0trust-lab-router worker', () => {
     assert.equal(res2.status, 200);
     assert.ok(captured);
     assert.equal(captured.url, 'https://agentic-svc.a.run.app/api/state?session=s1');
+
+    captured = null;
+    const res3 = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/agentic-transaction/state?session=s1'),
+      env
+    );
+    assert.equal(res3.status, 200);
+    assert.ok(captured);
+    assert.equal(captured.url, 'https://agentic-svc.a.run.app/api/agentic-transaction/state?session=s1');
+
+    captured = null;
+    const res4 = await worker.fetch(
+      new Request('https://lab.0trust.dev/agentic-transaction/api/agentic-transaction/state?session=s1'),
+      env
+    );
+    assert.equal(res4.status, 200);
+    assert.ok(captured);
+    assert.equal(captured.url, 'https://agentic-svc.a.run.app/api/agentic-transaction/state?session=s1');
+
+    captured = null;
+    const resFallback = await worker.fetch(
+      new Request('https://lab.0trust.dev/api/agentic-transaction/state?session=s1'),
+      {}
+    );
+    assert.equal(resFallback.status, 200);
+    assert.ok(captured);
+    assert.equal(
+      captured.url,
+      'https://0trust-lab-agentic-transaction.pages.dev/api/agentic-transaction/state?session=s1'
+    );
   });
 
   it('echoes traceparent on 404 responses', async () => {
@@ -803,7 +865,7 @@ describe('0trust-lab-router worker', () => {
     assert.equal(((await res.json()) as { error: string }).error, 'UPSTREAM_TIMEOUT');
   });
 
-  describe('Cloudflare Access JWT verification & /api/campus/me', () => {
+  describe('Cloudflare Access JWT verification, /api/auth/me & /api/campus/me', () => {
     const teamDomain = 'c2pig.cloudflareaccess.com';
     const aud = 'c13aa6cb71cf869f57a4d4419f45eec352b3cab2d5b7de901d77a3b1d8ac34ea';
     const kid = 'test-access-key-1';
@@ -836,7 +898,7 @@ describe('0trust-lab-router worker', () => {
       clearAccessJwksCache();
     });
 
-    it('verifies valid Access JWT with real name and falls back to email prefix for Visitor SecurityPass', async () => {
+    it('verifies valid Access JWT on both /api/campus/me and /api/auth/me with Visitor SecurityPass fallback', async () => {
       const keyPair = (await crypto.subtle.generateKey(
         {
           name: 'RSASSA-PKCS1-v1_5',
@@ -876,52 +938,12 @@ describe('0trust-lab-router worker', () => {
         name: 'Alice Tan'
       });
 
-      const res1 = await worker.fetch(
-        new Request('https://lab.0trust.dev/api/campus/me', {
-          headers: { 'Cf-Access-Jwt-Assertion': validJwt }
-        }),
-        env
-      );
-      assert.equal(res1.status, 200);
-      assert.equal(res1.headers.get('Cache-Control'), 'no-store');
-      assert.deepEqual(await res1.json(), {
-        authenticated: true,
-        name: 'Alice Tan',
-        email: 'alice.tan@example.com'
-      });
-
       const fallbackJwt = await signTestJwt(keyPair.privateKey, {
         iss: `https://${teamDomain}`,
         aud,
         exp: nowSec + 600,
         email: 'bob.lim@example.com',
         name: '  Visitor SecurityPass  '
-      });
-
-      const res2 = await worker.fetch(
-        new Request('https://lab.0trust.dev/api/campus/me', {
-          headers: { 'Cf-Access-Jwt-Assertion': fallbackJwt }
-        }),
-        env
-      );
-      assert.equal(res2.status, 200);
-      assert.deepEqual(await res2.json(), {
-        authenticated: true,
-        name: 'bob.lim',
-        email: 'bob.lim@example.com'
-      });
-
-      const resCookie = await worker.fetch(
-        new Request('https://lab.0trust.dev/api/campus/me', {
-          headers: { Cookie: `other=1; CF_Authorization=${validJwt}` }
-        }),
-        env
-      );
-      assert.equal(resCookie.status, 200);
-      assert.deepEqual(await resCookie.json(), {
-        authenticated: true,
-        name: 'Alice Tan',
-        email: 'alice.tan@example.com'
       });
 
       const customClaimJwt = await signTestJwt(keyPair.privateKey, {
@@ -932,21 +954,69 @@ describe('0trust-lab-router worker', () => {
         custom: { name: 'KBB', groups: ['temp-security-pass'] }
       });
 
-      const resCustom = await worker.fetch(
-        new Request('https://lab.0trust.dev/api/campus/me', {
-          headers: { Cookie: `CF_Authorization=${customClaimJwt}` }
-        }),
-        env
-      );
-      assert.equal(resCustom.status, 200);
-      assert.deepEqual(await resCustom.json(), {
-        authenticated: true,
-        name: 'KBB',
-        email: 'bluecurves@gmail.com'
-      });
+      for (const mePath of ['/api/campus/me', '/api/auth/me']) {
+        const res1 = await worker.fetch(
+          new Request(`https://lab.0trust.dev${mePath}`, {
+            headers: { 'Cf-Access-Jwt-Assertion': validJwt }
+          }),
+          env
+        );
+        assert.equal(res1.status, 200);
+        assert.equal(res1.headers.get('Cache-Control'), 'no-store');
+        assert.deepEqual(await res1.json(), {
+          authenticated: true,
+          name: 'Alice Tan',
+          email: 'alice.tan@example.com'
+        });
+
+        const res2 = await worker.fetch(
+          new Request(`https://lab.0trust.dev${mePath}`, {
+            headers: { 'Cf-Access-Jwt-Assertion': fallbackJwt }
+          }),
+          env
+        );
+        assert.equal(res2.status, 200);
+        assert.deepEqual(await res2.json(), {
+          authenticated: true,
+          name: 'bob.lim',
+          email: 'bob.lim@example.com'
+        });
+
+        const resCookie = await worker.fetch(
+          new Request(`https://lab.0trust.dev${mePath}`, {
+            headers: { Cookie: `other=1; CF_Authorization=${validJwt}` }
+          }),
+          env
+        );
+        assert.equal(resCookie.status, 200);
+        assert.deepEqual(await resCookie.json(), {
+          authenticated: true,
+          name: 'Alice Tan',
+          email: 'alice.tan@example.com'
+        });
+
+        const resCustom = await worker.fetch(
+          new Request(`https://lab.0trust.dev${mePath}`, {
+            headers: { Cookie: `CF_Authorization=${customClaimJwt}` }
+          }),
+          env
+        );
+        assert.equal(resCustom.status, 200);
+        assert.deepEqual(await resCustom.json(), {
+          authenticated: true,
+          name: 'KBB',
+          email: 'bluecurves@gmail.com'
+        });
+
+        const methodNotAllowed = await worker.fetch(
+          new Request(`https://lab.0trust.dev${mePath}`, { method: 'POST' }),
+          env
+        );
+        assert.equal(methodNotAllowed.status, 405);
+      }
     });
 
-    it('returns authenticated: false for expired, wrong-aud, bad-signature, and missing JWTs', async () => {
+    it('returns authenticated: false on both /api/campus/me and /api/auth/me for invalid/missing JWTs', async () => {
       const keyPair = (await crypto.subtle.generateKey(
         {
           name: 'RSASSA-PKCS1-v1_5',
@@ -1011,31 +1081,33 @@ describe('0trust-lab-router worker', () => {
         name: 'Alice'
       });
 
-      for (const jwt of [expiredJwt, wrongAudJwt, badSigJwt, 'malformed.jwt']) {
-        const res = await worker.fetch(
-          new Request('https://lab.0trust.dev/api/campus/me', {
-            headers: { 'Cf-Access-Jwt-Assertion': jwt }
-          }),
-          env
-        );
-        assert.equal(res.status, 200);
-        assert.deepEqual(await res.json(), {
+      for (const mePath of ['/api/campus/me', '/api/auth/me']) {
+        for (const jwt of [expiredJwt, wrongAudJwt, badSigJwt, 'malformed.jwt']) {
+          const res = await worker.fetch(
+            new Request(`https://lab.0trust.dev${mePath}`, {
+              headers: { 'Cf-Access-Jwt-Assertion': jwt }
+            }),
+            env
+          );
+          assert.equal(res.status, 200);
+          assert.deepEqual(await res.json(), {
+            authenticated: false,
+            name: null,
+            email: null
+          });
+        }
+
+        const missingHeaderRes = await worker.fetch(new Request(`https://lab.0trust.dev${mePath}`), env);
+        assert.equal(missingHeaderRes.status, 200);
+        assert.deepEqual(await missingHeaderRes.json(), {
           authenticated: false,
           name: null,
           email: null
         });
       }
-
-      const missingHeaderRes = await worker.fetch(new Request('https://lab.0trust.dev/api/campus/me'), env);
-      assert.equal(missingHeaderRes.status, 200);
-      assert.deepEqual(await missingHeaderRes.json(), {
-        authenticated: false,
-        name: null,
-        email: null
-      });
     });
 
-    it('strips client-spoofed X-Campus-User-* headers and injects verified identity upstream', async () => {
+    it('strips client-spoofed X-Campus-User-* & X-Verified-User-* headers and injects both verified pairs upstream', async () => {
       const keyPair = (await crypto.subtle.generateKey(
         {
           name: 'RSASSA-PKCS1-v1_5',
@@ -1071,7 +1143,9 @@ describe('0trust-lab-router worker', () => {
         new Request('https://lab.0trust.dev/api/workforce-journey/config', {
           headers: {
             'X-Campus-User-Name': 'Spoofed Admin',
-            'X-Campus-User-Email': 'spoof@evil.com'
+            'X-Campus-User-Email': 'spoof@evil.com',
+            'X-Verified-User-Name': 'Spoofed Verified Admin',
+            'X-Verified-User-Email': 'spoof-verified@evil.com'
           }
         }),
         env
@@ -1079,12 +1153,14 @@ describe('0trust-lab-router worker', () => {
       assert.equal(unauthRes.status, 401);
       assert.equal(captured, null);
 
-      // 2. Local-dev request (localhost) still strips client-spoofed X-Campus-User-* headers
+      // 2. Local-dev request (localhost) still strips client-spoofed X-Campus-User-* and X-Verified-User-* headers
       await worker.fetch(
         new Request('http://localhost/api/workforce-journey/config', {
           headers: {
             'X-Campus-User-Name': 'Spoofed Admin',
-            'X-Campus-User-Email': 'spoof@evil.com'
+            'X-Campus-User-Email': 'spoof@evil.com',
+            'X-Verified-User-Name': 'Spoofed Verified Admin',
+            'X-Verified-User-Email': 'spoof-verified@evil.com'
           }
         }),
         env
@@ -1093,8 +1169,10 @@ describe('0trust-lab-router worker', () => {
       const localHeaders = new Headers(captured.init.headers);
       assert.equal(localHeaders.get('x-campus-user-name'), null);
       assert.equal(localHeaders.get('x-campus-user-email'), null);
+      assert.equal(localHeaders.get('x-verified-user-name'), null);
+      assert.equal(localHeaders.get('x-verified-user-email'), null);
 
-      // 3. Authenticated request overrides spoofed headers with verified JWT claims
+      // 3. Authenticated request overrides spoofed headers with verified JWT claims for both pairs
       captured = null;
       const nowSec = Math.floor(Date.now() / 1000);
       const validJwt = await signTestJwt(keyPair.privateKey, {
@@ -1110,7 +1188,9 @@ describe('0trust-lab-router worker', () => {
           headers: {
             'Cf-Access-Jwt-Assertion': validJwt,
             'X-Campus-User-Name': 'Spoofed Admin',
-            'X-Campus-User-Email': 'spoof@evil.com'
+            'X-Campus-User-Email': 'spoof@evil.com',
+            'X-Verified-User-Name': 'Spoofed Verified Admin',
+            'X-Verified-User-Email': 'spoof-verified@evil.com'
           }
         }),
         env
@@ -1119,6 +1199,8 @@ describe('0trust-lab-router worker', () => {
       const authHeaders = new Headers(captured.init.headers);
       assert.equal(authHeaders.get('x-campus-user-name'), 'Verified Visitor');
       assert.equal(authHeaders.get('x-campus-user-email'), 'verified@example.com');
+      assert.equal(authHeaders.get('x-verified-user-name'), 'Verified Visitor');
+      assert.equal(authHeaders.get('x-verified-user-email'), 'verified@example.com');
     });
 
     it('fails closed with 401 on /api/lease/* and /api/<slug>/* without valid Access JWT and succeeds with valid JWT', async () => {
@@ -1175,6 +1257,7 @@ describe('0trust-lab-router worker', () => {
         TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
         CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
         CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP: 'https://resilience-svc.a.run.app',
         LAB_LEASE: {
           idFromName: (name: string) => name,
           get: () => ({
@@ -1195,7 +1278,10 @@ describe('0trust-lab-router worker', () => {
         new Request('https://lab.0trust.dev/api/lease/sase-tunnel/release', { method: 'POST' }),
         new Request('https://lab.0trust.dev/api/workforce-journey/config'),
         new Request('https://lab.0trust.dev/workforce-journey/api/workforce-journey/config'),
-        new Request('https://lab.0trust.dev/api/state')
+        new Request('https://lab.0trust.dev/api/state'),
+        new Request('https://lab.0trust.dev/api/agentic-transaction/state'),
+        new Request('https://lab.0trust.dev/api/resilience/probe-delete', { method: 'POST' }),
+        new Request('https://lab.0trust.dev/api/resilience-tabletop/probe-delete', { method: 'POST' })
       ];
 
       for (const req of unauthTargets) {

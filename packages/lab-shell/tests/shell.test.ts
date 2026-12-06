@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  ApprovalDecisionCard,
+  CodeProofBlock,
+  DEFAULT_TURNSTILE_SITE_KEY,
+  InspectionDrawer,
+  LabBriefModal,
+  LabLeaseGuard,
+  RoleSwitcherBar,
+  StatusBadge,
+  SurfaceCard,
+  XRayTelemetryDrawer,
+  fetchVerifiedUser
+} from '../dist/index.js';
+import { createLabViteConfig, resolveLabApiPort } from '../dist/vite.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const pkgRoot = path.resolve(__dirname, '..');
+
+describe('@c2pig/lab-shell', () => {
+  const origApiPort = process.env.API_PORT;
+
+  afterEach(() => {
+    if (origApiPort === undefined) delete process.env.API_PORT;
+    else process.env.API_PORT = origApiPort;
+  });
+
+  it('emits compiled JS, .d.ts declarations, and bundled CSS assets in dist/', () => {
+    const requiredFiles = [
+      'dist/index.js',
+      'dist/index.d.ts',
+      'dist/vite.js',
+      'dist/vite.d.ts',
+      'dist/ds/index.js',
+      'dist/ds/index.d.ts',
+      'dist/styles/tokens.css',
+      'dist/styles/shell.css',
+      'dist/styles/index.css'
+    ];
+    for (const rel of requiredFiles) {
+      assert.equal(fs.existsSync(path.join(pkgRoot, rel)), true, `Missing ${rel}`);
+    }
+    const indexCss = fs.readFileSync(path.join(pkgRoot, 'dist/styles/index.css'), 'utf8');
+    assert.ok(indexCss.includes("./tokens.css"));
+    assert.ok(indexCss.includes("./shell.css"));
+  });
+
+  it('createLabViteConfig sets non-colliding API_PORT = localDevPort + 1000 and proxy headers', () => {
+    delete process.env.API_PORT;
+    assert.equal(resolveLabApiPort(5181), 6181);
+
+    const cfg = createLabViteConfig({
+      slug: 'secops-soar',
+      localDevPort: 5181
+    });
+    assert.equal(cfg.base, '/secops-soar/');
+    assert.equal(cfg.server?.port, 5181);
+    assert.equal(cfg.preview?.port, 4181);
+    assert.deepEqual(cfg.server?.proxy?.['/api'], {
+      target: 'http://127.0.0.1:6181',
+      changeOrigin: false,
+      headers: {
+        'x-forwarded-host': 'localhost:5181',
+        'x-forwarded-proto': 'http'
+      }
+    });
+
+    process.env.API_PORT = '7181';
+    assert.equal(resolveLabApiPort(5181), 7181);
+    assert.equal(resolveLabApiPort(5181, 8181), 8181);
+  });
+
+  it('fetchVerifiedUser calls /api/auth/me and falls back to /api/campus/me only on 404', async () => {
+    const calledUrls: string[] = [];
+    const primaryOk = await fetchVerifiedUser({
+      fetchImpl: (async (url: string | URL | Request) => {
+        calledUrls.push(String(url));
+        return new Response(
+          JSON.stringify({ authenticated: true, name: 'Alice Tan', email: 'alice@example.com' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }) as typeof fetch
+    });
+    assert.deepEqual(calledUrls, ['/api/auth/me']);
+    assert.deepEqual(primaryOk, {
+      authenticated: true,
+      name: 'Alice Tan',
+      email: 'alice@example.com'
+    });
+
+    calledUrls.length = 0;
+    const fallbackOk = await fetchVerifiedUser({
+      fetchImpl: (async (url: string | URL | Request) => {
+        calledUrls.push(String(url));
+        if (String(url) === '/api/auth/me') {
+          return new Response('Not Found', { status: 404 });
+        }
+        return new Response(
+          JSON.stringify({ authenticated: true, name: 'Legacy User', email: 'legacy@example.com' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }) as typeof fetch
+    });
+    assert.deepEqual(calledUrls, ['/api/auth/me', '/api/campus/me']);
+    assert.deepEqual(fallbackOk, {
+      authenticated: true,
+      name: 'Legacy User',
+      email: 'legacy@example.com'
+    });
+
+    const htmlFallback = await fetchVerifiedUser({
+      fetchImpl: (async () =>
+        new Response('<html><body>SPA</body></html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html' }
+        })) as typeof fetch
+    });
+    assert.deepEqual(htmlFallback, { authenticated: false, name: null, email: null });
+  });
+
+  it('renders shared components and ds/* primitives cleanly with React SSR', () => {
+    assert.ok(DEFAULT_TURNSTILE_SITE_KEY.startsWith('0x'));
+
+    const roleHtml = renderToStaticMarkup(
+      React.createElement(RoleSwitcherBar, {
+        seats: [
+          { id: 'op', name: 'Tyler Brooks', roleLabel: 'Operator', appLabel: 'Portal' },
+          {
+            id: 'sec',
+            name: 'Amina Diallo',
+            roleLabel: 'SOC Lead',
+            appLabel: 'SOAR Console',
+            isAssignedSecurityRole: true
+          }
+        ],
+        activeSeatId: 'sec',
+        onSelectSeat: () => {},
+        currentUserName: 'Jane Doe'
+      })
+    );
+    assert.ok(roleHtml.includes('Jane Doe'));
+    assert.ok(roleHtml.includes('SOC Lead (You)'));
+
+    const briefHtml = renderToStaticMarkup(
+      React.createElement(LabBriefModal, {
+        open: true,
+        onClose: () => {},
+        title: 'Lab Brief · SecOps SOAR',
+        subtitle: '2-Seat Incident War Room',
+        scenariosContent: React.createElement('div', null, 'Scenario body'),
+        objectiveContent: React.createElement('div', null, 'Objective body'),
+        architectureContent: React.createElement('div', null, 'Architecture body')
+      })
+    );
+    assert.ok(briefHtml.includes('Lab Brief · SecOps SOAR'));
+    assert.ok(briefHtml.includes('1. Scenarios'));
+    assert.ok(briefHtml.includes('Scenario body'));
+
+    const xrayHtml = renderToStaticMarkup(
+      React.createElement(XRayTelemetryDrawer, {
+        spans: [],
+        defaultExpanded: true
+      })
+    );
+    assert.ok(xrayHtml.includes('X-RAY TELEMETRY'));
+
+    const dsHtml = renderToStaticMarkup(
+      React.createElement(
+        SurfaceCard,
+        { title: 'Card Title' },
+        React.createElement(StatusBadge, { tone: 'allowed' }, 'ALLOWED'),
+        React.createElement(CodeProofBlock, { code: '{"ok":true}', language: 'json' }),
+        React.createElement(ApprovalDecisionCard, {
+          title: 'JIT Request',
+          requester: 'Maya',
+          resource: 'ERP',
+          statusLabel: 'PENDING'
+        }),
+        React.createElement(InspectionDrawer, {
+          open: false,
+          onClose: () => {},
+          title: 'Inspect',
+          children: null
+        }),
+        React.createElement(LabLeaseGuard, {
+          labSlug: 'secops-soar',
+          labTitle: 'SOAR',
+          children: React.createElement('span', null, 'Protected')
+        })
+      )
+    );
+    assert.ok(dsHtml.includes('Card Title'));
+    assert.ok(dsHtml.includes('ALLOWED'));
+    assert.ok(dsHtml.includes('Checking lab bench availability'));
+  });
+});

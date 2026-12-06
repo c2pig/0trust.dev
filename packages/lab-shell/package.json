@@ -1,19 +1,63 @@
 {
-  "name": "@0trust/lab-shell",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Shared Adaptive Lab Shell invariants (RoleSwitcherBar, XRayTelemetryDrawer, shell CSS tokens) for c2pig/0trust-lab-* repositories",
+  "name": "@c2pig/lab-shell",
+  "version": "0.1.0",
+  "description": "Shared Adaptive Lab Shell components (LabLeaseGuard, RoleSwitcherBar, XRayTelemetryDrawer, LabBriefModal, ds/*, useVerifiedUser, shell CSS tokens, and Vite config helper) for c2pig/0trust-lab-* repositories.",
   "type": "module",
-  "main": "./index.ts",
-  "types": "./index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./index.ts",
-    "./RoleSwitcherBar": "../../src/components/RoleSwitcherBar.tsx",
-    "./XRayTelemetryDrawer": "../../src/components/XRayTelemetryDrawer.tsx",
-    "./styles.css": "../../src/index.css"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./ds": {
+      "types": "./dist/ds/index.d.ts",
+      "import": "./dist/ds/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
+    },
+    "./tokens.css": "./dist/styles/tokens.css",
+    "./shell.css": "./dist/styles/shell.css",
+    "./styles.css": "./dist/styles/index.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/c2pig/0trust.dev.git",
+    "directory": "packages/lab-shell"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "copy:css": "node -e \"const fs=require('node:fs'),path=require('node:path');fs.mkdirSync('dist/styles',{recursive:true});for(const f of ['tokens.css','shell.css','index.css'])fs.copyFileSync(path.join('src/styles',f),path.join('dist/styles',f));\"",
+    "build": "npm run clean && tsc -p tsconfig.json && npm run copy:css",
+    "test": "node --test tests/*.test.ts"
   },
   "peerDependencies": {
     "lucide-react": "^0.460.0",
-    "react": "^18.3.1"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^5.4.11"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
   }
 }
