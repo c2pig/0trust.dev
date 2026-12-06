@@ -189,6 +189,58 @@ async function fetchRemoteFile(repo, relPath) {
 let driftCount = 0;
 let updatedCount = 0;
 const skippedPrivateRepos = new Set();
+const migratedRepoCache = new Map();
+
+async function isRepoMigratedToLabShell(repo) {
+  if (migratedRepoCache.has(repo)) {
+    return migratedRepoCache.get(repo);
+  }
+  let pkgJsonBytes = null;
+  if (remoteMode) {
+    if (skippedPrivateRepos.has(repo)) {
+      migratedRepoCache.set(repo, false);
+      return false;
+    }
+    try {
+      const { bytes, skippedPrivate } = await fetchRemoteFile(repo, 'package.json');
+      if (skippedPrivate) {
+        skippedPrivateRepos.add(repo);
+        console.warn(
+          `SKIP (private/unreachable without GH_READ_TOKEN): c2pig/${repo}`
+        );
+        migratedRepoCache.set(repo, false);
+        return false;
+      }
+      pkgJsonBytes = bytes;
+    } catch {
+      migratedRepoCache.set(repo, false);
+      return false;
+    }
+  } else {
+    const repoDir = resolveLocalRepoDir(repo);
+    const pkgPath = path.join(repoDir, 'package.json');
+    if (!fs.existsSync(pkgPath)) {
+      migratedRepoCache.set(repo, false);
+      return false;
+    }
+    pkgJsonBytes = fs.readFileSync(pkgPath);
+  }
+
+  try {
+    const pkg = JSON.parse(pkgJsonBytes.toString('utf8'));
+    const migrated = Boolean(
+      pkg?.dependencies?.['@c2pig/lab-shell'] || pkg?.devDependencies?.['@c2pig/lab-shell']
+    );
+    if (migrated) {
+      console.log(`SKIP (migrated to @c2pig/lab-shell): c2pig/${repo}`);
+    }
+    migratedRepoCache.set(repo, migrated);
+    return migrated;
+  } catch {
+    migratedRepoCache.set(repo, false);
+    return false;
+  }
+}
 
 for (const { source, target, excludeRepos } of ALL_SYNC_ENTRIES) {
   const canonicalPath = path.join(HUB_ROOT, source);
@@ -202,6 +254,10 @@ for (const { source, target, excludeRepos } of ALL_SYNC_ENTRIES) {
   for (const repo of reposToProcess) {
     if (excludeRepos?.includes(repo)) {
       console.log(`SKIP (lab-specific override): ${repo}/${target}`);
+      continue;
+    }
+
+    if (await isRepoMigratedToLabShell(repo)) {
       continue;
     }
 
