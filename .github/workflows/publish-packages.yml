@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: false
+      verify_only:
+        description: 'Skip publish and run scratch npm install + Docker BuildKit verification against published packages'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,6 +28,7 @@ concurrency:
 jobs:
   publish:
     name: Build, Test & Publish @c2pig/* Packages
+    if: inputs.verify_only != true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 0trust.dev
@@ -83,3 +89,131 @@ jobs:
             VER=$(node -p "require('./${pkg}/package.json').version")
             echo "- \`${NAME}@${VER}\` -> \`https://npm.pkg.github.com\`" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  verify-published:
+    name: Verify Scratch npm install & Docker BuildKit (--secret id=npmrc)
+    needs: publish
+    if: always() && inputs.dry_run != true && (needs.publish.result == 'success' || (inputs.verify_only == true && needs.publish.result == 'skipped'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout 0trust.dev
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify Scratch npm install from GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CONTRACTS_VER=$(node -p "require('./packages/lab-contracts/package.json').version")
+          SHELL_VER=$(node -p "require('./packages/lab-shell/package.json').version")
+          RUNTIME_VER=$(node -p "require('./packages/lab-runtime/package.json').version")
+
+          SCRATCH=$(mktemp -d)
+          trap 'rm -rf "$SCRATCH"' EXIT
+
+          cat > "$SCRATCH/package.json" <<EOF
+          {
+            "name": "wave4-registry-smoke",
+            "private": true,
+            "type": "module",
+            "dependencies": {
+              "@c2pig/lab-contracts": "${CONTRACTS_VER}",
+              "@c2pig/lab-shell": "${SHELL_VER}",
+              "@c2pig/lab-runtime": "${RUNTIME_VER}",
+              "react": "^18.3.1",
+              "react-dom": "^18.3.1",
+              "lucide-react": "^0.460.0"
+            }
+          }
+          EOF
+
+          umask 077
+          cat > "$SCRATCH/.npmrc" <<EOF
+          @c2pig:registry=https://npm.pkg.github.com
+          //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+          EOF
+
+          npm --prefix "$SCRATCH" install --no-audit --no-fund
+          node -e "
+            const path = require('node:path');
+            const fs = require('node:fs');
+            const base = process.argv[1];
+            Promise.all([
+              import(path.join(base, 'node_modules/@c2pig/lab-contracts/dist/index.js')),
+              import(path.join(base, 'node_modules/@c2pig/lab-shell/dist/index.js')),
+              import(path.join(base, 'node_modules/@c2pig/lab-shell/dist/vite.js')),
+              import(path.join(base, 'node_modules/@c2pig/lab-runtime/dist/index.js')),
+              import(path.join(base, 'node_modules/@c2pig/lab-runtime/dist/testing.js'))
+            ]).then(([c, s, sv, r, rt]) => {
+              if (Object.keys(c.LIVE_LAB_MANIFESTS).length !== 9) throw new Error('Expected 9 manifests');
+              if (typeof s.LabLeaseGuard !== 'function' || typeof s.useVerifiedUser !== 'function' || typeof s.LabBriefModal !== 'function') throw new Error('Missing shell exports');
+              if (typeof sv.createLabViteConfig !== 'function') throw new Error('Missing vite helper');
+              if (typeof r.createBaseLabApp !== 'function' || typeof r.getGcpAccessToken !== 'function') throw new Error('Missing runtime exports');
+              if (typeof rt.assertFailClosedRouterSecret !== 'function') throw new Error('Missing testing exports');
+              if (!fs.existsSync(path.join(base, 'node_modules/@c2pig/lab-shell/dist/styles/index.css'))) throw new Error('Missing CSS');
+              console.log('REGISTRY_INSTALL_VERIFIED');
+            });
+          " "$SCRATCH"
+
+      - name: Verify Docker BuildKit --secret id=npmrc & docker history
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CONTRACTS_VER=$(node -p "require('./packages/lab-contracts/package.json').version")
+          SHELL_VER=$(node -p "require('./packages/lab-shell/package.json').version")
+          RUNTIME_VER=$(node -p "require('./packages/lab-runtime/package.json').version")
+
+          DOCKER_DIR=$(mktemp -d)
+          trap 'rm -rf "$DOCKER_DIR"' EXIT
+
+          cat > "$DOCKER_DIR/package.json" <<EOF
+          {
+            "name": "wave4-docker-registry-smoke",
+            "private": true,
+            "type": "module",
+            "dependencies": {
+              "@c2pig/lab-contracts": "${CONTRACTS_VER}",
+              "@c2pig/lab-shell": "${SHELL_VER}",
+              "@c2pig/lab-runtime": "${RUNTIME_VER}",
+              "react": "^18.3.1",
+              "react-dom": "^18.3.1",
+              "lucide-react": "^0.460.0"
+            }
+          }
+          EOF
+
+          cat > "$DOCKER_DIR/Dockerfile" <<'EOF'
+          FROM node:22-alpine AS runner
+          WORKDIR /app
+          ENV NODE_ENV=production
+          COPY package.json ./
+          RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+              npm install --omit=dev --no-audit --no-fund && \
+              npm cache clean --force
+          RUN test ! -f /root/.npmrc
+          USER node
+          CMD ["node", "-e", "import('@c2pig/lab-contracts').then(async (c) => { const r = await import('@c2pig/lab-runtime'); const s = await import('@c2pig/lab-shell'); console.log('DOCKER_VERIFIED:', Object.keys(c.LIVE_LAB_MANIFESTS).length, typeof r.createBaseLabApp, typeof s.RoleSwitcherBar); })"]
+          EOF
+
+          umask 077
+          cat > "$DOCKER_DIR/.npmrc" <<EOF
+          @c2pig:registry=https://npm.pkg.github.com
+          //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+          EOF
+
+          DOCKER_BUILDKIT=1 docker build --no-cache --secret id=npmrc,src="$DOCKER_DIR/.npmrc" -t wave4-registry-verify:test "$DOCKER_DIR"
+          rm -f "$DOCKER_DIR/.npmrc"
+          docker run --rm wave4-registry-verify:test
+          docker history --no-trunc wave4-registry-verify:test
+          if docker history --no-trunc wave4-registry-verify:test | grep -qiE "NODE_AUTH_TOKEN|_authToken"; then
+            echo "::error::Secret leaked into docker history!"
+            exit 1
+          fi
+          echo "DOCKER_HISTORY_CLEAN"
