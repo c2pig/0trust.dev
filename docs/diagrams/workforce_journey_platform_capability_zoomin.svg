@@ -186,7 +186,7 @@
   <text x="470" y="800" fill="#6ee7b7" font-size="11" font-weight="600">Default: Edge WebCrypto + KV ($0/mo, zero setup)</text>
   <text x="470" y="821" fill="#cbd5e1" font-size="11">• Live Mode: Entra CIAM (Email OTP) → Okta JIT → CF Access (12h)</text>
   <text x="478" y="838" fill="#94a3b8" font-size="10" font-family="monospace">Graph /users · /groups/$ref · /revokeSignInSessions</text>
-  <text x="470" y="864" fill="#94a3b8" font-size="10" font-family="monospace">IaC: managed-infrastructure · okta/platform + campus-access</text>
+  <text x="470" y="864" fill="#94a3b8" font-size="10" font-family="monospace">IaC: managed-infrastructure · okta/platform + edge-access</text>
 
   <!-- Store 3: Observability -->
   <rect x="856" y="738" width="372" height="142" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2" />
