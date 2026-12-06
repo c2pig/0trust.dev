@@ -19,7 +19,7 @@ import {
   parseLeaseGatedLabs
 } from './lease.ts';
 import { verifyTurnstileToken } from './turnstile.ts';
-import { verifyAccessJwt } from './accessJwt.ts';
+import { type AccessJwtIdentity, verifyAccessJwt } from './accessJwt.ts';
 
 export { LabLeaseDO };
 
@@ -266,6 +266,17 @@ function buildLeaseDoQuery(env: Env): string {
   return `durationMs=${durationMs}&maxPerLease=${maxPerLease}&maxPerDay=${maxPerDay}`;
 }
 
+function isLocalDevHost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1';
+}
+
+function isAccessEnforcementEnabled(incomingUrl: URL, env: Env): boolean {
+  return (
+    !isLocalDevHost(incomingUrl.hostname) &&
+    Boolean(env.CF_ACCESS_TEAM_DOMAIN?.trim() && env.CF_ACCESS_AUD?.trim())
+  );
+}
+
 async function handleLeaseEndpoint(
   request: Request,
   incomingUrl: URL,
@@ -274,6 +285,19 @@ async function handleLeaseEndpoint(
 ): Promise<Response | null> {
   const match = incomingUrl.pathname.match(/^\/api\/lease\/([a-z0-9-]+)\/(status|acquire|release)$/);
   if (!match) return null;
+
+  if (isAccessEnforcementEnabled(incomingUrl, env)) {
+    const identity = await verifyAccessJwt(request, env);
+    if (!identity) {
+      return jsonResponse(
+        {
+          error: 'ACCESS_UNAUTHORIZED',
+          message: 'Valid Cloudflare Access JWT is required.'
+        },
+        401
+      );
+    }
+  }
 
   const [, labSlug, action] = match;
   const knownLab = routes.some((r) => r.slug === labSlug);
@@ -472,6 +496,20 @@ export default {
       );
     }
 
+    let verifiedIdentity: AccessJwtIdentity | null = null;
+    if (isApiPath(resolved.url.pathname) && isAccessEnforcementEnabled(incomingUrl, env)) {
+      verifiedIdentity = await verifyAccessJwt(request, env);
+      if (!verifiedIdentity) {
+        return jsonResponse(
+          {
+            error: 'ACCESS_UNAUTHORIZED',
+            message: 'Valid Cloudflare Access JWT is required.'
+          },
+          401
+        );
+      }
+    }
+
     // Enforce single-session lease & quota on API routes for lease-gated labs
     if (isApiPath(resolved.url.pathname) && isLabLeaseGated(resolved.route.slug, env)) {
       if (!env.LAB_LEASE) {
@@ -513,15 +551,16 @@ export default {
     headers.delete('X-Campus-User-Email');
 
     if (
-      request.headers.has('Cf-Access-Jwt-Assertion') ||
-      request.headers.get('Cookie')?.includes('CF_Authorization=')
+      !verifiedIdentity &&
+      (request.headers.has('Cf-Access-Jwt-Assertion') ||
+        request.headers.get('Cookie')?.includes('CF_Authorization='))
     ) {
-      const identity = await verifyAccessJwt(request, env);
-      if (identity) {
-        headers.set('X-Campus-User-Name', identity.name);
-        if (identity.email) {
-          headers.set('X-Campus-User-Email', identity.email);
-        }
+      verifiedIdentity = await verifyAccessJwt(request, env);
+    }
+    if (verifiedIdentity) {
+      headers.set('X-Campus-User-Name', verifiedIdentity.name);
+      if (verifiedIdentity.email) {
+        headers.set('X-Campus-User-Email', verifiedIdentity.email);
       }
     }
     const rawCookie = headers.get('Cookie');

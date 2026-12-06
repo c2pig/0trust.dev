@@ -1066,8 +1066,8 @@ describe('0trust-lab-router worker', () => {
         CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app'
       };
 
-      // 1. Unauthenticated request with spoofed X-Campus-User-* headers
-      await worker.fetch(
+      // 1. Unauthenticated request on lab.0trust.dev fails closed with 401
+      const unauthRes = await worker.fetch(
         new Request('https://lab.0trust.dev/api/workforce-journey/config', {
           headers: {
             'X-Campus-User-Name': 'Spoofed Admin',
@@ -1076,12 +1076,25 @@ describe('0trust-lab-router worker', () => {
         }),
         env
       );
-      assert.ok(captured);
-      const unauthHeaders = new Headers(captured.init.headers);
-      assert.equal(unauthHeaders.get('x-campus-user-name'), null);
-      assert.equal(unauthHeaders.get('x-campus-user-email'), null);
+      assert.equal(unauthRes.status, 401);
+      assert.equal(captured, null);
 
-      // 2. Authenticated request overrides spoofed headers with verified JWT claims
+      // 2. Local-dev request (localhost) still strips client-spoofed X-Campus-User-* headers
+      await worker.fetch(
+        new Request('http://localhost/api/workforce-journey/config', {
+          headers: {
+            'X-Campus-User-Name': 'Spoofed Admin',
+            'X-Campus-User-Email': 'spoof@evil.com'
+          }
+        }),
+        env
+      );
+      assert.ok(captured);
+      const localHeaders = new Headers(captured.init.headers);
+      assert.equal(localHeaders.get('x-campus-user-name'), null);
+      assert.equal(localHeaders.get('x-campus-user-email'), null);
+
+      // 3. Authenticated request overrides spoofed headers with verified JWT claims
       captured = null;
       const nowSec = Math.floor(Date.now() / 1000);
       const validJwt = await signTestJwt(keyPair.privateKey, {
@@ -1106,6 +1119,164 @@ describe('0trust-lab-router worker', () => {
       const authHeaders = new Headers(captured.init.headers);
       assert.equal(authHeaders.get('x-campus-user-name'), 'Verified Visitor');
       assert.equal(authHeaders.get('x-campus-user-email'), 'verified@example.com');
+    });
+
+    it('fails closed with 401 on /api/lease/* and /api/<slug>/* without valid Access JWT and succeeds with valid JWT', async () => {
+      const keyPair = (await crypto.subtle.generateKey(
+        {
+          name: 'RSASSA-PKCS1-v1_5',
+          modulusLength: 2048,
+          publicExponent: new Uint8Array([1, 0, 1]),
+          hash: 'SHA-256'
+        },
+        true,
+        ['sign', 'verify']
+      )) as CryptoKeyPair;
+
+      const publicJwk = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey;
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === `https://${teamDomain}/cdn-cgi/access/certs`) {
+          return new Response(JSON.stringify({ keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+          return new Response(
+            JSON.stringify({ success: true, hostname: 'lab.0trust.dev', action: 'lease_sase_tunnel' }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        captured = { url, init: init ?? {} };
+        return mockResponse;
+      }) as typeof fetch;
+
+      const { LabLeaseDO } = await import('./lease.ts');
+      const store = new Map<string, unknown>();
+      const doInstance = new LabLeaseDO({
+        storage: {
+          async get<T>(k: string) {
+            return store.get(k) as T | undefined;
+          },
+          async put<T>(k: string, v: T) {
+            store.set(k, v);
+          },
+          async delete(k: string) {
+            return store.delete(k);
+          }
+        }
+      });
+
+      const env: Env = {
+        CF_ACCESS_TEAM_DOMAIN: teamDomain,
+        CF_ACCESS_AUD: aud,
+        LEASE_GATED_LABS: 'sase-tunnel',
+        TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
+        CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
+        LAB_LEASE: {
+          idFromName: (name: string) => name,
+          get: () => ({
+            fetch: (input: string | Request, init?: RequestInit) =>
+              doInstance.fetch(typeof input === 'string' ? new Request(input, init) : input)
+          })
+        }
+      };
+
+      // Unauthenticated requests to /api/lease/* and /api/<slug>/* fail closed with 401
+      const unauthTargets = [
+        new Request('https://lab.0trust.dev/api/lease/sase-tunnel/status'),
+        new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ turnstileToken: 'tok' })
+        }),
+        new Request('https://lab.0trust.dev/api/lease/sase-tunnel/release', { method: 'POST' }),
+        new Request('https://lab.0trust.dev/api/workforce-journey/config'),
+        new Request('https://lab.0trust.dev/workforce-journey/api/workforce-journey/config'),
+        new Request('https://lab.0trust.dev/api/state')
+      ];
+
+      for (const req of unauthTargets) {
+        const res = await worker.fetch(req, env);
+        assert.equal(res.status, 401, `Expected 401 for ${req.url}`);
+        assert.equal(((await res.json()) as { error: string }).error, 'ACCESS_UNAUTHORIZED');
+      }
+      assert.equal(captured, null);
+
+      // Expired JWT also fails closed with 401
+      const nowSec = Math.floor(Date.now() / 1000);
+      const expiredJwt = await signTestJwt(keyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud: [aud],
+        exp: nowSec - 60,
+        email: 'alice@example.com'
+      });
+      const expiredRes = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+          method: 'POST',
+          headers: {
+            'Cf-Access-Jwt-Assertion': expiredJwt,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ turnstileToken: 'tok' })
+        }),
+        env
+      );
+      assert.equal(expiredRes.status, 401);
+
+      // Valid Access JWT succeeds on /api/lease/* and /api/<slug>/*
+      const validJwt = await signTestJwt(keyPair.privateKey, {
+        iss: `https://${teamDomain}`,
+        aud: [aud],
+        exp: nowSec + 600,
+        email: 'alice@example.com',
+        name: 'Alice'
+      });
+
+      const statusRes = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/lease/sase-tunnel/status', {
+          headers: { Cookie: `CF_Authorization=${validJwt}` }
+        }),
+        env
+      );
+      assert.equal(statusRes.status, 200);
+
+      const acquireRes = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+          method: 'POST',
+          headers: {
+            Cookie: `CF_Authorization=${validJwt}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ turnstileToken: 'tok' })
+        }),
+        env
+      );
+      assert.equal(acquireRes.status, 200);
+      const leaseCookie = (acquireRes.headers.get('Set-Cookie') || '').split(';')[0];
+
+      const releaseRes = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/lease/sase-tunnel/release', {
+          method: 'POST',
+          headers: {
+            Cookie: `CF_Authorization=${validJwt}; ${leaseCookie}`
+          }
+        }),
+        env
+      );
+      assert.equal(releaseRes.status, 200);
+
+      const apiRes = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/workforce-journey/config', {
+          headers: { 'Cf-Access-Jwt-Assertion': validJwt }
+        }),
+        env
+      );
+      assert.equal(apiRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-journey/config');
     });
   });
 });
