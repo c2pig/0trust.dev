@@ -30,27 +30,3 @@ export interface ObservabilitySpan {
   execution_origin: 'cloudflare-edge' | 'browser-webcrypto-fallback';
   response_summary: Record<string, unknown>;
 }
-
-// Retained until Wave 5 (@c2pig/lab-shell migration): synced XRayTelemetryDrawer.tsx imports this type.
-export interface WorkforceJourneyScimRecord {
-  schemas: string[];
-  id: string;
-  userName: string;
-  displayName: string;
-  department: string;
-  active: boolean;
-  status: 'ACTIVE' | 'REVOKED';
-  roles: string[];
-  active_jtis: string[];
-  provisioned_at: string;
-  revoked_at?: string;
-  idp_adapter: string;
-  entra_oid?: string;
-  privileged_group_active?: boolean;
-  graph_request_id?: string;
-}
-
-export interface WorkforceJourneyDecodedJwt {
-  header: Record<string, unknown>;
-  payload: Record<string, unknown>;
-}

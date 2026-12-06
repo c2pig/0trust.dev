@@ -12,14 +12,6 @@ export type {
   RoleSwitcherBarProps
 } from '../components/RoleSwitcherBar';
 
-export { XRayTelemetryDrawer } from '../components/XRayTelemetryDrawer';
-export type {
-  XRayDecodedProofSection,
-  XRayTelemetryDrawerProps
-} from '../components/XRayTelemetryDrawer';
-
-export type { ObservabilitySpan } from '../types';
-
 export {
   ApprovalDecisionCard,
   CodeProofBlock,

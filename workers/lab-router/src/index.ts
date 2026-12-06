@@ -135,8 +135,8 @@ export function resolveUpstream(url: URL, routes: LabRouteTarget[]): ResolvedUps
   }
 
   if (
-    pathname === '/api/resilience-tabletop' ||
-    pathname.startsWith('/api/resilience-tabletop/')
+    pathname === '/api/resilience' ||
+    pathname.startsWith('/api/resilience/')
   ) {
     const resilienceRoute = routes.find((r) => r.slug === 'resilience-tabletop');
     if (resilienceRoute) {
