@@ -1,7 +1,7 @@
 # `0trust.dev` Rebuild Blueprint (`RETHINK_BLUEPRINT.md`)
 
 > **Status:** Locked (Phase 1 Active)  
-> **Scope:** Two-layer parallel architecture (`new.0trust.dev` / `new-lab.0trust.dev`), 9→4 Flagship consolidation, Broken-by-Default Missions, Adaptive Split-View UX contract, and Phase 1–4 strangler-fig retirement plan.  
+> **Scope:** Two-layer parallel architecture (`new.0trust.dev` / `new-lab.0trust.dev`), 9→4 Workbench consolidation, Broken-by-Default Missions, Adaptive Split-View UX contract, and Phase 1–4 strangler-fig retirement plan.  
 > **Non-Negotiable:** Legacy `0trust.dev` and `lab.0trust.dev/*` (plus all 9 `c2pig/0trust-lab-*` repositories) remain 100% untouched throughout parallel rollout.
 
 ---
@@ -10,29 +10,29 @@
 
 | Layer | Legacy Production (Frozen) | Rebuilt Parallel Surface | Responsibility |
 | :--- | :--- | :--- | :--- |
-| **Layer 1 · Portfolio & Entry** | `https://0trust.dev` | `https://new.0trust.dev` | Executive narrative, Flagship catalog, architecture overview, and Okta Security Pass onboarding |
-| **Layer 2 · Interactive Flagships** | `https://lab.0trust.dev/<slug>` | `https://new-lab.0trust.dev/<flagship>` | Standalone interactive security workbenches routed by `0trust-lab-router` with Cloudflare Access (`X-Verified-User-*`) and W3C `traceparent` |
+| **Layer 1 · Portfolio & Entry** | `https://0trust.dev` | `https://new.0trust.dev` | Executive narrative, Workbench catalog, architecture overview, and Okta Security Pass onboarding |
+| **Layer 2 · Interactive Workbenches** | `https://lab.0trust.dev/<slug>` | `https://new-lab.0trust.dev/<workbench>` | Standalone interactive security workbenches routed by `0trust-lab-router` with Cloudflare Access (`X-Verified-User-*`) and W3C `traceparent` |
 
 Both layers share the canonical `@c2pig/lab-shell` design system (`#f8fafc` canvas, `#ffffff` surfaces, `#0f172a` dark security bars & code blocks, semantic emerald/amber/crimson/blue pills) and `@c2pig/lab-runtime` server/state primitives.
 
 ---
 
-## 2. 9 → 4 Flagship Consolidation
+## 2. 9 → 4 Workbench Consolidation
 
-To eliminate overlapping micro-labs and unify end-to-end security narratives, the 9 legacy labs consolidate into **4 Flagship Workbenches**:
+To eliminate overlapping micro-labs and unify end-to-end security narratives, the 9 legacy labs consolidate into **4 Workbench Workbenches**:
 
-| Flagship | Route (`new-lab.0trust.dev/*`) | Repository | Consolidates Legacy Labs | Core Narrative |
+| Workbench | Route (`new-lab.0trust.dev/*`) | Repository | Consolidates Legacy Labs | Core Narrative |
 | :--- | :--- | :--- | :--- | :--- |
-| **Flagship 1 · Agentic AI & MCP Security Gateway** | `/agentic-ai` | `c2pig/0trust-flagship-agentic-ai` | Lab 2 (`agentic-transaction`) + Lab 3 (`secops-resilience`) | OBO delegation vs. static PATs, indirect prompt injection & tool rug-pull defense, 3-Level Kill Switch, and live gateway forensics |
-| **Flagship 2 · Workforce Identity & Zero Standing Privilege** | `/workforce-identity` | `c2pig/0trust-flagship-workforce-identity` | Lab 1 (`workforce-journey`) + Lab 9 (`resilience-tabletop`) | SCIM 2.0 JML & SoD, 15m JIT PAM elevation, CAEP Universal Logout, and break-glass continuity |
-| **Flagship 3 · Cloud-Native DevSecOps & Supply Chain** | `/devsecops-supply-chain` | `c2pig/0trust-flagship-devsecops` | Lab 4 (`devsecops-gatekeeper`) + Lab 8 (`grc-compliance`) | OPA/Rego admission gates, Cosign + CycloneDX AI-BOM pinning, and drift-aware GRC evidence attestation |
-| **Flagship 4 · SASE, Data Security & SecOps SOAR** | `/sase-data-secops` | `c2pig/0trust-flagship-sase-secops` | Lab 5 (`sase-tunnel`) + Lab 6 (`secops-soar`) + Lab 7 (`data-byok`) | Device-posture SASE tunnels, BYOK/DLP data classification, Sigma detections, and automated SOAR containment |
+| **Agentic AI Workbench · Agentic AI & MCP Security Gateway** | `/agentic-ai` | `c2pig/0trust-agentic-ai` | Lab 2 (`agentic-transaction`) + Lab 3 (`secops-resilience`) | OBO delegation vs. static PATs, indirect prompt injection & tool rug-pull defense, 3-Level Kill Switch, and live gateway forensics |
+| **Workforce Identity Workbench · Workforce Identity & Zero Standing Privilege** | `/workforce-identity` | `c2pig/0trust-workforce-identity` | Lab 1 (`workforce-journey`) + Lab 9 (`resilience-tabletop`) | SCIM 2.0 JML & SoD, 15m JIT PAM elevation, CAEP Universal Logout, and break-glass continuity |
+| **DevSecOps & Supply Chain Workbench · Cloud-Native DevSecOps & Supply Chain** | `/devsecops-supply-chain` | `c2pig/0trust-devsecops-supply-chain` | Lab 4 (`devsecops-gatekeeper`) + Lab 8 (`grc-compliance`) | OPA/Rego admission gates, Cosign + CycloneDX AI-BOM pinning, and drift-aware GRC evidence attestation |
+| **SASE, Data & SecOps Workbench · SASE, Data Security & SecOps SOAR** | `/sase-data-secops` | `c2pig/0trust-sase-data-secops` | Lab 5 (`sase-tunnel`) + Lab 6 (`secops-soar`) + Lab 7 (`data-byok`) | Device-posture SASE tunnels, BYOK/DLP data classification, Sigma detections, and automated SOAR containment |
 
 ---
 
 ## 3. Broken-by-Default Missions & Dual Assertions
 
-Every Flagship launches in a **Broken-by-Default** posture where insecure behaviors succeed until the Security Role hardens the control plane.
+Every Workbench launches in a **Broken-by-Default** posture where insecure behaviors succeed until the Security Role hardens the control plane.
 
 ### Dual-Assertion Contract
 A mission passes **only** when **both** assertions are verified live against the backend API after hardening:
@@ -60,7 +60,7 @@ A mission passes **only** when **both** assertions are verified live against the
 
 ## 5. Strangler-Fig Retirement Plan (Phases 1–4)
 
-1. **Phase 1 (Current):** Build and ship **Flagship 1** (`c2pig/0trust-flagship-agentic-ai`) at `new-lab.0trust.dev/agentic-ai` in parallel. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
-2. **Phase 2:** Build and ship **Flagship 2** & **Flagship 3** at `new-lab.0trust.dev/*`, plus `new.0trust.dev` portfolio shell.
-3. **Phase 3:** Build and ship **Flagship 4** at `new-lab.0trust.dev/*` and run full end-to-end validation across all 4 Flagships.
-4. **Phase 4 (Cutover & Retirement):** Point `0trust.dev` → `new.0trust.dev` and `lab.0trust.dev` → `new-lab.0trust.dev` (with 301 redirects from legacy lab slugs to their consolidated Flagships), then archive legacy `0trust-lab-*` repos.
+1. **Phase 1 (Current):** Build and ship **Agentic AI Workbench** (`c2pig/0trust-agentic-ai`) at `new-lab.0trust.dev/agentic-ai` in parallel. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
+2. **Phase 2:** Build and ship **Workforce Identity Workbench** & **DevSecOps & Supply Chain Workbench** at `new-lab.0trust.dev/*`, plus `new.0trust.dev` portfolio shell.
+3. **Phase 3:** Build and ship **SASE, Data & SecOps Workbench** at `new-lab.0trust.dev/*` and run full end-to-end validation across all 4 Workbenches.
+4. **Phase 4 (Cutover & Retirement):** Point `0trust.dev` → `new.0trust.dev` and `lab.0trust.dev` → `new-lab.0trust.dev` (with 301 redirects from legacy lab slugs to their consolidated Workbenches), then archive legacy `0trust-lab-*` repos.

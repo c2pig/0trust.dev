@@ -99,11 +99,11 @@ const BASE_LAB_ROUTES: BaseLabRoute[] = Object.values(LIVE_LAB_MANIFESTS).map((m
   cloudRunEnvKey: `CLOUD_RUN_ORIGIN_${manifest.id.replace(/-/g, '_').toUpperCase()}` as CloudRunOriginKey
 }));
 
-const FLAGSHIP_ROUTES: BaseLabRoute[] = [
+const NEW_LAB_ROUTES: BaseLabRoute[] = [
   {
     slug: 'agentic-ai',
     apiPrefix: '/api/agentic-ai',
-    pagesOrigin: 'https://0trust-flagship-agentic-ai.pages.dev',
+    pagesOrigin: 'https://0trust-agentic-ai.pages.dev',
     cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_AGENTIC_AI'
   }
 ];
@@ -125,8 +125,8 @@ export function buildLabRoutes(env: Env = {}): LabRouteTarget[] {
   }));
 }
 
-export function buildFlagshipRoutes(env: Env = {}): LabRouteTarget[] {
-  return FLAGSHIP_ROUTES.map(({ slug, apiPrefix, pagesOrigin, cloudRunEnvKey }) => ({
+export function buildNewLabRoutes(env: Env = {}): LabRouteTarget[] {
+  return NEW_LAB_ROUTES.map(({ slug, apiPrefix, pagesOrigin, cloudRunEnvKey }) => ({
     slug,
     apiPrefix,
     pagesOrigin,
@@ -467,7 +467,7 @@ export default {
     }
 
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
-    const routes = isNewLabHost ? buildFlagshipRoutes(env) : buildLabRoutes(env);
+    const routes = isNewLabHost ? buildNewLabRoutes(env) : buildLabRoutes(env);
 
     if (incomingUrl.pathname === '/api/auth/me') {
       if (request.method !== 'GET') {

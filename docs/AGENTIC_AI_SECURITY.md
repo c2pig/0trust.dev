@@ -1,8 +1,8 @@
 # Agentic AI & MCP Security Gateway Specification (`AGENTIC_AI_SECURITY.md`)
 
-> **Flagship:** Flagship 1 (`c2pig/0trust-flagship-agentic-ai`)  
+> **Repository:** `c2pig/0trust-agentic-ai`  
 > **Route:** `https://new-lab.0trust.dev/agentic-ai` · **API Prefix:** `/api/agentic-ai/*`  
-> **KV Prefix:** `flagship1:agentic:` (1h session TTL)
+> **KV Prefix:** `lab:agentic:` (1h session TTL)
 
 ---
 
@@ -14,7 +14,7 @@ Enterprise AI assistants interacting with internal Model Context Protocol (MCP) 
 3. **Unbounded Blast Radius:** Incident response that either lacks runtime containment or forces a fleet-wide outage for a single compromised tool or user session.
 4. **Opaque Agent Execution:** Lack of correlated token provenance, schema integrity hashes, and W3C distributed trace telemetry.
 
-Flagship 1 models a **FinCore Personal AI Agent** (Operator/Engineering Task Screen) communicating through an **MCP Security Gateway & AI SecOps Console** (Security Role Control Plane).
+Agentic AI Workbench models a **FinCore Personal AI Agent** (Operator/Engineering Task Screen) communicating through an **MCP Security Gateway & AI SecOps Console** (Security Role Control Plane).
 
 ---
 
@@ -69,4 +69,4 @@ The gateway enforces a deterministic 3-tier containment hierarchy evaluated befo
 | `/api/agentic-ai/invoke` | `POST` | Execute an agent action from the FinCore Task Screen (`userId`, `actionId`, `authMode`, etc.) through the MCP Security Gateway |
 | `/api/agentic-ai/policy` | `POST` | Update guardrail policy toggles (`blockPersonalPat`, `promptInjectionShield`, `toolSchemaPinning`, `dlpCanaryGuard`, `autoLoopBreaker`) |
 | `/api/agentic-ai/kill-switch` | `POST` | Toggle Level 1 tool freeze, Level 2 user session revoke, or Level 3 global agent quarantine |
-| `/api/agentic-ai/reset` | `POST` | Reset session state (`flagship1:agentic:<sessionId>`) back to Broken-by-Default |
+| `/api/agentic-ai/reset` | `POST` | Reset session state (`lab:agentic:<sessionId>`) back to Broken-by-Default |
