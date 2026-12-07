@@ -114,8 +114,8 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
     shortTitle: 'DevSecOps & Continuous GRC',
     routePath: '/devsecops-supply-chain',
     repo: 'c2pig/0trust-devsecops-supply-chain',
-    status: 'coming-next',
-    statusLabel: 'Coming Next',
+    status: 'live',
+    statusLabel: 'Live & Launchable',
     consolidates: ['Lab 4 · DevSecOps Gatekeeper', 'Lab 8 · GRC Compliance'],
     controlPlaneClone: 'Aikido AppSec + OPA Admission Gate + Vanta/Drata Continuous Compliance',
     narrative:
@@ -130,7 +130,7 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
       'M1: Mutable @v2 Action & AKIA secret blocked (403) AND SHA-pinned PR #422 passes with KMS attestation (200 OK)',
       'M2: Checkov CKV_AWS_20 public ACL & unpinned AI-BOM denied (403) AND compliant build passes (200 OK)',
       'M3: Live R2 WORM drift triggers 409 EVIDENCE_DRIFT_MISMATCH AND compliant IAM_MFA_BYPASS signs off (200 OK)',
-      'M4: Restoring baseline clears BNM RMiT 10.67 / ISO A.8.13 / NIST PR.DS-10 with fresh SHA-256 evidence digest'
+      'M4: Restoring baseline clears BNM RMiT 10.67 / ISO A.8.13 / NIST PR.DS-11 with fresh SHA-256 evidence digest'
     ]
   },
   {
