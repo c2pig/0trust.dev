@@ -41,3 +41,4 @@ CLOUD_RUN_ORIGIN_DEVSECOPS_GATEKEEPER = "https://zerotrust-lab-devsecops-gatekee
 CLOUD_RUN_ORIGIN_SASE_TUNNEL = "https://zerotrust-lab-sase-tunnel-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_SECOPS_SOAR = "https://zerotrust-lab-secops-soar-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_GRC_COMPLIANCE = "https://zerotrust-lab-grc-compliance-cgiulaam4q-uc.a.run.app"
+CLOUD_RUN_ORIGIN_AGENTIC_AI = "https://zerotrust-lab-agentic-ai-cgiulaam4q-uc.a.run.app"
