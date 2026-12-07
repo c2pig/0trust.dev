@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 980" width="1200" height="980" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1130" width="1200" height="1130" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
   <defs>
     <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
@@ -12,7 +12,7 @@
   </defs>
 
   <!-- Canvas Background -->
-  <rect width="1200" height="980" fill="#f8fafc" />
+  <rect width="1200" height="1130" fill="#f8fafc" />
 
   <!-- Title -->
   <text x="40" y="42" fill="#0f172a" font-size="20" font-weight="700">0trust.dev — Platform Capability Architecture (Model 1 Federated Lab Topology)</text>
@@ -232,4 +232,32 @@
   <text x="806" y="905" fill="#64748b" font-size="10.5">diagram-check.yml · validate-lab-manifests · lab-shell</text>
   <rect x="806" y="912" width="248" height="14" rx="3" fill="#e2e8f0" />
   <text x="812" y="922" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust.dev · scripts/ &amp; packages/</text>
+
+  <!-- ====================================================================== -->
+  <!-- NEW-LAB WORKBENCHES (PARALLEL ROLLOUT · new-lab.0trust.dev)             -->
+  <!-- ====================================================================== -->
+  <rect x="40" y="964" width="1120" height="150" rx="12" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5" />
+  <rect x="60" y="978" width="560" height="22" rx="4" fill="#f5f3ff" />
+  <text x="72" y="993" fill="#6d28d9" font-size="11" font-weight="700" letter-spacing="0.5">NEW-LAB WORKBENCHES · PARALLEL ROLLOUT VIA new-lab.0trust.dev/* (SAME ROUTER, NEW_LAB_ROUTES)</text>
+  <rect x="800" y="978" width="340" height="22" rx="4" fill="#ede9fe" />
+  <text x="810" y="993" fill="#5b21b6" font-size="9.5" font-weight="600" font-family="monospace">legacy labs 1-9 above are unchanged</text>
+  <line x1="600" y1="1004" x2="600" y2="1016" stroke="#7c3aed" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-blue)" />
+  <rect x="60" y="1018" width="348" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="74" y="1038" fill="#0f172a" font-size="12" font-weight="700">Workbench 1: Agentic AI Security</text>
+  <text x="74" y="1054" fill="#475569" font-size="10.5">Split-View: FinCore AI Agent ↔ MCP Gateway</text>
+  <text x="74" y="1070" fill="#7c3aed" font-size="9.5" font-family="monospace">new-lab.0trust.dev/agentic-ai</text>
+  <rect x="74" y="1078" width="316" height="16" rx="3" fill="#e2e8f0" />
+  <text x="78" y="1089" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-agentic-ai-security</text>
+  <rect x="426" y="1018" width="348" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="440" y="1038" fill="#0f172a" font-size="12" font-weight="700">Workforce Identity</text>
+  <text x="440" y="1054" fill="#475569" font-size="10.5">Split-View: FinCore ERP &amp; SRE ↔ Okta ITP + Break-Glass</text>
+  <text x="440" y="1070" fill="#7c3aed" font-size="9.5" font-family="monospace">new-lab.0trust.dev/workforce-identity</text>
+  <rect x="440" y="1078" width="316" height="16" rx="3" fill="#e2e8f0" />
+  <text x="444" y="1089" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-workforce-identity</text>
+  <rect x="792" y="1018" width="348" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="806" y="1038" fill="#0f172a" font-size="12" font-weight="700">Workbench 3: DevSecOps &amp; Supply Chain</text>
+  <text x="806" y="1054" fill="#475569" font-size="10.5">OPA WASM · Cloud KMS ES256 · Rekor · GRC 409 gate</text>
+  <text x="806" y="1070" fill="#7c3aed" font-size="9.5" font-family="monospace">new-lab.0trust.dev/devsecops-supply-chain</text>
+  <rect x="806" y="1078" width="316" height="16" rx="3" fill="#e2e8f0" />
+  <text x="810" y="1089" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-devsecops-supply-chain</text>
 </svg>
