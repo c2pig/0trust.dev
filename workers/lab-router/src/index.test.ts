@@ -1439,6 +1439,65 @@ describe('0trust-lab-router worker', () => {
       assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
     });
 
+    it('routes new-lab.0trust.dev/devsecops-supply-chain to 0trust-devsecops-supply-chain.pages.dev and /api/devsecops-supply-chain/* to Cloud Run when set', async () => {
+      const env: Env = {
+        CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN: 'https://devsecops-svc.a.run.app',
+        LAB_ROUTER_SECRET: 'new-lab-router-secret'
+      };
+
+      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/devsecops-supply-chain'), env);
+      assert.equal(spaRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust-devsecops-supply-chain.pages.dev/');
+
+      captured = null;
+      const apiRes = await worker.fetch(
+        new Request('https://new-lab.0trust.dev/api/devsecops-supply-chain/grc/signoff', {
+          method: 'POST',
+          headers: { 'X-Lab-Router-Secret': 'spoofed' }
+        }),
+        env
+      );
+      assert.equal(apiRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://devsecops-svc.a.run.app/api/devsecops-supply-chain/grc/signoff');
+      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+    });
+
+    it('falls back to the Pages Functions origin for /api/devsecops-supply-chain/* while CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN is empty', async () => {
+      const apiRes = await worker.fetch(
+        new Request('https://new-lab.0trust.dev/api/devsecops-supply-chain/state?session=s1'),
+        { CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN: '', LAB_ROUTER_SECRET: 'new-lab-router-secret' }
+      );
+      assert.equal(apiRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust-devsecops-supply-chain.pages.dev/api/devsecops-supply-chain/state?session=s1');
+    });
+
+    it('regression: legacy lab.0trust.dev routes are unchanged by the devsecops-supply-chain addition', async () => {
+      const { LIVE_LAB_MANIFESTS } = await import('../../../src/contracts/labManifest.ts');
+      const { buildLabRoutes } = await import('./index.ts');
+      const legacySlugs = buildLabRoutes({}).map((r) => r.slug);
+      assert.deepEqual(legacySlugs, Object.values(LIVE_LAB_MANIFESTS).map((m) => m.id));
+      assert.equal(legacySlugs.length, 9);
+      assert.ok(!legacySlugs.includes('devsecops-supply-chain'));
+      assert.deepEqual(
+        buildLabRoutes({}).find((r) => r.slug === 'devsecops-gatekeeper')?.pagesOrigin,
+        'https://0trust-lab-devsecops-gatekeeper.pages.dev'
+      );
+      assert.deepEqual(
+        buildLabRoutes({}).find((r) => r.slug === 'grc-compliance')?.pagesOrigin,
+        'https://0trust-lab-grc-compliance.pages.dev'
+      );
+
+      captured = null;
+      const legacyHostNewSlug = await worker.fetch(new Request('https://lab.0trust.dev/devsecops-supply-chain'), {});
+      assert.equal(legacyHostNewSlug.status, 404);
+      const legacyGatekeeper = await worker.fetch(new Request('https://lab.0trust.dev/devsecops-gatekeeper/'), {});
+      assert.equal(legacyGatekeeper.status, 200);
+      assert.equal(captured?.url, 'https://0trust-lab-devsecops-gatekeeper.pages.dev/');
+    });
+
     it('isolates new-lab.0trust.dev from legacy lab slugs and keeps lab.0trust.dev untouched', async () => {
       const legacyOnNewHost = await worker.fetch(
         new Request('https://new-lab.0trust.dev/workforce-journey'),
@@ -1447,7 +1506,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(legacyOnNewHost.status, 404);
       const body = (await legacyOnNewHost.json()) as { error: string; available_labs: string[] };
       assert.equal(body.error, 'LAB_ROUTE_NOT_FOUND');
-      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity']);
+      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity', '/devsecops-supply-chain']);
 
       captured = null;
       const newLabOnLegacyHost = await worker.fetch(
