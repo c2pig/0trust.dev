@@ -1498,6 +1498,51 @@ describe('0trust-lab-router worker', () => {
       assert.equal(captured?.url, 'https://0trust-lab-devsecops-gatekeeper.pages.dev/');
     });
 
+    it('routes new-lab.0trust.dev/sase-data-secops to 0trust-sase-data-secops.pages.dev and /api/sase-data-secops/* to Cloud Run when set', async () => {
+      const env: Env = {
+        CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app',
+        LAB_ROUTER_SECRET: 'new-lab-router-secret'
+      };
+      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/sase-data-secops'), env);
+      assert.equal(spaRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust-sase-data-secops.pages.dev/');
+
+      captured = null;
+      const apiRes = await worker.fetch(
+        new Request('https://new-lab.0trust.dev/api/sase-data-secops/dlp/kyc', {
+          method: 'POST',
+          headers: { 'X-Lab-Router-Secret': 'spoofed' }
+        }),
+        env
+      );
+      assert.equal(apiRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://sase-svc.a.run.app/api/sase-data-secops/dlp/kyc');
+      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+    });
+
+    it('falls back to the Pages Functions origin for /api/sase-data-secops/* while CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS is empty', async () => {
+      const apiRes = await worker.fetch(
+        new Request('https://new-lab.0trust.dev/api/sase-data-secops/state?session=s1'),
+        { CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: '', LAB_ROUTER_SECRET: 'new-lab-router-secret' }
+      );
+      assert.equal(apiRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust-sase-data-secops.pages.dev/api/sase-data-secops/state?session=s1');
+    });
+
+    it('regression: legacy lab.0trust.dev routes are unchanged by the sase-data-secops addition', async () => {
+      const { buildLabRoutes } = await import('./index.ts');
+      const legacySlugs = buildLabRoutes({}).map((r) => r.slug);
+      assert.equal(legacySlugs.length, 9);
+      assert.ok(!legacySlugs.includes('sase-data-secops'));
+      assert.equal(buildLabRoutes({}).find((r) => r.slug === 'sase-tunnel')?.pagesOrigin, 'https://0trust-lab-sase-tunnel.pages.dev');
+      captured = null;
+      const legacyHostNewSlug = await worker.fetch(new Request('https://lab.0trust.dev/sase-data-secops'), {});
+      assert.equal(legacyHostNewSlug.status, 404);
+    });
+
     it('isolates new-lab.0trust.dev from legacy lab slugs and keeps lab.0trust.dev untouched', async () => {
       const legacyOnNewHost = await worker.fetch(
         new Request('https://new-lab.0trust.dev/workforce-journey'),
@@ -1506,7 +1551,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(legacyOnNewHost.status, 404);
       const body = (await legacyOnNewHost.json()) as { error: string; available_labs: string[] };
       assert.equal(body.error, 'LAB_ROUTE_NOT_FOUND');
-      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity', '/devsecops-supply-chain']);
+      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity', '/devsecops-supply-chain', '/sase-data-secops']);
 
       captured = null;
       const newLabOnLegacyHost = await worker.fetch(
