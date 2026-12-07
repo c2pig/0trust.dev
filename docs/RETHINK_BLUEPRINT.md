@@ -23,7 +23,7 @@ To eliminate overlapping micro-labs and unify end-to-end security narratives, th
 
 | Workbench | Route (`new-lab.0trust.dev/*`) | Repository | Consolidates Legacy Labs | Core Narrative |
 | :--- | :--- | :--- | :--- | :--- |
-| **Agentic AI Workbench · Agentic AI & MCP Security Gateway** | `/agentic-ai` | `c2pig/0trust-agentic-ai` | Lab 2 (`agentic-transaction`) + Lab 3 (`secops-resilience`) | OBO delegation vs. static PATs, indirect prompt injection & tool rug-pull defense, 3-Level Kill Switch, and live gateway forensics |
+| **Agentic AI Workbench · Agentic AI & MCP Security Gateway** | `/agentic-ai` | `c2pig/0trust-agentic-ai-security` | Lab 2 (`agentic-transaction`) + Lab 3 (`secops-resilience`) | OBO delegation vs. static PATs, indirect prompt injection & tool rug-pull defense, 3-Level Kill Switch, and live gateway forensics |
 | **Workforce Identity Workbench · Workforce Identity & Zero Standing Privilege** | `/workforce-identity` | `c2pig/0trust-workforce-identity` | Lab 1 (`workforce-journey`) + Lab 9 (`resilience-tabletop`) | SCIM 2.0 JML & SoD, 15m JIT PAM elevation, CAEP Universal Logout, and break-glass continuity |
 | **DevSecOps & Supply Chain Workbench · Cloud-Native DevSecOps & Supply Chain** | `/devsecops-supply-chain` | `c2pig/0trust-devsecops-supply-chain` | Lab 4 (`devsecops-gatekeeper`) + Lab 8 (`grc-compliance`) | OPA/Rego admission gates, Cosign + CycloneDX AI-BOM pinning, and drift-aware GRC evidence attestation |
 | **SASE, Data & SecOps Workbench · SASE, Data Security & SecOps SOAR** | `/sase-data-secops` | `c2pig/0trust-sase-data-secops` | Lab 5 (`sase-tunnel`) + Lab 6 (`secops-soar`) + Lab 7 (`data-byok`) | Device-posture SASE tunnels, BYOK/DLP data classification, Sigma detections, and automated SOAR containment |
@@ -60,7 +60,7 @@ A mission passes **only** when **both** assertions are verified live against the
 
 ## 5. Strangler-Fig Retirement Plan (Phases 1–4)
 
-1. **Phase 1 (Current):** Build and ship **Agentic AI Workbench** (`c2pig/0trust-agentic-ai`) at `new-lab.0trust.dev/agentic-ai` in parallel. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
+1. **Phase 1 (Current):** Build and ship **Agentic AI Workbench** (`c2pig/0trust-agentic-ai-security`) at `new-lab.0trust.dev/agentic-ai` in parallel. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
 2. **Phase 2:** Build and ship **Workforce Identity Workbench** & **DevSecOps & Supply Chain Workbench** at `new-lab.0trust.dev/*`, plus `new.0trust.dev` portfolio shell.
 3. **Phase 3:** Build and ship **SASE, Data & SecOps Workbench** at `new-lab.0trust.dev/*` and run full end-to-end validation across all 4 Workbenches.
 4. **Phase 4 (Cutover & Retirement):** Point `0trust.dev` → `new.0trust.dev` and `lab.0trust.dev` → `new-lab.0trust.dev` (with 301 redirects from legacy lab slugs to their consolidated Workbenches), then archive legacy `0trust-lab-*` repos.

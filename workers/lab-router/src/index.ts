@@ -103,7 +103,7 @@ const NEW_LAB_ROUTES: BaseLabRoute[] = [
   {
     slug: 'agentic-ai',
     apiPrefix: '/api/agentic-ai',
-    pagesOrigin: 'https://0trust-agentic-ai.pages.dev',
+    pagesOrigin: 'https://0trust-agentic-ai-security.pages.dev',
     cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_AGENTIC_AI'
   }
 ];

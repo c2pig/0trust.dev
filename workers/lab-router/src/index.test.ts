@@ -1391,7 +1391,7 @@ describe('0trust-lab-router worker', () => {
   });
 
   describe('Parallel routing (new-lab.0trust.dev)', () => {
-    it('routes new-lab.0trust.dev/agentic-ai to 0trust-agentic-ai.pages.dev and /api/agentic-ai/* to Cloud Run when set', async () => {
+    it('routes new-lab.0trust.dev/agentic-ai to 0trust-agentic-ai-security.pages.dev and /api/agentic-ai/* to Cloud Run when set', async () => {
       const env: Env = {
         CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-ai-svc.a.run.app',
         LAB_ROUTER_SECRET: 'new-lab-router-secret'
@@ -1400,7 +1400,7 @@ describe('0trust-lab-router worker', () => {
       const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/agentic-ai'), env);
       assert.equal(spaRes.status, 200);
       assert.ok(captured);
-      assert.equal(captured.url, 'https://0trust-agentic-ai.pages.dev/');
+      assert.equal(captured.url, 'https://0trust-agentic-ai-security.pages.dev/');
 
       captured = null;
       const apiRes = await worker.fetch(

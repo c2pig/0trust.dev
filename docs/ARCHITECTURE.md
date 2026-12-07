@@ -126,7 +126,7 @@ flowchart TD
 | **`lab.0trust.dev/data-byok`** | **Live (Lab 7 · 3-Seat Role-Play: Mei-Ling Tan, Devon Park, Elena Rostova)** | [`docs/labs/data-byok.md`](labs/data-byok.md) · [`data_byok_architecture.svg`](diagrams/data_byok_architecture.svg) |
 | **`lab.0trust.dev/grc-compliance`** | **Live (Lab 8 · 2-Seat Drift ↔ Auditor: Rohan Verma, Claire Dubois)** | [`docs/labs/grc-compliance.md`](labs/grc-compliance.md) · [`0trust-lab-grc-compliance/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-grc-compliance/blob/main/docs/ARCHITECTURE.md) |
 | **`lab.0trust.dev/resilience-tabletop`** | **Live (Lab 9 · 2-Seat Incident War Room: Alex Rivera, Morgan Vance)** | [`docs/labs/resilience-tabletop.md`](labs/resilience-tabletop.md) · [`resilience_tabletop_architecture.svg`](diagrams/resilience_tabletop_architecture.svg) |
-| **`new-lab.0trust.dev/agentic-ai`** | **Live (Agentic AI Workbench · Parallel Rollout · Adaptive Split-View: FinCore AI Agent ↔ MCP Security Gateway)** | [`docs/RETHINK_BLUEPRINT.md`](RETHINK_BLUEPRINT.md) · [`docs/AGENTIC_AI_SECURITY.md`](AGENTIC_AI_SECURITY.md) · [`0trust-agentic-ai/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-agentic-ai/blob/main/docs/ARCHITECTURE.md) |
+| **`new-lab.0trust.dev/agentic-ai`** | **Live (Agentic AI Workbench · Parallel Rollout · Adaptive Split-View: FinCore AI Agent ↔ MCP Security Gateway)** | [`docs/RETHINK_BLUEPRINT.md`](RETHINK_BLUEPRINT.md) · [`docs/AGENTIC_AI_SECURITY.md`](AGENTIC_AI_SECURITY.md) · [`0trust-agentic-ai-security/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-agentic-ai-security/blob/main/docs/ARCHITECTURE.md) |
 
 ---
 

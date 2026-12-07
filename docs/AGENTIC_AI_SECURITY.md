@@ -1,6 +1,6 @@
 # Agentic AI & MCP Security Gateway Specification (`AGENTIC_AI_SECURITY.md`)
 
-> **Repository:** `c2pig/0trust-agentic-ai`  
+> **Repository:** `c2pig/0trust-agentic-ai-security`  
 > **Route:** `https://new-lab.0trust.dev/agentic-ai` · **API Prefix:** `/api/agentic-ai/*`  
 > **KV Prefix:** `lab:agentic:` (1h session TTL)
 
