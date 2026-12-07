@@ -448,14 +448,13 @@ export default {
     const isNewLabHost = incomingUrl.hostname === 'new-lab.0trust.dev';
     const hubOrigin = (env.HUB_ORIGIN || 'https://0trust.dev').replace(/\/+$/, '');
     const isHubPath =
-      !isNewLabHost &&
-      (incomingUrl.pathname === '/' ||
-        incomingUrl.pathname === '' ||
-        incomingUrl.pathname.startsWith('/assets/') ||
-        incomingUrl.pathname === '/favicon.ico' ||
-        incomingUrl.pathname === '/robots.txt' ||
-        incomingUrl.pathname === '/sitemap.xml' ||
-        incomingUrl.pathname === '/vite.svg');
+      incomingUrl.pathname === '/' ||
+      incomingUrl.pathname === '' ||
+      incomingUrl.pathname.startsWith('/assets/') ||
+      incomingUrl.pathname === '/favicon.ico' ||
+      incomingUrl.pathname === '/robots.txt' ||
+      incomingUrl.pathname === '/sitemap.xml' ||
+      incomingUrl.pathname === '/vite.svg';
 
     if (isHubPath) {
       const targetPath = incomingUrl.pathname || '/';
