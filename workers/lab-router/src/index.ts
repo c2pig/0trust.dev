@@ -56,6 +56,7 @@ export interface Env {
   CLOUD_RUN_ORIGIN_SASE_TUNNEL?: string;
   CLOUD_RUN_ORIGIN_SECOPS_SOAR?: string;
   CLOUD_RUN_ORIGIN_GRC_COMPLIANCE?: string;
+  CLOUD_RUN_ORIGIN_AGENTIC_AI?: string;
 }
 
 export interface ExecutionContextLike {
@@ -98,6 +99,15 @@ const BASE_LAB_ROUTES: BaseLabRoute[] = Object.values(LIVE_LAB_MANIFESTS).map((m
   cloudRunEnvKey: `CLOUD_RUN_ORIGIN_${manifest.id.replace(/-/g, '_').toUpperCase()}` as CloudRunOriginKey
 }));
 
+const FLAGSHIP_ROUTES: BaseLabRoute[] = [
+  {
+    slug: 'agentic-ai',
+    apiPrefix: '/api/agentic-ai',
+    pagesOrigin: 'https://0trust-flagship-agentic-ai.pages.dev',
+    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_AGENTIC_AI'
+  }
+];
+
 function normalizeOrigin(value?: string): string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) {
@@ -108,6 +118,15 @@ function normalizeOrigin(value?: string): string | undefined {
 
 export function buildLabRoutes(env: Env = {}): LabRouteTarget[] {
   return BASE_LAB_ROUTES.map(({ slug, apiPrefix, pagesOrigin, cloudRunEnvKey }) => ({
+    slug,
+    apiPrefix,
+    pagesOrigin,
+    cloudRunOrigin: normalizeOrigin(env[cloudRunEnvKey])
+  }));
+}
+
+export function buildFlagshipRoutes(env: Env = {}): LabRouteTarget[] {
+  return FLAGSHIP_ROUTES.map(({ slug, apiPrefix, pagesOrigin, cloudRunEnvKey }) => ({
     slug,
     apiPrefix,
     pagesOrigin,
@@ -349,7 +368,9 @@ async function handleLeaseEndpoint(
     const expectedHostname =
       incomingUrl.hostname === 'localhost' || incomingUrl.hostname === '127.0.0.1'
         ? incomingUrl.hostname
-        : 'lab.0trust.dev';
+        : incomingUrl.hostname === 'new-lab.0trust.dev'
+          ? 'new-lab.0trust.dev'
+          : 'lab.0trust.dev';
     const turnstileRes = await verifyTurnstileToken({
       secretKey: env.TURNSTILE_SECRET_KEY,
       token: body.turnstileToken,
@@ -424,15 +445,17 @@ export default {
     const startPerf = performance.now();
     const incomingUrl = new URL(request.url);
 
+    const isNewLabHost = incomingUrl.hostname === 'new-lab.0trust.dev';
     const hubOrigin = (env.HUB_ORIGIN || 'https://0trust.dev').replace(/\/+$/, '');
     const isHubPath =
-      incomingUrl.pathname === '/' ||
-      incomingUrl.pathname === '' ||
-      incomingUrl.pathname.startsWith('/assets/') ||
-      incomingUrl.pathname === '/favicon.ico' ||
-      incomingUrl.pathname === '/robots.txt' ||
-      incomingUrl.pathname === '/sitemap.xml' ||
-      incomingUrl.pathname === '/vite.svg';
+      !isNewLabHost &&
+      (incomingUrl.pathname === '/' ||
+        incomingUrl.pathname === '' ||
+        incomingUrl.pathname.startsWith('/assets/') ||
+        incomingUrl.pathname === '/favicon.ico' ||
+        incomingUrl.pathname === '/robots.txt' ||
+        incomingUrl.pathname === '/sitemap.xml' ||
+        incomingUrl.pathname === '/vite.svg');
 
     if (isHubPath) {
       const targetPath = incomingUrl.pathname || '/';
@@ -444,7 +467,7 @@ export default {
     }
 
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
-    const routes = buildLabRoutes(env);
+    const routes = isNewLabHost ? buildFlagshipRoutes(env) : buildLabRoutes(env);
 
     if (incomingUrl.pathname === '/api/auth/me') {
       if (request.method !== 'GET') {

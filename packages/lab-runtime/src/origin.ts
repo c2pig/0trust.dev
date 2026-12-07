@@ -1,4 +1,4 @@
-const DEFAULT_ALLOWED_FORWARDED_HOSTS = new Set<string>(['lab.0trust.dev']);
+const DEFAULT_ALLOWED_FORWARDED_HOSTS = new Set<string>(['lab.0trust.dev', 'new-lab.0trust.dev']);
 
 const STRICT_HOST_PATTERN = /^[a-z0-9.-]+(:\d{1,5})?$/;
 const LOCALHOST_PORT_PATTERN = /^(localhost|127\.0\.0\.1):\d{1,5}$/;
