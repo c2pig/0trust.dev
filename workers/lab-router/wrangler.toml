@@ -43,3 +43,5 @@ CLOUD_RUN_ORIGIN_SECOPS_SOAR = "https://zerotrust-lab-secops-soar-cgiulaam4q-uc.
 CLOUD_RUN_ORIGIN_GRC_COMPLIANCE = "https://zerotrust-lab-grc-compliance-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_AGENTIC_AI = "https://zerotrust-lab-agentic-ai-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY = ""
+# Left empty until the first Cloud Run deploy of 0trust-devsecops-supply-chain; Pages Functions fallback serves /api/devsecops-supply-chain/* meanwhile.
+CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN = ""
