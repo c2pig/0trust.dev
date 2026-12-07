@@ -58,9 +58,17 @@ A mission passes **only** when **both** assertions are verified live against the
 
 ---
 
-## 5. Strangler-Fig Retirement Plan (Phases 1–4)
+## 5. Operating Cost Budget (`< $10/mo`)
 
-1. **Phase 1 (Current):** Build and ship **Agentic AI Workbench** (`c2pig/0trust-agentic-ai-security`) at `new-lab.0trust.dev/agentic-ai` in parallel. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
-2. **Phase 2:** Build and ship **Workforce Identity Workbench** & **DevSecOps & Supply Chain Workbench** at `new-lab.0trust.dev/*`, plus `new.0trust.dev` portfolio shell.
+The strict `$0/mo` constraint is replaced by a **`< $10/mo` hard budget ceiling** (estimated **`$1.60 – $4.70/mo`** real spend), protected by `$5/mo` and `$8/mo` cloud billing alerts, Cloudflare Turnstile, and `0trust-lab-router`'s `200 calls/UTC day` `LabLeaseDO` circuit breaker. This unlocks real LLM inference (**Vertex AI `Gemini 2.5 Flash`**), real prompt-injection screening (**Google Cloud Model Armor**), hardware-backed **GCP Cloud KMS (ECDSA P-256)** signing keys, and multi-service Cloud Run IAM isolation.
+
+---
+
+## 6. Strangler-Fig Retirement Plan (Phases 1–4)
+
+1. **Phase 1 (Baseline Complete) + Phase 1.5 (Incremental Real 7-Plane Infra Upgrade):**
+   - *Phase 1 Baseline (Merged):* `c2pig/0trust-agentic-ai-security` deployed at `new-lab.0trust.dev/agentic-ai` with Cloudflare Access (`Okta temp-security-pass`), `0trust-lab-router` (`CLOUD_RUN_ORIGIN_AGENTIC_AI`), Split-View SPA, and 4 Broken-by-Default Missions. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
+   - *Phase 1.5 (Next):* Upgrade `c2pig/0trust-agentic-ai-security` in place (zero breaking changes to edge routing, Cloudflare Access, or public `/api/agentic-ai/*` contract) to the real 7-plane architecture in [`AGENTIC_AI_SECURITY.md`](AGENTIC_AI_SECURITY.md) (Cloudflare AI Gateway → Vertex AI `Gemini 2.5 Flash` + Model Armor, GCP Cloud KMS ES256 signing, Firestore `mcp_registry`, OPA/Rego WASM, signed OpenID CAEP SETs, and IAM-locked `zerotrust-mcp-gateway` + `zerotrust-mcp-erp-server`).
+2. **Phase 2:** Build and ship **Workforce Identity Workbench** & **DevSecOps & Supply Chain Workbench** at `new-lab.0trust.dev/*`, plus `new.0trust.dev` public Executive Architecture Story and `new-lab.0trust.dev/` landing page.
 3. **Phase 3:** Build and ship **SASE, Data & SecOps Workbench** at `new-lab.0trust.dev/*` and run full end-to-end validation across all 4 Workbenches.
 4. **Phase 4 (Cutover & Retirement):** Point `0trust.dev` → `new.0trust.dev` and `lab.0trust.dev` → `new-lab.0trust.dev` (with 301 redirects from legacy lab slugs to their consolidated Workbenches), then archive legacy `0trust-lab-*` repos.
