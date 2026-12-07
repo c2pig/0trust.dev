@@ -1,0 +1,66 @@
+# `0trust.dev` Rebuild Blueprint (`RETHINK_BLUEPRINT.md`)
+
+> **Status:** Locked (Phase 1 Active)  
+> **Scope:** Two-layer parallel architecture (`new.0trust.dev` / `new-lab.0trust.dev`), 9→4 Flagship consolidation, Broken-by-Default Missions, Adaptive Split-View UX contract, and Phase 1–4 strangler-fig retirement plan.  
+> **Non-Negotiable:** Legacy `0trust.dev` and `lab.0trust.dev/*` (plus all 9 `c2pig/0trust-lab-*` repositories) remain 100% untouched throughout parallel rollout.
+
+---
+
+## 1. Strategic Architecture: Two-Layer Parallel Rollout
+
+| Layer | Legacy Production (Frozen) | Rebuilt Parallel Surface | Responsibility |
+| :--- | :--- | :--- | :--- |
+| **Layer 1 · Portfolio & Entry** | `https://0trust.dev` | `https://new.0trust.dev` | Executive narrative, Flagship catalog, architecture overview, and Okta Security Pass onboarding |
+| **Layer 2 · Interactive Flagships** | `https://lab.0trust.dev/<slug>` | `https://new-lab.0trust.dev/<flagship>` | Standalone interactive security workbenches routed by `0trust-lab-router` with Cloudflare Access (`X-Verified-User-*`) and W3C `traceparent` |
+
+Both layers share the canonical `@c2pig/lab-shell` design system (`#f8fafc` canvas, `#ffffff` surfaces, `#0f172a` dark security bars & code blocks, semantic emerald/amber/crimson/blue pills) and `@c2pig/lab-runtime` server/state primitives.
+
+---
+
+## 2. 9 → 4 Flagship Consolidation
+
+To eliminate overlapping micro-labs and unify end-to-end security narratives, the 9 legacy labs consolidate into **4 Flagship Workbenches**:
+
+| Flagship | Route (`new-lab.0trust.dev/*`) | Repository | Consolidates Legacy Labs | Core Narrative |
+| :--- | :--- | :--- | :--- | :--- |
+| **Flagship 1 · Agentic AI & MCP Security Gateway** | `/agentic-ai` | `c2pig/0trust-flagship-agentic-ai` | Lab 2 (`agentic-transaction`) + Lab 3 (`secops-resilience`) | OBO delegation vs. static PATs, indirect prompt injection & tool rug-pull defense, 3-Level Kill Switch, and live gateway forensics |
+| **Flagship 2 · Workforce Identity & Zero Standing Privilege** | `/workforce-identity` | `c2pig/0trust-flagship-workforce-identity` | Lab 1 (`workforce-journey`) + Lab 9 (`resilience-tabletop`) | SCIM 2.0 JML & SoD, 15m JIT PAM elevation, CAEP Universal Logout, and break-glass continuity |
+| **Flagship 3 · Cloud-Native DevSecOps & Supply Chain** | `/devsecops-supply-chain` | `c2pig/0trust-flagship-devsecops` | Lab 4 (`devsecops-gatekeeper`) + Lab 8 (`grc-compliance`) | OPA/Rego admission gates, Cosign + CycloneDX AI-BOM pinning, and drift-aware GRC evidence attestation |
+| **Flagship 4 · SASE, Data Security & SecOps SOAR** | `/sase-data-secops` | `c2pig/0trust-flagship-sase-secops` | Lab 5 (`sase-tunnel`) + Lab 6 (`secops-soar`) + Lab 7 (`data-byok`) | Device-posture SASE tunnels, BYOK/DLP data classification, Sigma detections, and automated SOAR containment |
+
+---
+
+## 3. Broken-by-Default Missions & Dual Assertions
+
+Every Flagship launches in a **Broken-by-Default** posture where insecure behaviors succeed until the Security Role hardens the control plane.
+
+### Dual-Assertion Contract
+A mission passes **only** when **both** assertions are verified live against the backend API after hardening:
+1. **Security Assertion (Deny Bad):** The exploit, insecure credential, or policy violation is deterministically blocked with the exact security status/error code (e.g., `401 RAW_OR_PERSONAL_TOKEN_REJECTED`, `403 PROMPT_INJECTION_BLOCKED`, `503 TOOL_FROZEN`).
+2. **Continuity Assertion (Allow Good):** Legitimate business workflows continue returning `200 OK` without collateral outage. Over-blocking (e.g., pulling a fleet-wide Level 3 Global Kill Switch during a surgical single-tool incident) explicitly triggers a **Continuity Blast-Radius Violation** and fails the mission.
+
+---
+
+## 4. Adaptive Split-View & Strict Role Separation Contract
+
+### Strict Role Separation
+- **Left Pane — Operator / Engineering Task Screen:** Emits both **Good** and **Bad** security events from real-world user personas (e.g., `Sarah Chen`, `Devon Park`) to the gateway.
+- **Right Pane — Security Role Control Plane:** Product-clone console (Cloudflare AI Gateway + Datadog Cloud SIEM aesthetic in `0trust.dev` tokens). Contains telemetry, guardrail policy toggles, and containment switches.
+- **Prohibited Anti-Patterns:**
+  - ZERO self-inflicted "simulate attack" / "inject" buttons inside the Control Plane.
+  - ZERO auto-pop `driver.js` tours.
+  - ZERO synthetic `Phase 1–4` or `[Trap Default]` labels.
+
+### Adaptive Layout
+- **Desktop (`>= 1280px`):** Side-by-side Split View (Task Screen left + Control Plane right) with a 1-click header toggle: `Split View` | `Agent Only` | `Control Plane Only`.
+- **Narrow / Mobile (`< 1280px`):** `RoleSwitcherBar` tabs with live alert badges switching cleanly between the Task Screen and Control Plane.
+- **Identity Personalization:** Control Plane header personalizes from verified Cloudflare Access identity (`{ActualUserName} · AI Security Consultant (You)`).
+
+---
+
+## 5. Strangler-Fig Retirement Plan (Phases 1–4)
+
+1. **Phase 1 (Current):** Build and ship **Flagship 1** (`c2pig/0trust-flagship-agentic-ai`) at `new-lab.0trust.dev/agentic-ai` in parallel. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
+2. **Phase 2:** Build and ship **Flagship 2** & **Flagship 3** at `new-lab.0trust.dev/*`, plus `new.0trust.dev` portfolio shell.
+3. **Phase 3:** Build and ship **Flagship 4** at `new-lab.0trust.dev/*` and run full end-to-end validation across all 4 Flagships.
+4. **Phase 4 (Cutover & Retirement):** Point `0trust.dev` → `new.0trust.dev` and `lab.0trust.dev` → `new-lab.0trust.dev` (with 301 redirects from legacy lab slugs to their consolidated Flagships), then archive legacy `0trust-lab-*` repos.
