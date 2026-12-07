@@ -58,6 +58,7 @@ export interface Env {
   CLOUD_RUN_ORIGIN_GRC_COMPLIANCE?: string;
   CLOUD_RUN_ORIGIN_AGENTIC_AI?: string;
   CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY?: string;
+  CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN?: string;
 }
 
 export interface ExecutionContextLike {
@@ -112,6 +113,12 @@ const NEW_LAB_ROUTES: BaseLabRoute[] = [
     apiPrefix: '/api/workforce-identity',
     pagesOrigin: 'https://0trust-workforce-identity.pages.dev',
     cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY'
+  },
+  {
+    slug: 'devsecops-supply-chain',
+    apiPrefix: '/api/devsecops-supply-chain',
+    pagesOrigin: 'https://0trust-devsecops-supply-chain.pages.dev',
+    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN'
   }
 ];
 
