@@ -140,7 +140,7 @@ export const NewLabHubPage: React.FC = () => {
               <ShieldCheck size={14} />
               <span>12h Security Pass Active</span>
             </span>
-            <span className="np-pill np-pill-blue">1 Live · 3 Coming Next</span>
+            <span className="np-pill np-pill-blue">2 Live · 2 Coming Next</span>
           </div>
         </section>
 
