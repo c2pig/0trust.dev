@@ -1432,5 +1432,24 @@ describe('0trust-lab-router worker', () => {
       );
       assert.equal(newLabOnLegacyHost.status, 404);
     });
+
+    it('proxies new-lab.0trust.dev/ and /assets/* to HUB_ORIGIN for the protected Consultant Hub', async () => {
+      captured = null;
+      const rootRes = await worker.fetch(new Request('https://new-lab.0trust.dev/'), {
+        HUB_ORIGIN: 'https://0trust.dev'
+      });
+      assert.equal(rootRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust.dev/');
+
+      captured = null;
+      const assetRes = await worker.fetch(
+        new Request('https://new-lab.0trust.dev/assets/index-abc.js'),
+        { HUB_ORIGIN: 'https://0trust.dev' }
+      );
+      assert.equal(assetRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust.dev/assets/index-abc.js');
+    });
   });
 });

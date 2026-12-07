@@ -1,7 +1,13 @@
 import type { AppRoute } from './types';
 import { LIVE_LAB_MANIFESTS, type LabManifest } from './contracts/labManifest.ts';
 
-export const INTERNAL_ROUTES = new Set<AppRoute>(['home', 'labs', 'design-system']);
+export const INTERNAL_ROUTES = new Set<AppRoute>([
+  'home',
+  'labs',
+  'design-system',
+  'new-home',
+  'new-lab-hub'
+]);
 
 export interface LocationLike {
   hostname: string;
@@ -14,10 +20,34 @@ export function isLabHostName(hostname: string): boolean {
   return hostname === 'lab.0trust.dev';
 }
 
+export function isNewHubHostName(hostname: string): boolean {
+  return hostname === 'new.0trust.dev';
+}
+
+export function isNewLabHostName(hostname: string): boolean {
+  return hostname === 'new-lab.0trust.dev';
+}
+
 export function detectRouteFromLocation(loc: LocationLike): AppRoute {
   const hash = loc.hash.replace(/^#/, '');
   const path = loc.pathname;
   const routeParam = new URLSearchParams(loc.search).get('route');
+
+  if (
+    (isNewLabHostName(loc.hostname) && (path === '/' || path === '')) ||
+    routeParam === 'new-lab-hub' ||
+    hash === 'new-lab-hub'
+  ) {
+    return 'new-lab-hub';
+  }
+
+  if (
+    (isNewHubHostName(loc.hostname) && (path === '/' || path === '')) ||
+    routeParam === 'new-home' ||
+    hash === 'new-home'
+  ) {
+    return 'new-home';
+  }
 
   if (
     (isLabHostName(loc.hostname) && (path === '/' || path === '')) ||
