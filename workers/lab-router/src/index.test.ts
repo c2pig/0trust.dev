@@ -1390,17 +1390,17 @@ describe('0trust-lab-router worker', () => {
     });
   });
 
-  describe('Parallel Flagship routing (new-lab.0trust.dev)', () => {
-    it('routes new-lab.0trust.dev/agentic-ai to 0trust-flagship-agentic-ai.pages.dev and /api/agentic-ai/* to Cloud Run when set', async () => {
+  describe('Parallel routing (new-lab.0trust.dev)', () => {
+    it('routes new-lab.0trust.dev/agentic-ai to 0trust-agentic-ai.pages.dev and /api/agentic-ai/* to Cloud Run when set', async () => {
       const env: Env = {
         CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-ai-svc.a.run.app',
-        LAB_ROUTER_SECRET: 'flagship-router-secret'
+        LAB_ROUTER_SECRET: 'new-lab-router-secret'
       };
 
       const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/agentic-ai'), env);
       assert.equal(spaRes.status, 200);
       assert.ok(captured);
-      assert.equal(captured.url, 'https://0trust-flagship-agentic-ai.pages.dev/');
+      assert.equal(captured.url, 'https://0trust-agentic-ai.pages.dev/');
 
       captured = null;
       const apiRes = await worker.fetch(
@@ -1412,7 +1412,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(apiRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://agentic-ai-svc.a.run.app/api/agentic-ai/state');
-      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'flagship-router-secret');
+      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
     });
 
     it('isolates new-lab.0trust.dev from legacy lab slugs and keeps lab.0trust.dev untouched', async () => {
@@ -1426,11 +1426,11 @@ describe('0trust-lab-router worker', () => {
       assert.deepEqual(body.available_labs, ['/agentic-ai']);
 
       captured = null;
-      const flagshipOnLegacyHost = await worker.fetch(
+      const newLabOnLegacyHost = await worker.fetch(
         new Request('https://lab.0trust.dev/agentic-ai'),
         {}
       );
-      assert.equal(flagshipOnLegacyHost.status, 404);
+      assert.equal(newLabOnLegacyHost.status, 404);
     });
   });
 });
