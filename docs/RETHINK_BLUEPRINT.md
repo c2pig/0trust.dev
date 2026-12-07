@@ -13,7 +13,7 @@
 | **Layer 1 · Portfolio & Entry** | `https://0trust.dev` | `https://new.0trust.dev` | Executive narrative, Workbench catalog, architecture overview, and Okta Security Pass onboarding |
 | **Layer 2 · Interactive Workbenches** | `https://lab.0trust.dev/<slug>` | `https://new-lab.0trust.dev/<workbench>` | Standalone interactive security workbenches routed by `0trust-lab-router` with Cloudflare Access (`X-Verified-User-*`) and W3C `traceparent` |
 
-Both layers share the canonical `@c2pig/lab-shell` design system (`#f8fafc` canvas, `#ffffff` surfaces, `#0f172a` dark security bars & code blocks, semantic emerald/amber/crimson/blue pills) and `@c2pig/lab-runtime` server/state primitives.
+Both layers share the canonical `@c2pig/lab-shell` design system (`#f8fafc` canvas, `#ffffff` surfaces, `#0f172a` dark security bars & code blocks, semantic emerald/amber/crimson/blue pills, and gentle low-contrast semantic section headers: Ops/Eng Task Screen `--surface-header-ops-bg: #eef4ff` with `#2563eb` top accent vs. Security Control Plane `--surface-header-sec-bg: #eef6f4` with `#059669` top accent) and `@c2pig/lab-runtime` server/state primitives.
 
 ---
 

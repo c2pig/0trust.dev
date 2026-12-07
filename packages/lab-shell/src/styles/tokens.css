@@ -6,6 +6,14 @@
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
 
+  /* Gentle Semantic Section Headers (Low-Contrast Role Distinction) */
+  --surface-header-ops-bg: #eef4ff;
+  --surface-header-ops-border: #dbeafe;
+  --surface-header-ops-accent: #2563eb;
+  --surface-header-sec-bg: #eef6f4;
+  --surface-header-sec-border: #d1fae5;
+  --surface-header-sec-accent: #059669;
+
   /* Text */
   --text-primary: #0f172a;
   --text-secondary: #475569;
