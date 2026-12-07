@@ -140,8 +140,8 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
     shortTitle: 'SASE, Data & SecOps SOAR',
     routePath: '/sase-data-secops',
     repo: 'c2pig/0trust-sase-data-secops',
-    status: 'coming-next',
-    statusLabel: 'Coming Next',
+    status: 'live',
+    statusLabel: 'Live & Launchable',
     consolidates: ['Lab 5 · SASE Tunnel', 'Lab 6 · SecOps SOAR', 'Lab 7 · Data & BYOK'],
     controlPlaneClone: 'Cloudflare One (Access + DNS) + Cloud DLP/KMS Vault + Splunk/Tines SOAR',
     narrative:
