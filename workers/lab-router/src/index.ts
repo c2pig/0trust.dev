@@ -57,6 +57,7 @@ export interface Env {
   CLOUD_RUN_ORIGIN_SECOPS_SOAR?: string;
   CLOUD_RUN_ORIGIN_GRC_COMPLIANCE?: string;
   CLOUD_RUN_ORIGIN_AGENTIC_AI?: string;
+  CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY?: string;
 }
 
 export interface ExecutionContextLike {
@@ -105,6 +106,12 @@ const NEW_LAB_ROUTES: BaseLabRoute[] = [
     apiPrefix: '/api/agentic-ai',
     pagesOrigin: 'https://0trust-agentic-ai-security.pages.dev',
     cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_AGENTIC_AI'
+  },
+  {
+    slug: 'workforce-identity',
+    apiPrefix: '/api/workforce-identity',
+    pagesOrigin: 'https://0trust-workforce-identity.pages.dev',
+    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY'
   }
 ];
 
