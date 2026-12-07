@@ -70,3 +70,81 @@ The gateway enforces a deterministic 3-tier containment hierarchy evaluated befo
 | `/api/agentic-ai/policy` | `POST` | Update guardrail policy toggles (`blockPersonalPat`, `promptInjectionShield`, `toolSchemaPinning`, `dlpCanaryGuard`, `autoLoopBreaker`) |
 | `/api/agentic-ai/kill-switch` | `POST` | Toggle Level 1 tool freeze, Level 2 user session revoke, or Level 3 global agent quarantine |
 | `/api/agentic-ai/reset` | `POST` | Reset session state (`lab:agentic:<sessionId>`) back to Broken-by-Default |
+
+---
+
+## 4. Incremental Phase 1.5 · Real 7-Plane Infrastructure Architecture (`< $10/mo`)
+
+To make `c2pig/0trust-agentic-ai-security` a true infrastructure-level showcase rather than a single in-process simulator, Phase 1.5 evolves the merged Phase 1 baseline into **7 real, IAM-separated planes** under a **`< $10/mo` hard budget** (estimated `$1.60 – $4.70/mo` actual spend):
+
+```mermaid
+flowchart TB
+  subgraph FrontDoor["Plane 1 · Edge Zero Trust Front Door (Already Merged)"]
+    Entra["Microsoft Entra External ID (Email OTP)"]
+    Okta["Okta Integrator (temp-security-pass · 12h)"]
+    CFA["Cloudflare Access (new-lab.0trust.dev · RS256)"]
+    Router["0trust-lab-router Worker (JWKS + LabLeaseDO)"]
+    Pages["Cloudflare Pages: 0trust-agentic-ai-security"]
+    Entra --> Okta --> CFA --> Router --> Pages
+  end
+
+  subgraph IdentityKMS["Plane 2 · Cryptographic Identity & KMS Signing"]
+    KMS["GCP Cloud KMS (ECDSA P-256 Asymmetric Key)<br/>Signs OBO JWTs (sub+act), OpenID CAEP SETs,<br/>and MCP Registry Tool Schema Attestations"]
+    CAEP["Firestore: caep_revocations (Signed CAEP SETs)"]
+    KMS --- CAEP
+  end
+
+  subgraph AgentPlane["Plane 3 · Untrusted Agent Runtime & BFF"]
+    AgentRun["Cloud Run: zerotrust-lab-agentic-ai (Existing Entry)<br/>SA: sa-agent-runtime · NO roles/run.invoker on MCP Server<br/>(Physically cannot bypass MCP Gateway)"]
+  end
+
+  subgraph LLMPlane["Plane 4 · Real LLM Gateway & Prompt Guardrail"]
+    CFLLM["Cloudflare AI Gateway (Terraform-managed)<br/>Edge Logging, Token Velocity & Rate Limits"]
+    Armor["Google Cloud Model Armor<br/>Prompt Injection, Jailbreak & Sensitive-Data Screening"]
+    Vertex["Google Vertex AI · Gemini 2.5 Flash<br/>(Keyless GCP SA IAM · + Deterministic Fallback Toggle)"]
+    CFLLM --> Armor --> Vertex
+  end
+
+  subgraph MCPControl["Plane 5 · MCP Security Gateway & Registry (Trusted Control Plane)"]
+    MCPGW["Cloud Run: zerotrust-mcp-gateway (SA: sa-mcp-gateway · min=0)<br/>ONLY SA with roles/run.invoker on MCP Servers<br/>1. 3-Level Kill Switch (L3 Global → L2 CAEP → L1 Tool)<br/>2. Cloud KMS JWKS ES256 OBO Verification (Reject PAT 401)<br/>3. Live SHA-256 tools/list Schema Verification<br/>4. OPA/Rego WASM Policy Engine (policies/mcp_gateway.rego)<br/>5. Bi-Directional DLP, CUST-CANARY-999 & Velocity Breaker"]
+    Registry["MCP Registry (Firestore: mcp_registry)<br/>Server Allowlist + KMS-Signed SHA-256 Digests"]
+    MCPGW <--> Registry
+    MCPGW <--> CAEP
+    MCPGW --- KMS
+  end
+
+  subgraph ToolPlane["Plane 6 · Downstream MCP Servers (Real JSON-RPC 2.0 · IAM-Locked)"]
+    ERP_MCP["Cloud Run: zerotrust-mcp-erp-server (min=0)<br/>IAM-Locked exclusively to sa-mcp-gateway<br/>Real MCP JSON-RPC 2.0 (tools/list, tools/call)"]
+    Shadow["Unregistered Shadow MCP Target (Blocked → 403)"]
+  end
+
+  subgraph ObsPlane["Plane 7 · Unified Observability"]
+    Grafana["Grafana Cloud OTLP (/v1/traces & /v1/logs)"]
+    AIGWLogs["Cloudflare AI Gateway Analytics"]
+  end
+
+  Router -->|"/api/agentic-ai/*"| AgentRun
+  AgentRun -->|"1. Mint KMS-signed OBO JWT (or PAT)"| KMS
+  AgentRun -->|"2. Real LLM Planning"| CFLLM
+  AgentRun -->|"3. MCP JSON-RPC 2.0 / Control Proxy"| MCPGW
+  MCPGW -->|"4. Authorized JSON-RPC 2.0 (GCP IAM ID Token)"| ERP_MCP
+  MCPGW -.->|"Blocked (403 UNREGISTERED_MCP)"| Shadow
+  Router & AgentRun & MCPGW & ERP_MCP -.->|"W3C traceparent OTLP"| Grafana
+  CFLLM -.-> AIGWLogs
+```
+
+### Cost Budget (`< $10/mo`)
+| Component | Technology | Est. Monthly Cost |
+| :--- | :--- | :---: |
+| **LLM Gateway + Real LLM** | Cloudflare AI Gateway (free) → Google Vertex AI `Gemini 2.5 Flash` (keyless GCP SA IAM) | `$1.00 – $2.00` |
+| **Prompt Guardrail** | Google Cloud Model Armor (prompt injection, jailbreak & DLP screening) | `$0.50 – $1.50` |
+| **KMS Signing** | GCP Cloud KMS asymmetric ECDSA P-256 key (`$0.06/mo` + ops) | `~$0.10` |
+| **Compute (3 Cloud Run Services)** | `zerotrust-lab-agentic-ai`, `zerotrust-mcp-gateway`, `zerotrust-mcp-erp-server` (`min_instance_count = 0`) | `$0.00 – $0.80` |
+| **State & Registry** | Firestore Native (`mcp_registry`, `caep_revocations`, `sessions`, `telemetry` · 1h TTL) | `$0.00 – $0.30` |
+| **Edge, IdP & OTLP** | Cloudflare Access/Pages/Workers, Okta Integrator, Entra External ID, Grafana Cloud Free | `$0.00` |
+| **Total** | Protected by `$5/$8` billing alerts + Turnstile + `200 calls/UTC day` KV cap | **`$1.60 – $4.70/mo`** |
+
+### Compatibility with Merged Phase 1 Baseline
+- **Zero Impact / Keep Untouched:** Cloudflare Access (`new-lab.0trust.dev`), Okta 12h pass, GCP WIF allowlist, `0trust-lab-router` (`CLOUD_RUN_ORIGIN_AGENTIC_AI`), Cloudflare Pages SPA (`0trust-agentic-ai-security.pages.dev`), and the 5 public `/api/agentic-ai/*` endpoints.
+- **Additive Evolution:** Keep `zerotrust-lab-agentic-ai` as the external Cloud Run entry (`agent-runtime` + Control Plane BFF) and add `services/mcp-gateway/`, `services/mcp-erp-server/`, `policies/mcp_gateway.rego`, GCP Cloud KMS, Cloudflare AI Gateway, and Vertex AI + Model Armor IAM bindings inside `c2pig/0trust-agentic-ai-security`.
+- **Pages Functions Fallback:** `functions/api/agentic-ai/[[route]].ts` remains a deterministic fallback only when `CLOUD_RUN_ORIGIN_AGENTIC_AI` is unset; production `new-lab.0trust.dev` routes directly to Cloud Run.
