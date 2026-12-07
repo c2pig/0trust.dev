@@ -3,10 +3,33 @@ import assert from 'node:assert/strict';
 import { detectRouteFromLocation, INTERNAL_ROUTES } from '../src/routeUtils.ts';
 
 describe('routeUtils (Wave 3 canonical routes)', () => {
-  it('registers home, labs, and design-system as internal routes', () => {
+  it('registers home, labs, design-system, new-home, and new-lab-hub as internal routes', () => {
     assert.equal(INTERNAL_ROUTES.has('home'), true);
     assert.equal(INTERNAL_ROUTES.has('labs'), true);
     assert.equal(INTERNAL_ROUTES.has('design-system'), true);
+    assert.equal(INTERNAL_ROUTES.has('new-home'), true);
+    assert.equal(INTERNAL_ROUTES.has('new-lab-hub'), true);
+  });
+
+  it('routes new.0trust.dev/ to new-home and new-lab.0trust.dev/ to new-lab-hub', () => {
+    assert.equal(
+      detectRouteFromLocation({
+        hostname: 'new.0trust.dev',
+        pathname: '/',
+        search: '',
+        hash: ''
+      }),
+      'new-home'
+    );
+    assert.equal(
+      detectRouteFromLocation({
+        hostname: 'new-lab.0trust.dev',
+        pathname: '/',
+        search: '',
+        hash: ''
+      }),
+      'new-lab-hub'
+    );
   });
 
   it('routes lab.0trust.dev/ to labs', () => {

@@ -1415,6 +1415,30 @@ describe('0trust-lab-router worker', () => {
       assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
     });
 
+    it('routes new-lab.0trust.dev/workforce-identity to 0trust-workforce-identity.pages.dev and /api/workforce-identity/* to Cloud Run when set', async () => {
+      const env: Env = {
+        CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://workforce-identity-svc.a.run.app',
+        LAB_ROUTER_SECRET: 'new-lab-router-secret'
+      };
+
+      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/workforce-identity'), env);
+      assert.equal(spaRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust-workforce-identity.pages.dev/');
+
+      captured = null;
+      const apiRes = await worker.fetch(
+        new Request('https://new-lab.0trust.dev/api/workforce-identity/state', {
+          headers: { 'X-Lab-Router-Secret': 'spoofed' }
+        }),
+        env
+      );
+      assert.equal(apiRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://workforce-identity-svc.a.run.app/api/workforce-identity/state');
+      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+    });
+
     it('isolates new-lab.0trust.dev from legacy lab slugs and keeps lab.0trust.dev untouched', async () => {
       const legacyOnNewHost = await worker.fetch(
         new Request('https://new-lab.0trust.dev/workforce-journey'),
@@ -1423,7 +1447,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(legacyOnNewHost.status, 404);
       const body = (await legacyOnNewHost.json()) as { error: string; available_labs: string[] };
       assert.equal(body.error, 'LAB_ROUTE_NOT_FOUND');
-      assert.deepEqual(body.available_labs, ['/agentic-ai']);
+      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity']);
 
       captured = null;
       const newLabOnLegacyHost = await worker.fetch(
@@ -1431,6 +1455,25 @@ describe('0trust-lab-router worker', () => {
         {}
       );
       assert.equal(newLabOnLegacyHost.status, 404);
+    });
+
+    it('proxies new-lab.0trust.dev/ and /assets/* to HUB_ORIGIN for the protected Consultant Hub', async () => {
+      captured = null;
+      const rootRes = await worker.fetch(new Request('https://new-lab.0trust.dev/'), {
+        HUB_ORIGIN: 'https://0trust.dev'
+      });
+      assert.equal(rootRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust.dev/');
+
+      captured = null;
+      const assetRes = await worker.fetch(
+        new Request('https://new-lab.0trust.dev/assets/index-abc.js'),
+        { HUB_ORIGIN: 'https://0trust.dev' }
+      );
+      assert.equal(assetRes.status, 200);
+      assert.ok(captured);
+      assert.equal(captured.url, 'https://0trust.dev/assets/index-abc.js');
     });
   });
 });
