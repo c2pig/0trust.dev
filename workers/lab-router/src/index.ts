@@ -59,6 +59,7 @@ export interface Env {
   CLOUD_RUN_ORIGIN_AGENTIC_AI?: string;
   CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY?: string;
   CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN?: string;
+  CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS?: string;
 }
 
 export interface ExecutionContextLike {
@@ -119,6 +120,12 @@ const NEW_LAB_ROUTES: BaseLabRoute[] = [
     apiPrefix: '/api/devsecops-supply-chain',
     pagesOrigin: 'https://0trust-devsecops-supply-chain.pages.dev',
     cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN'
+  },
+  {
+    slug: 'sase-data-secops',
+    apiPrefix: '/api/sase-data-secops',
+    pagesOrigin: 'https://0trust-sase-data-secops.pages.dev',
+    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS'
   }
 ];
 

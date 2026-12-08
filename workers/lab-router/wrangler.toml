@@ -44,3 +44,5 @@ CLOUD_RUN_ORIGIN_GRC_COMPLIANCE = "https://zerotrust-lab-grc-compliance-cgiulaam
 CLOUD_RUN_ORIGIN_AGENTIC_AI = "https://zerotrust-lab-agentic-ai-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY = ""
 CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN = "https://zerotrust-lab-devsecops-cgiulaam4q-uc.a.run.app"
+# Left empty until the first Cloud Run deploy of 0trust-sase-data-secops; Pages Functions fallback serves /api/sase-data-secops/* meanwhile.
+CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS = ""
