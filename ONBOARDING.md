@@ -123,6 +123,7 @@ When releasing a new package version:
 - **Never commit directly to `main`**: always create a feature branch, run local `typecheck`, `test`, and `build`, open a PR, verify CI passes, and merge.
 - **Scoped Two-Way Diagram Sync**: If your PR alters routes, public contracts, KV prefixes, seats, or Terraform/trust boundaries under `src/`, `functions/`, `workers/`, `infra/`, or `.github/workflows/`, update `docs/ARCHITECTURE.md` and affected SVGs in `docs/diagrams/` in the **same PR** (see `AGENTS.md` and `.gemini/skills/architecture-diagram-sync/SKILL.md`).
 - **UI/Copy-Only Edits**: Add the `skip-diagram-check` PR label to bypass `diagram-check.yml`.
+- **Shared lab workflows**: lab `ci.yml`, `deploy.yml` and `diagram-check.yml` are thin callers of `reusable-lab-ci.yml`, `reusable-lab-deploy.yml` and `reusable-lab-diagram-check.yml`, pinned by commit SHA. After changing a reusable workflow, re-pin the labs with `node scripts/bump-lab-workflow-pins.mjs $(git rev-parse origin/main) ../0trust-*` (it fails on a caller that names a workflow missing at that SHA) and open a PR per lab. Labs with Rego policies set `opa_version` on `reusable-lab-ci.yml` to run `opa test` before the prebuild hook.
 
 ---
 
