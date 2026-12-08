@@ -1,4 +1,5 @@
 import { LIVE_LAB_MANIFESTS } from '../../../src/contracts/labManifest.ts';
+import { WORKBENCH_CATALOG } from '../../../src/contracts/workbenchCatalog.ts';
 import {
   buildOtlpLogPayload,
   buildOtlpTracePayload,
@@ -47,20 +48,8 @@ export interface Env {
   LEASE_DURATION_SECONDS?: string;
   LEASE_MAX_CALLS?: string;
   LEASE_DAILY_MAX_CALLS?: string;
-  CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY?: string;
-  CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION?: string;
-  CLOUD_RUN_ORIGIN_DATA_BYOK?: string;
-  CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP?: string;
-  CLOUD_RUN_ORIGIN_SECOPS_RESILIENCE?: string;
-  CLOUD_RUN_ORIGIN_DEVSECOPS_GATEKEEPER?: string;
-  CLOUD_RUN_ORIGIN_SASE_TUNNEL?: string;
-  CLOUD_RUN_ORIGIN_SECOPS_SOAR?: string;
-  CLOUD_RUN_ORIGIN_GRC_COMPLIANCE?: string;
-  CLOUD_RUN_ORIGIN_AGENTIC_AI?: string;
-  CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY?: string;
-  CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN?: string;
-  CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS?: string;
-  CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY?: string;
+  // One per lab or workbench: CLOUD_RUN_ORIGIN_<ID in upper snake case>, set in wrangler.toml [vars].
+  [cloudRunOrigin: `CLOUD_RUN_ORIGIN_${string}`]: string | undefined;
 }
 
 export interface ExecutionContextLike {
@@ -73,24 +62,15 @@ export interface ResolvedUpstream {
   route: LabRouteTarget;
 }
 
-type CloudRunOriginKey = Exclude<
-  keyof Env,
-  | 'CF_ACCESS_TEAM_DOMAIN'
-  | 'CF_ACCESS_AUD'
-  | 'CF_ACCESS_SERVICE_TOKEN_ID'
-  | 'CF_ACCESS_SERVICE_TOKEN_SECRET'
-  | 'LAB_ROUTER_SECRET'
-  | 'OTLP_ENDPOINT'
-  | 'OTLP_AUTH_HEADER'
-  | 'ENVIRONMENT'
-  | 'LAB_LEASE'
-  | 'TURNSTILE_SITE_KEY'
-  | 'TURNSTILE_SECRET_KEY'
-  | 'LEASE_GATED_LABS'
-  | 'LEASE_DURATION_SECONDS'
-  | 'LEASE_MAX_CALLS'
-  | 'LEASE_DAILY_MAX_CALLS'
->;
+type CloudRunOriginKey = `CLOUD_RUN_ORIGIN_${string}`;
+
+function cloudRunEnvKeyFor(id: string): CloudRunOriginKey {
+  return `CLOUD_RUN_ORIGIN_${id.replace(/-/g, '_').toUpperCase()}`;
+}
+
+function pagesOriginFor(repo: string): string {
+  return `https://${repo.replace(/^c2pig\//, '')}.pages.dev`;
+}
 
 interface BaseLabRoute extends Omit<LabRouteTarget, 'cloudRunOrigin'> {
   cloudRunEnvKey: CloudRunOriginKey;
@@ -99,42 +79,18 @@ interface BaseLabRoute extends Omit<LabRouteTarget, 'cloudRunOrigin'> {
 const BASE_LAB_ROUTES: BaseLabRoute[] = Object.values(LIVE_LAB_MANIFESTS).map((manifest) => ({
   slug: manifest.id,
   apiPrefix: manifest.apiPrefix,
-  pagesOrigin: `https://${manifest.repo.replace(/^c2pig\//, '')}.pages.dev`,
-  cloudRunEnvKey: `CLOUD_RUN_ORIGIN_${manifest.id.replace(/-/g, '_').toUpperCase()}` as CloudRunOriginKey
+  pagesOrigin: pagesOriginFor(manifest.repo),
+  cloudRunEnvKey: cloudRunEnvKeyFor(manifest.id)
 }));
 
-const NEW_LAB_ROUTES: BaseLabRoute[] = [
-  {
-    slug: 'agentic-ai',
-    apiPrefix: '/api/agentic-ai',
-    pagesOrigin: 'https://0trust-agentic-ai-security.pages.dev',
-    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_AGENTIC_AI'
-  },
-  {
-    slug: 'workforce-identity',
-    apiPrefix: '/api/workforce-identity',
-    pagesOrigin: 'https://0trust-workforce-identity.pages.dev',
-    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY'
-  },
-  {
-    slug: 'devsecops-supply-chain',
-    apiPrefix: '/api/devsecops-supply-chain',
-    pagesOrigin: 'https://0trust-devsecops-supply-chain.pages.dev',
-    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN'
-  },
-  {
-    slug: 'sase-data-secops',
-    apiPrefix: '/api/sase-data-secops',
-    pagesOrigin: 'https://0trust-sase-data-secops.pages.dev',
-    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS'
-  },
-  {
-    slug: 'agent-federated-identity',
-    apiPrefix: '/api/agent-federated-identity',
-    pagesOrigin: 'https://0trust-agent-federated-identity.pages.dev',
-    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY'
-  }
-];
+// new-lab.0trust.dev workbenches come from the hub catalog: one catalog entry plus one
+// CLOUD_RUN_ORIGIN_<ID> var in wrangler.toml is all the router needs for a new workbench.
+const NEW_LAB_ROUTES: BaseLabRoute[] = WORKBENCH_CATALOG.map((workbench) => ({
+  slug: workbench.id,
+  apiPrefix: `/api/${workbench.id}`,
+  pagesOrigin: pagesOriginFor(workbench.repo),
+  cloudRunEnvKey: cloudRunEnvKeyFor(workbench.id)
+}));
 
 function normalizeOrigin(value?: string): string | undefined {
   const trimmed = value?.trim();

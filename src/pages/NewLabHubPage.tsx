@@ -22,13 +22,9 @@ export const NewLabHubPage: React.FC = () => {
   const [userName, setUserName] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
-  const [expandedPreview, setExpandedPreview] = useState<Record<WorkbenchId, boolean>>({
-    'agentic-ai': false,
-    'workforce-identity': false,
-    'devsecops-supply-chain': false,
-    'sase-data-secops': false,
-    'agent-federated-identity': false
-  });
+  const [expandedPreview, setExpandedPreview] = useState<Record<WorkbenchId, boolean>>(
+    () => Object.fromEntries(WORKBENCH_CATALOG.map((w) => [w.id, false])) as Record<WorkbenchId, boolean>
+  );
 
   useEffect(() => {
     let cancelled = false;

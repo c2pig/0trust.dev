@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { type Env } from './index.ts';
+import worker, { buildNewLabRoutes, type Env } from './index.ts';
 import { clearAccessJwksCache } from './accessJwt.ts';
 
 interface CapturedFetch {
@@ -1596,5 +1596,24 @@ describe('0trust-lab-router worker', () => {
       assert.ok(captured);
       assert.equal(captured.url, 'https://0trust.dev/assets/index-abc.js');
     });
+  });
+});
+
+describe('new-lab workbench routes derived from the hub catalog', () => {
+  it('match the routes that used to be listed by hand in the router', () => {
+    const env: Env = {
+      CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-ai.run.app/',
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: '',
+      CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN: 'https://devsecops.run.app',
+      CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase.run.app',
+      CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: 'https://agent-p2p.run.app'
+    };
+    assert.deepEqual(buildNewLabRoutes(env), [
+      { slug: 'agentic-ai', apiPrefix: '/api/agentic-ai', pagesOrigin: 'https://0trust-agentic-ai-security.pages.dev', cloudRunOrigin: 'https://agentic-ai.run.app' },
+      { slug: 'workforce-identity', apiPrefix: '/api/workforce-identity', pagesOrigin: 'https://0trust-workforce-identity.pages.dev', cloudRunOrigin: undefined },
+      { slug: 'devsecops-supply-chain', apiPrefix: '/api/devsecops-supply-chain', pagesOrigin: 'https://0trust-devsecops-supply-chain.pages.dev', cloudRunOrigin: 'https://devsecops.run.app' },
+      { slug: 'sase-data-secops', apiPrefix: '/api/sase-data-secops', pagesOrigin: 'https://0trust-sase-data-secops.pages.dev', cloudRunOrigin: 'https://sase.run.app' },
+      { slug: 'agent-federated-identity', apiPrefix: '/api/agent-federated-identity', pagesOrigin: 'https://0trust-agent-federated-identity.pages.dev', cloudRunOrigin: 'https://agent-p2p.run.app' }
+    ]);
   });
 });
