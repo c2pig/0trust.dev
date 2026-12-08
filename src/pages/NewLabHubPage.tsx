@@ -26,7 +26,8 @@ export const NewLabHubPage: React.FC = () => {
     'agentic-ai': false,
     'workforce-identity': false,
     'devsecops-supply-chain': false,
-    'sase-data-secops': false
+    'sase-data-secops': false,
+    'agent-federated-identity': false
   });
 
   useEffect(() => {
