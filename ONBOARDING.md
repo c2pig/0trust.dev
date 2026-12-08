@@ -116,6 +116,21 @@ When releasing a new package version:
 5. Configure repository secrets (`NPM_PACKAGES_TOKEN`, `MANAGED_INFRA_READ_TOKEN`, Cloudflare/GCP WIF deploy secrets) and set `run_terraform_validate: true` in `.github/workflows/ci.yml`.
 6. Create `0trust.dev/docs/labs/<slug>.md` and update `0trust.dev/docs/ARCHITECTURE.md`.
 
+### 5b. Adding a `new-lab.0trust.dev` Workbench
+
+Each list below has one source of truth, so a workbench needs one entry in each:
+
+```
+managed-infrastructure  stacks/envs/prod/workbenches.json ─► foundation (WIF, deployer SA) + edge-access (Access, Pages gating)
+0trust.dev              src/contracts/workbenchCatalog.ts ─► hub cards, router routes (/<id>, /api/<id>), Pages origin
+                        workers/lab-router/wrangler.toml  ─► CLOUD_RUN_ORIGIN_<ID> (empty until the first Cloud Run deploy)
+lab repo                ci.yml / deploy.yml / diagram-check.yml = thin callers of the hub's reusable-lab-*.yml
+```
+
+1. Infra: add the entry to `workbenches.json`, merge, apply foundation and edge-access.
+2. Lab repo: copy the three workflow callers from an existing workbench, set repo secrets, apply `infra/terraform`, merge to deploy.
+3. Hub: add the catalog entry (with `status: 'coming-next'` until verified) and an empty `CLOUD_RUN_ORIGIN_<ID>`; the router derives `/api/<id>` and `https://<repo>.pages.dev` from the entry. Set the origin after the first Cloud Run deploy, then flip the status to `live`.
+
 ---
 
 ## 6. PR, CI & Architecture Diagram Sync Rules
