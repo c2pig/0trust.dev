@@ -2,7 +2,8 @@ export type WorkbenchId =
   | 'agentic-ai'
   | 'workforce-identity'
   | 'devsecops-supply-chain'
-  | 'sase-data-secops';
+  | 'sase-data-secops'
+  | 'agent-federated-identity';
 
 export type WorkbenchStatus = 'live' | 'coming-next';
 
@@ -40,7 +41,7 @@ export interface FinCoreDomain {
 
 export interface WorkbenchDescriptor {
   id: WorkbenchId;
-  number: 1 | 2 | 3 | 4;
+  number: 1 | 2 | 3 | 4 | 5;
   title: string;
   shortTitle: string;
   routePath: `/${string}`;
@@ -157,6 +158,32 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
       'M2: Raw AWS key in KYC blocked by Cloud DLP (403) AND normal KYC yields deterministic tok_* tokens (200 OK)',
       'M3: Shredding tenant-apac-01 returns 410 CRYPTO_SHREDDED_KEY_REVOKED AND EMEA/AMER tenants remain 200 OK',
       'M4: Impossible travel Sigma alert triggers Tines CAEP Logout + WAF ASN Block AND Tokyo corp stays 200 OK'
+    ]
+  },
+  {
+    id: 'agent-federated-identity',
+    number: 5,
+    title: 'Agent Federated Identity (Procure-to-Pay)',
+    shortTitle: 'Agent Federated Identity',
+    routePath: '/agent-federated-identity',
+    repo: 'c2pig/0trust-agent-federated-identity',
+    status: 'live',
+    statusLabel: 'Live & Launchable',
+    consolidates: ['New · Agent federated identity across ServiceNow and Oracle ERP'],
+    controlPlaneClone: 'Agent Identity + RFC 8693 Broker + Gateway + Approval Service + Signed Evidence Ledger',
+    narrative:
+      'Gives a procurement agent an attested identity, federates it into ServiceNow and an Oracle ERP clone with audience-bound 5-minute on-behalf-of tokens, holds risky steps for args-bound human approval, and proves it all to an auditor with a KMS-signed, hash-chained ledger mapped to ISO 27001 and SOX.',
+    infraPlanes: [
+      'Delegation Broker (RFC 8693) + JWKS, KMS ES256 delegated tokens',
+      'Gateway: audience, scope, limits, chain-aware revocation, SoD at the chain root',
+      'Approval Service: canonical render, args-hash bound, single-use KMS-signed tokens',
+      'Hash-chained KMS-signed ledger, Merkle-sealed batches, reconciler, ISO/SOX export'
+    ],
+    dualAssertions: [
+      'M1: Static key replay (401), wrong audience (403) and payment:execute (403) denied AND Maya\'s vendor + PO succeed with 5-minute tokens (200 OK)',
+      'M2: Self-approval denied (403 SOD_VIOLATION) and invoice 20,000 vs PO 18,000 held (409) AND matching 18,000 invoice proceeds (200 OK)',
+      'M3: Edited or reused approval token denied (403) and agent summary mismatch (409) AND Sam and Priya approvals execute (200 OK)',
+      'M4: Ledger tamper (400), archive delete (403) and payment without approval (409) caught AND auditor export succeeds; Maya revoked (401) while Devon stays 200'
     ]
   }
 ];
