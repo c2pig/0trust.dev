@@ -1532,6 +1532,23 @@ describe('0trust-lab-router worker', () => {
       assert.equal(captured.url, 'https://0trust-sase-data-secops.pages.dev/api/sase-data-secops/state?session=s1');
     });
 
+    it('routes new-lab.0trust.dev/agent-federated-identity to its Pages project and /api/agent-federated-identity/* to Cloud Run when set, else the Pages fallback', async () => {
+      const env: Env = { CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: 'https://afi-svc.a.run.app', LAB_ROUTER_SECRET: 'new-lab-router-secret' };
+      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/agent-federated-identity'), env);
+      assert.equal(spaRes.status, 200);
+      assert.equal(captured?.url, 'https://0trust-agent-federated-identity.pages.dev/');
+      captured = null;
+      const apiRes = await worker.fetch(new Request('https://new-lab.0trust.dev/api/agent-federated-identity/agent/run', { method: 'POST', headers: { 'X-Lab-Router-Secret': 'spoofed' } }), env);
+      assert.equal(apiRes.status, 200);
+      assert.equal(captured?.url, 'https://afi-svc.a.run.app/api/agent-federated-identity/agent/run');
+      assert.equal(new Headers(captured!.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+      captured = null;
+      await worker.fetch(new Request('https://new-lab.0trust.dev/api/agent-federated-identity/state?session=s1'), { CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: '', LAB_ROUTER_SECRET: 'new-lab-router-secret' });
+      assert.equal(captured?.url, 'https://0trust-agent-federated-identity.pages.dev/api/agent-federated-identity/state?session=s1');
+      captured = null;
+      assert.equal((await worker.fetch(new Request('https://lab.0trust.dev/agent-federated-identity'), {})).status, 404);
+    });
+
     it('regression: legacy lab.0trust.dev routes are unchanged by the sase-data-secops addition', async () => {
       const { buildLabRoutes } = await import('./index.ts');
       const legacySlugs = buildLabRoutes({}).map((r) => r.slug);
@@ -1551,7 +1568,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(legacyOnNewHost.status, 404);
       const body = (await legacyOnNewHost.json()) as { error: string; available_labs: string[] };
       assert.equal(body.error, 'LAB_ROUTE_NOT_FOUND');
-      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity', '/devsecops-supply-chain', '/sase-data-secops']);
+      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity', '/devsecops-supply-chain', '/sase-data-secops', '/agent-federated-identity']);
 
       captured = null;
       const newLabOnLegacyHost = await worker.fetch(

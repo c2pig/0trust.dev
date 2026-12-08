@@ -60,6 +60,7 @@ export interface Env {
   CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY?: string;
   CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN?: string;
   CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS?: string;
+  CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY?: string;
 }
 
 export interface ExecutionContextLike {
@@ -126,6 +127,12 @@ const NEW_LAB_ROUTES: BaseLabRoute[] = [
     apiPrefix: '/api/sase-data-secops',
     pagesOrigin: 'https://0trust-sase-data-secops.pages.dev',
     cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS'
+  },
+  {
+    slug: 'agent-federated-identity',
+    apiPrefix: '/api/agent-federated-identity',
+    pagesOrigin: 'https://0trust-agent-federated-identity.pages.dev',
+    cloudRunEnvKey: 'CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY'
   }
 ];
 
