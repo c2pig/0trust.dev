@@ -55,7 +55,7 @@ on:
         default: false
     secrets:
       MANAGED_INFRA_READ_TOKEN:
-        description: 'Fine-grained PAT (contents:read) for c2pig/managed-infrastructure Terraform modules'
+        description: 'Optional, no longer needed: c2pig/managed-infrastructure is public. Used only if set.'
         required: false
       NPM_PACKAGES_TOKEN:
         description: 'Optional token for reading @c2pig/* GitHub Packages (defaults to github.token)'
@@ -153,10 +153,10 @@ jobs:
         env:
           MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
         run: |
-          if [ -z "$MANAGED_INFRA_READ_TOKEN" ]; then
-            echo "::error::MANAGED_INFRA_READ_TOKEN is not set; cannot download private Terraform modules from c2pig/managed-infrastructure. Configure a fine-grained contents:read PAT secret (MANAGED_INFRA_READ_TOKEN) so terraform validate does not silently pass."
-            exit 1
+          # c2pig/managed-infrastructure is public, so modules download without a token.
+          # A token, when a caller still passes one, is used only for that repo.
+          if [ -n "$MANAGED_INFRA_READ_TOKEN" ]; then
+            git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
           fi
-          git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
           terraform -chdir=${{ inputs.terraform_working_dir }} init -backend=false -input=false
           terraform -chdir=${{ inputs.terraform_working_dir }} validate

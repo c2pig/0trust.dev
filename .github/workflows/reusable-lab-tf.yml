@@ -25,7 +25,8 @@ on:
         default: 'production'
     secrets:
       MANAGED_INFRA_READ_TOKEN:
-        required: true
+        description: 'Optional, no longer needed: c2pig/managed-infrastructure is public. Used only if set.'
+        required: false
       GCP_WIF_PROVIDER:
         required: false
       GCP_DEPLOYER_SA:
@@ -90,11 +91,9 @@ jobs:
         env:
           MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
         run: |
-          if [ -z "$MANAGED_INFRA_READ_TOKEN" ]; then
-            echo "::error::MANAGED_INFRA_READ_TOKEN is required."
-            exit 1
+          if [ -n "$MANAGED_INFRA_READ_TOKEN" ]; then
+            git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
           fi
-          git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
           terraform init -backend=false -input=false
           terraform validate
 
@@ -144,11 +143,9 @@ jobs:
         env:
           MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
         run: |
-          if [ -z "$MANAGED_INFRA_READ_TOKEN" ]; then
-            echo "::error::MANAGED_INFRA_READ_TOKEN is required."
-            exit 1
+          if [ -n "$MANAGED_INFRA_READ_TOKEN" ]; then
+            git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
           fi
-          git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
           terraform init -input=false
           terraform validate
           terraform plan -input=false -no-color
@@ -200,11 +197,9 @@ jobs:
         env:
           MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
         run: |
-          if [ -z "$MANAGED_INFRA_READ_TOKEN" ]; then
-            echo "::error::MANAGED_INFRA_READ_TOKEN is required."
-            exit 1
+          if [ -n "$MANAGED_INFRA_READ_TOKEN" ]; then
+            git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
           fi
-          git config --global url."https://x-access-token:${MANAGED_INFRA_READ_TOKEN}@github.com/c2pig/managed-infrastructure.git".insteadOf "https://github.com/c2pig/managed-infrastructure.git"
           terraform init -input=false
           terraform validate
           terraform apply -auto-approve -input=false -no-color
