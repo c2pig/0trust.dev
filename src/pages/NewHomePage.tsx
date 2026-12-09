@@ -1,495 +1,414 @@
-import React, { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  CheckCircle2,
-  ExternalLink,
-  KeyRound,
-  Layers,
-  Lock,
-  ShieldAlert,
-  ShieldCheck
-} from 'lucide-react';
-import {
-  FINCORE_DOMAINS,
-  WORKBENCH_CATALOG,
-  type WorkbenchId
-} from '../contracts/workbenchCatalog';
-import '../styles/new-platform.css';
+import React, { useState } from 'react';
+import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
+import { WORKBENCH_CATALOG, type WorkbenchId } from '../contracts/workbenchCatalog';
+import '../styles/landing.css';
 
-const CONSULTANT_HUB_URL = 'https://new-lab.0trust.dev/';
+const HUB_URL = 'https://new-lab.0trust.dev/';
+const GITHUB_URL = 'https://github.com/c2pig/0trust.dev';
+const ARCHITECTURE_URL = `${GITHUB_URL}/blob/main/docs/ARCHITECTURE.md`;
+
+interface WorkbenchCopy {
+  roles: string;
+  brief: string;
+  operator: string;
+  defender: string;
+  missions: string[];
+  group: 'identity' | 'operations';
+}
+
+// Visitor-facing wording per workbench. Ids, routes and "replaces" chips come from WORKBENCH_CATALOG.
+const WORKBENCH_COPY: Record<WorkbenchId, WorkbenchCopy> = {
+  'agentic-ai': {
+    group: 'identity',
+    roles: 'Sarah Chen · AI security',
+    brief:
+      'An AI assistant acts on behalf of a finance manager. You decide what it may do, and you stop it when it misbehaves.',
+    operator: 'Sarah Chen, finance manager',
+    defender: 'AI security consultant (you)',
+    missions: [
+      'Block a stolen static token and allow scoped delegation',
+      'Block a poisoned tool request while a clean ticket keeps working',
+      'Freeze one tool without stopping everyone else',
+      'Stop a runaway agent loop'
+    ]
+  },
+  'workforce-identity': {
+    group: 'identity',
+    roles: 'Maya Lin · SecOps',
+    brief:
+      'Staff receive access only when they need it, and only for 15 minutes. You respond when a session looks stolen.',
+    operator: 'Maya Lin, finance operations',
+    defender: 'SecOps analyst (you)',
+    missions: [
+      'Block standing admin and self-approval, allow a 15-minute approved grant',
+      'Revoke a stolen session while other sessions stay active',
+      'Stop a ransomware delete on protected backups',
+      'Unlock break-glass access only with two approvers'
+    ]
+  },
+  'agent-federated-identity': {
+    group: 'identity',
+    roles: 'Procurement · auditor',
+    brief:
+      'A procurement agent buys on a person’s behalf. Risky steps need a human approval, and every step is recorded for audit.',
+    operator: 'Maya, procurement',
+    defender: 'Auditor (you)',
+    missions: [
+      'Deny a replayed key and a wrong audience',
+      'Deny self-approval and hold a mismatched invoice',
+      'Reject an edited approval token',
+      'Catch a tampered ledger entry'
+    ]
+  },
+  'devsecops-supply-chain': {
+    group: 'operations',
+    roles: 'Jordan Lee · AppSec',
+    brief:
+      'Code ships through a policy gate. You tune the gate and prove compliance with evidence.',
+    operator: 'Jordan Lee, release engineer',
+    defender: 'AppSec and GRC (you)',
+    missions: [
+      'Block an unpinned action and a hard-coded secret, pass a pinned change',
+      'Deny a public storage rule and pass a compliant build',
+      'Stop a release when cloud posture drifts',
+      'Restore the baseline and refresh the evidence'
+    ]
+  },
+  'sase-data-secops': {
+    group: 'operations',
+    roles: 'Remote employee · SOC',
+    brief:
+      'Devices, data and alerts. You set the rules and the automation that contains an incident.',
+    operator: 'Remote employee',
+    defender: 'SOC analyst (you)',
+    missions: [
+      'Block an unmanaged device and allow a managed laptop',
+      'Block a raw secret and tokenise normal customer data',
+      'Shred one tenant key while other tenants stay readable',
+      'Turn an impossible-travel alert into automatic containment'
+    ]
+  }
+};
+
+interface Slide {
+  title: string;
+  brief: string;
+  nodes: string[];
+  linkLabel: string;
+  workbench: WorkbenchId;
+}
+
+const SLIDES: Slide[] = [
+  {
+    title: 'Risk: an AI agent acts for a user',
+    brief:
+      'An agent that holds a user’s credentials can reach every system that user can reach. One poisoned instruction can turn a helpful assistant into a data leak.',
+    nodes: ['User', 'AI agent', 'Tools and data', 'Business systems'],
+    linkLabel: 'See it in Agentic AI',
+    workbench: 'agentic-ai'
+  },
+  {
+    title: 'Control: scoped identity and human approval',
+    brief:
+      'The agent receives short-lived, narrow credentials for one task. Risky steps wait for a person, and approvals cannot be reused or edited.',
+    nodes: ['Agent identity', 'Token broker', 'Policy gate', 'Human approval'],
+    linkLabel: 'See it in Agent Federated Identity',
+    workbench: 'agent-federated-identity'
+  },
+  {
+    title: 'Evidence: a signed audit trail',
+    brief:
+      'Every decision is written to an append-only, signed ledger. An auditor can verify what happened and map it to ISO 27001 and SOX controls.',
+    nodes: ['Decision', 'Signed ledger', 'Evidence export', 'Control mapping'],
+    linkLabel: 'See it in DevSecOps and GRC',
+    workbench: 'devsecops-supply-chain'
+  },
+  {
+    title: 'The platform at a glance',
+    brief:
+      'Five workbenches share one protected edge, one identity layer and one evidence trail, running on real cloud services that scale to zero.',
+    nodes: ['Visitor', 'Protected edge', 'Workbench', 'Cloud services'],
+    linkLabel: 'Read the architecture',
+    workbench: 'agentic-ai'
+  }
+];
+
+const PATHS = [
+  {
+    title: 'Browse the workbenches',
+    text: 'Preview each scenario without signing in.',
+    cta: 'Open the workbench map',
+    href: '#workbenches'
+  },
+  {
+    title: 'Read the overview',
+    text: 'From business risk to controls to audit evidence, mapped to ISO 27001 and SOX.',
+    cta: 'Go to the overview',
+    href: '#overview'
+  },
+  {
+    title: 'Run a workbench',
+    text: 'Get a 12-hour pass and play both sides of a live scenario.',
+    cta: 'Get a 12-hour pass',
+    href: HUB_URL
+  }
+];
+
+const PASS_STEPS = [
+  { title: '1. Sign up', text: 'Email one-time code. Nothing else is collected.' },
+  { title: '2. Get access', text: 'The pass is valid for 12 hours, then removed automatically.' },
+  { title: '3. Launch', text: 'Go straight to the workbench you picked.' }
+];
 
 export const NewHomePage: React.FC = () => {
-  const [workbenchFilter, setWorkbenchFilter] = useState<'all' | WorkbenchId>('all');
-  const [selectedDomainId, setSelectedDomainId] = useState<string>(FINCORE_DOMAINS[0].id);
-  const [activeHopIndex, setActiveHopIndex] = useState<number>(0);
+  const [selected, setSelected] = useState<WorkbenchId>(WORKBENCH_CATALOG[0].id);
+  const [slideIndex, setSlideIndex] = useState(0);
 
-  const filteredDomains = useMemo(() => {
-    if (workbenchFilter === 'all') return FINCORE_DOMAINS;
-    return FINCORE_DOMAINS.filter((d) => d.workbenchId === workbenchFilter);
-  }, [workbenchFilter]);
+  const selectedWorkbench = WORKBENCH_CATALOG.find((w) => w.id === selected)!;
+  const copy = WORKBENCH_COPY[selected];
+  const slide = SLIDES[slideIndex];
 
-  const selectedDomain = useMemo(() => {
-    return (
-      filteredDomains.find((d) => d.id === selectedDomainId) ??
-      filteredDomains[0] ??
-      FINCORE_DOMAINS[0]
-    );
-  }, [filteredDomains, selectedDomainId]);
+  const rooms = (group: WorkbenchCopy['group']) =>
+    WORKBENCH_CATALOG.filter((w) => WORKBENCH_COPY[w.id].group === group);
 
-  const selectedWorkbench = useMemo(
-    () => WORKBENCH_CATALOG.find((w) => w.id === selectedDomain.workbenchId)!,
-    [selectedDomain]
-  );
-
-  const activeHop =
-    selectedDomain.architectureFlow[activeHopIndex] ?? selectedDomain.architectureFlow[0];
-
-  const handleSelectFilter = (filter: 'all' | WorkbenchId) => {
-    setWorkbenchFilter(filter);
-    const nextList =
-      filter === 'all'
-        ? FINCORE_DOMAINS
-        : FINCORE_DOMAINS.filter((d) => d.workbenchId === filter);
-    if (nextList.length > 0 && !nextList.some((d) => d.id === selectedDomainId)) {
-      setSelectedDomainId(nextList[0].id);
-      setActiveHopIndex(0);
-    }
+  const selectWorkbench = (id: WorkbenchId) => {
+    setSelected(id);
   };
 
-  const handleSelectDomain = (domainId: string) => {
-    setSelectedDomainId(domainId);
-    setActiveHopIndex(0);
+  const openWorkbenchFromSlide = (s: Slide) => {
+    if (s.linkLabel === 'Read the architecture') {
+      window.open(ARCHITECTURE_URL, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setSelected(s.workbench);
+    document.getElementById('workbenches')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const renderRoom = (id: WorkbenchId) => {
+    const w = WORKBENCH_CATALOG.find((x) => x.id === id)!;
+    const isSelected = id === selected;
+    return (
+      <button
+        key={id}
+        type="button"
+        className={`ld-room${isSelected ? ' is-selected' : ''}`}
+        aria-pressed={isSelected}
+        onClick={() => selectWorkbench(id)}
+      >
+        <span className="ld-room-name">{w.shortTitle}</span>
+        <span className="ld-room-roles">{WORKBENCH_COPY[id].roles}</span>
+        <span className="ld-room-cta">{isSelected ? 'Showing preview' : 'Preview'}</span>
+      </button>
+    );
   };
 
   return (
-    <div className="np-page">
-      <header className="np-topbar" role="banner">
-        <div className="np-topbar-inner">
-          <div className="np-brand">
-            <span className="np-brand-mark">0T</span>
+    <div className="ld-page">
+      <header className="ld-header">
+        <div className="ld-header-inner">
+          <a className="ld-brand" href="/">
+            <span className="ld-brand-mark">0T</span>
             <span>0trust.dev</span>
-            <span className="np-brand-sub">FinCore Bank · Executive Architecture Story</span>
-          </div>
-
-          <nav className="np-nav-actions" aria-label="Executive Navigation">
-            <a href="#domain-explorer" className="np-nav-link">
-              9-Domain Explorer
+          </a>
+          <nav className="ld-nav" aria-label="Primary">
+            <a href="#overview">Overview</a>
+            <a href="#workbenches">Workbenches</a>
+            <a href={ARCHITECTURE_URL} target="_blank" rel="noopener noreferrer">
+              Architecture <ExternalLink size={13} aria-hidden="true" />
             </a>
-            <a href="#workbenches" className="np-nav-link">
-              4 Workbenches
-            </a>
-            <a
-              href="https://github.com/c2pig/0trust.dev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="np-nav-link"
-            >
-              <span>GitHub</span>
-              <ExternalLink size={14} />
-            </a>
-            <a href={CONSULTANT_HUB_URL} className="np-btn-primary">
-              <span>Onboard as 12-Hour Security Consultant</span>
-              <ArrowRight size={15} />
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+              GitHub <ExternalLink size={13} aria-hidden="true" />
             </a>
           </nav>
+          <a className="ld-btn ld-btn-outline" href={HUB_URL}>
+            Get 12-hour pass
+          </a>
         </div>
       </header>
 
-      <main className="np-container">
-        {/* Executive Hero */}
-        <section className="np-hero" aria-labelledby="new-hero-title">
-          <div>
-            <div className="np-eyebrow">
-              <ShieldCheck size={14} />
-              <span>FinCore Bank · Zero Login Executive Briefing (3–5 Min Scan)</span>
-            </div>
-            <h1 id="new-hero-title" className="np-hero-title">
-              9 Enterprise Security Domains. 4 Live Zero Trust Workbenches.
-            </h1>
-            <p className="np-hero-lead">
-              Built for CISOs, security architects, and engineering leaders. Explore how FinCore Bank
-              enforces cryptographic identity, MCP AI guardrails, supply-chain attestation, SASE,
-              and automated SOAR containment — starting <strong>Broken-by-Default</strong> and
-              proving both <strong>Deny Bad</strong> and <strong>Allow Good</strong> against real
-              cloud infrastructure.
+      <main>
+        <section className="ld-hero">
+          <div className="ld-hero-copy">
+            <h1>Zero Trust security, demonstrated in working systems</h1>
+            <p>
+              Five hands-on scenarios, running on real cloud services. Browse and preview freely. A
+              12-hour pass is needed only to launch.
             </p>
-
-            <div className="np-hero-actions">
-              <a href={CONSULTANT_HUB_URL} className="np-btn-primary">
-                <KeyRound size={16} />
-                <span>Onboard as 12-Hour Security Consultant</span>
-                <ArrowRight size={15} />
+            <div className="ld-actions">
+              <a className="ld-btn ld-btn-solid" href="#workbenches">
+                Explore the workbenches
               </a>
-              <a href="#domain-explorer" className="np-btn-secondary">
-                <Layers size={16} />
-                <span>Explore 9-Domain Architecture</span>
+              <a className="ld-btn ld-btn-outline" href="#overview">
+                Read the overview
               </a>
-            </div>
-
-            <div className="np-hero-meta">
-              <span>Zero Login Required Here</span>
-              <span>·</span>
-              <span>12h Ephemeral Pass via Entra OTP → Okta</span>
-              <span>·</span>
-              <span>&lt; $10/mo Scale-to-Zero Multi-Cloud</span>
             </div>
           </div>
-
-          <aside className="np-hero-stats" aria-label="Platform Proof Metrics">
-            <div className="np-hero-stats-title">FinCore Production Security Posture</div>
-            <div className="np-stat-grid">
-              <div className="np-stat-box">
-                <div className="np-stat-val">9 → 4</div>
-                <div className="np-stat-label">Domains Consolidated into Workbenches</div>
-              </div>
-              <div className="np-stat-box">
-                <div className="np-stat-val">Dual Proof</div>
-                <div className="np-stat-label">Deny Bad + Allow Good Continuity</div>
-              </div>
-              <div className="np-stat-box">
-                <div className="np-stat-val">Cloud KMS</div>
-                <div className="np-stat-label">ECDSA P-256 OBO, CAEP &amp; Cosign</div>
-              </div>
-              <div className="np-stat-box">
-                <div className="np-stat-val">&lt; $10/mo</div>
-                <div className="np-stat-label">Cloud Run + Vertex AI + R2 + DLP</div>
-              </div>
-            </div>
-          </aside>
+          <div className="ld-hero-map" aria-label="Workbenches at a glance">
+            {WORKBENCH_CATALOG.map((w) => (
+              <a
+                key={w.id}
+                className="ld-chip"
+                href="#workbenches"
+                onClick={() => selectWorkbench(w.id)}
+              >
+                {w.shortTitle}
+              </a>
+            ))}
+          </div>
         </section>
 
-        {/* Interactive 9-Domain Explorer */}
-        <section id="domain-explorer" aria-labelledby="explorer-heading">
-          <div className="np-section-head">
-            <div>
-              <h2 id="explorer-heading" className="np-section-title">
-                FinCore Bank 9-Domain Interactive Architecture Explorer
-              </h2>
-              <p className="np-section-sub">
-                Select any of the 9 security domains to inspect its clickable 4-hop architecture
-                flow and real cryptographic/HTTP enforcement proofs.
-              </p>
-            </div>
-            <span className="np-pill np-pill-blue">
-              {filteredDomains.length} of 9 Domains Shown
-            </span>
+        <section className="ld-section" aria-labelledby="paths-title">
+          <h2 id="paths-title">Where do you want to start?</h2>
+          <div className="ld-paths">
+            {PATHS.map((p) => (
+              <a key={p.title} className="ld-path" href={p.href}>
+                <span className="ld-path-title">{p.title}</span>
+                <span className="ld-path-text">{p.text}</span>
+                <span className="ld-path-cta">
+                  {p.cta} <ArrowRight size={14} aria-hidden="true" />
+                </span>
+              </a>
+            ))}
           </div>
+        </section>
 
-          <div className="np-filter-bar" role="tablist" aria-label="Filter Domains by Workbench">
+        <section className="ld-section ld-tint" id="workbenches" aria-labelledby="wb-title">
+          <h2 id="wb-title">The workbenches</h2>
+          <p className="ld-lead">
+            Browse and preview freely. A 12-hour pass is only needed to launch.
+          </p>
+          <div className="ld-wb-grid">
+            <div className="ld-map">
+              <div className="ld-group-label">Identity and agents · 3 workbenches</div>
+              <div className="ld-rooms ld-rooms-3">
+                {rooms('identity').map((w) => renderRoom(w.id))}
+              </div>
+              <div className="ld-group-label">Build, data and operations · 2 workbenches</div>
+              <div className="ld-rooms ld-rooms-2">
+                {rooms('operations').map((w) => renderRoom(w.id))}
+              </div>
+              <p className="ld-note">Each preview lists the earlier labs it replaced.</p>
+            </div>
+
+            <aside className="ld-panel" aria-live="polite" aria-label="Workbench preview">
+              <h3>{selectedWorkbench.title}</h3>
+              <p className="ld-panel-brief">{copy.brief}</p>
+              <div className="ld-roles">
+                <div>
+                  <span>You start as</span>
+                  <strong>{copy.operator}</strong>
+                </div>
+                <div>
+                  <span>You defend as</span>
+                  <strong>{copy.defender}</strong>
+                </div>
+              </div>
+              <h4>What you will do</h4>
+              <ul className="ld-missions">
+                {copy.missions.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+              <div className="ld-legacy">
+                {selectedWorkbench.consolidates.some((c) => c.startsWith('Lab')) ? (
+                  <>
+                    <span>Replaces:</span>
+                    {selectedWorkbench.consolidates.map((c) => (
+                      <span key={c} className="ld-legacy-chip">
+                        {c}
+                      </span>
+                    ))}
+                  </>
+                ) : (
+                  <span className="ld-legacy-chip">New workbench, no earlier lab</span>
+                )}
+              </div>
+              <a className="ld-btn ld-btn-solid ld-btn-block" href={HUB_URL}>
+                Get 12-hour pass to launch
+              </a>
+              <p className="ld-note">
+                Email one-time code. Valid for 12 hours, then removed automatically.
+              </p>
+            </aside>
+          </div>
+        </section>
+
+        <section className="ld-section" id="overview" aria-labelledby="overview-title">
+          <h2 id="overview-title">Security overview: from risk to evidence</h2>
+          <div className="ld-carousel">
             <button
               type="button"
-              role="tab"
-              aria-selected={workbenchFilter === 'all'}
-              className={`np-filter-btn ${workbenchFilter === 'all' ? 'is-active' : ''}`}
-              onClick={() => handleSelectFilter('all')}
+              className="ld-arrow"
+              aria-label="Previous slide"
+              onClick={() => setSlideIndex((slideIndex + SLIDES.length - 1) % SLIDES.length)}
             >
-              All 9 Domains
+              <ArrowLeft size={18} aria-hidden="true" />
             </button>
-            {WORKBENCH_CATALOG.map((wb) => (
+            <div className="ld-slide" aria-live="polite">
+              <div className="ld-slide-copy">
+                <h3>{slide.title}</h3>
+                <p>{slide.brief}</p>
+                <button
+                  type="button"
+                  className="ld-link"
+                  onClick={() => openWorkbenchFromSlide(slide)}
+                >
+                  {slide.linkLabel} <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+              <ol className="ld-flow" aria-label={`Diagram: ${slide.title}`}>
+                {slide.nodes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ol>
+            </div>
+            <button
+              type="button"
+              className="ld-arrow"
+              aria-label="Next slide"
+              onClick={() => setSlideIndex((slideIndex + 1) % SLIDES.length)}
+            >
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="ld-dots">
+            {SLIDES.map((s, i) => (
               <button
-                key={wb.id}
+                key={s.title}
                 type="button"
-                role="tab"
-                aria-selected={workbenchFilter === wb.id}
-                className={`np-filter-btn ${workbenchFilter === wb.id ? 'is-active' : ''}`}
-                onClick={() => handleSelectFilter(wb.id)}
-              >
-                W{wb.number} · {wb.shortTitle}
-              </button>
+                aria-label={`Go to slide ${i + 1} of ${SLIDES.length}`}
+                aria-current={i === slideIndex}
+                className={`ld-dot${i === slideIndex ? ' is-active' : ''}`}
+                onClick={() => setSlideIndex(i)}
+              />
             ))}
-          </div>
-
-          <div className="np-explorer-grid">
-            <div className="np-domain-list" role="listbox" aria-label="FinCore Security Domains">
-              {filteredDomains.map((domain) => {
-                const wb = WORKBENCH_CATALOG.find((w) => w.id === domain.workbenchId)!;
-                const isSelected = domain.id === selectedDomain.id;
-                return (
-                  <button
-                    key={domain.id}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    className={`np-domain-item ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => handleSelectDomain(domain.id)}
-                  >
-                    <div className="np-domain-item-top">
-                      <span>DOMAIN 0{domain.number}</span>
-                      <span
-                        className={`np-pill ${
-                          wb.status === 'live' ? 'np-pill-emerald' : 'np-pill-amber'
-                        }`}
-                      >
-                        {wb.status === 'live' ? 'W1 · Live' : `W${wb.number} · Next`}
-                      </span>
-                    </div>
-                    <div className="np-domain-item-title">{domain.title}</div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <article className="np-detail-card" aria-live="polite">
-              <div className="np-split-headers">
-                <div className="np-pane-header-ops">
-                  <div className="np-pane-eyebrow">FinCore Operator / Threat Surface</div>
-                  <div className="np-pane-title">{selectedDomain.persona}</div>
-                </div>
-                <div className="np-pane-header-sec">
-                  <div className="np-pane-eyebrow">
-                    Security Control Plane · Workbench {selectedWorkbench.number}
-                  </div>
-                  <div className="np-pane-title">{selectedDomain.controlPlane}</div>
-                </div>
-              </div>
-
-              <div className="np-detail-body">
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      flexWrap: 'wrap',
-                      marginBottom: '8px'
-                    }}
-                  >
-                    <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 700 }}>
-                      Domain 0{selectedDomain.number}: {selectedDomain.title}
-                    </h3>
-                    <span
-                      className={`np-pill ${
-                        selectedWorkbench.status === 'live' ? 'np-pill-emerald' : 'np-pill-amber'
-                      }`}
-                    >
-                      {selectedWorkbench.title} · {selectedWorkbench.statusLabel}
-                    </span>
-                  </div>
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                    <strong>Threat Vector:</strong> {selectedDomain.threatVector}
-                  </p>
-                  <p
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--text-muted)',
-                      marginTop: '4px'
-                    }}
-                  >
-                    <strong>Broken-by-Default Starting State:</strong>{' '}
-                    {selectedDomain.brokenByDefault}
-                  </p>
-                </div>
-
-                {/* Clickable 4-Hop Architecture Flow */}
-                <div>
-                  <div
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                      color: 'var(--text-muted)',
-                      marginBottom: '8px'
-                    }}
-                  >
-                    Clickable Enforcement Flow (Select any hop to inspect)
-                  </div>
-                  <div className="np-flow-grid">
-                    {selectedDomain.architectureFlow.map((hop, idx) => (
-                      <button
-                        key={hop.id}
-                        type="button"
-                        className={`np-flow-hop ${idx === activeHopIndex ? 'is-active' : ''}`}
-                        onClick={() => setActiveHopIndex(idx)}
-                      >
-                        <span className="np-flow-hop-label">{hop.label}</span>
-                        <span className="np-flow-hop-comp">{hop.component}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="np-flow-detail" style={{ marginTop: '10px' }}>
-                    <strong>{activeHop.component}:</strong> {activeHop.detail}
-                  </div>
-                </div>
-
-                {/* Dual-Assertion Cryptographic & Enforcement Proofs */}
-                <div className="np-proof-grid">
-                  <div className="np-proof-card">
-                    <div className="np-proof-head">
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          fontSize: 'var(--text-xs)',
-                          fontWeight: 700
-                        }}
-                      >
-                        <ShieldAlert size={14} color="var(--accent-crimson)" />
-                        Security Assertion (Deny Bad)
-                      </span>
-                      <span className="np-pill np-pill-crimson">{selectedDomain.denyProof.code}</span>
-                    </div>
-                    <pre className="np-code-block">{selectedDomain.denyProof.snippet}</pre>
-                  </div>
-
-                  <div className="np-proof-card">
-                    <div className="np-proof-head">
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          fontSize: 'var(--text-xs)',
-                          fontWeight: 700
-                        }}
-                      >
-                        <CheckCircle2 size={14} color="var(--accent-emerald)" />
-                        Continuity Assertion (Allow Good)
-                      </span>
-                      <span className="np-pill np-pill-emerald">
-                        {selectedDomain.allowProof.code}
-                      </span>
-                    </div>
-                    <pre className="np-code-block">{selectedDomain.allowProof.snippet}</pre>
-                  </div>
-                </div>
-              </div>
-            </article>
+            <span className="ld-dots-count">
+              {slideIndex + 1} of {SLIDES.length}
+            </span>
           </div>
         </section>
 
-        {/* 4 Consolidated Workbenches */}
-        <section id="workbenches" aria-labelledby="workbenches-heading">
-          <div className="np-section-head">
-            <div>
-              <h2 id="workbenches-heading" className="np-section-title">
-                4 Consolidated Zero Trust Workbenches
-              </h2>
-              <p className="np-section-sub">
-                Every Workbench runs an Adaptive Split-View console on{' '}
-                <code>new-lab.0trust.dev</code> behind Cloudflare Access + Okta{' '}
-                <code>temp-security-pass</code>.
-              </p>
-            </div>
-          </div>
-
-          <div className="np-workbench-grid">
-            {WORKBENCH_CATALOG.map((wb) => (
-              <div
-                key={wb.id}
-                className={`np-wb-card ${wb.status === 'live' ? 'is-live' : ''}`}
-              >
-                <div className="np-wb-head">
-                  <div>
-                    <div className="np-wb-title">
-                      Workbench {wb.number} · {wb.title}
-                    </div>
-                    <div className="np-wb-route">
-                      new-lab.0trust.dev{wb.routePath} · {wb.controlPlaneClone}
-                    </div>
-                  </div>
-                  <span
-                    className={`np-pill ${
-                      wb.status === 'live' ? 'np-pill-emerald' : 'np-pill-amber'
-                    }`}
-                  >
-                    {wb.statusLabel}
-                  </span>
-                </div>
-
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                  {wb.narrative}
-                </p>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  {wb.consolidates.map((item) => (
-                    <span key={item} className="np-pill np-pill-neutral">
-                      {item}
-                    </span>
-                  ))}
-                </div>
-
-                <ul className="np-wb-list">
-                  {wb.infraPlanes.map((plane) => (
-                    <li key={plane}>{plane}</li>
-                  ))}
-                </ul>
-
-                <div style={{ marginTop: 'auto', paddingTop: '6px' }}>
-                  {wb.status === 'live' ? (
-                    <a
-                      href={`https://new-lab.0trust.dev${wb.routePath}`}
-                      className="np-btn-primary"
-                    >
-                      <span>Launch {wb.shortTitle}</span>
-                      <ArrowRight size={15} />
-                    </a>
-                  ) : (
-                    <span className="np-pill np-pill-neutral">
-                      <Lock size={12} />
-                      <span>Scheduled in Phase 2B / Phase 3</span>
-                    </span>
-                  )}
-                </div>
+        <section className="ld-section ld-tint" aria-labelledby="pass-title">
+          <h2 id="pass-title">How the 12-hour pass works</h2>
+          <div className="ld-steps">
+            {PASS_STEPS.map((s) => (
+              <div key={s.title}>
+                <strong>{s.title}</strong>
+                <p>{s.text}</p>
               </div>
             ))}
           </div>
         </section>
-
-        {/* 12-Hour Consultant Onboarding CTA */}
-        <section className="np-onboard-banner" aria-label="12-Hour Security Consultant Onboarding">
-          <div style={{ maxWidth: '700px' }}>
-            <div
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 'var(--text-xs)',
-                color: 'var(--code-cyan)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-                marginBottom: '6px'
-              }}
-            >
-              Zero Standing Privilege · Real OIDC + Cloudflare Access Onboarding
-            </div>
-            <h2 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: '#ffffff' }}>
-              Ready to test live attacks &amp; policy enforcement?
-            </h2>
-            <p
-              style={{
-                fontSize: 'var(--text-sm)',
-                color: 'var(--text-code-muted)',
-                marginTop: '8px'
-              }}
-            >
-              Your temporary consultant identity is provisioned via Entra External ID Email OTP,
-              federated into Okta <code>temp-security-pass</code>, and automatically deprovisioned
-              across Entra, Okta, and Cloudflare Access after 12 hours.
-            </p>
-            <div className="np-onboard-steps">
-              <span className="np-onboard-step">1. Entra External ID OTP</span>
-              <span className="np-onboard-step">2. Okta temp-security-pass (12h)</span>
-              <span className="np-onboard-step">3. new-lab.0trust.dev/ Hub</span>
-            </div>
-          </div>
-
-          <a href={CONSULTANT_HUB_URL} className="np-btn-primary">
-            <KeyRound size={16} />
-            <span>Onboard as 12-Hour Security Consultant</span>
-            <ArrowRight size={15} />
-          </a>
-        </section>
-
-        <footer className="np-footer">
-          <span>0trust.dev · Parallel Executive Entry (new.0trust.dev)</span>
-          <span>
-            Legacy portfolio remains untouched at{' '}
-            <a href="https://0trust.dev">0trust.dev</a> &amp;{' '}
-            <a href="https://lab.0trust.dev">lab.0trust.dev</a>
-          </span>
-        </footer>
       </main>
+
+      <footer className="ld-footer">
+        <span>0trust.dev · Personal Zero Trust architecture showcase</span>
+        <span>
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        </span>
+      </footer>
     </div>
   );
 };
