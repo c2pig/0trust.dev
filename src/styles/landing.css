@@ -159,3 +159,27 @@
   .ld-facts-inline, .ld-overview-copy p { font-size: 14px; }
   .ld-closing .ld-pass { padding: 16px; }
 }
+@media (max-width: 900px) {
+  .ld-hero { padding-top: 12px; padding-bottom: 12px; gap: 12px; }
+  .ld-hero p { display: none; }
+  .ld-band { padding-top: 12px; }
+  .ld-band h2 { font-size: 22px; margin-bottom: 10px; }
+  .ld-acc { gap: 6px; }
+  .ld-acc-head { min-height: 46px; }
+  .ld-acc-title span { display: none; }
+  .ld-acc-body p { display: none; }
+  .ld-missions li:nth-child(n+3) { display: none; }
+  .ld-node small { display: none; }
+  .ld-node { padding: 6px 10px; }
+  .ld-col { flex-basis: 200px; }
+  .ld-diagram-card { padding: 12px; gap: 8px; }
+  .ld-diagram-head h3 { font-size: 16px; }
+  .ld-facts-inline { display: none; }
+  .ld-overview-copy h2 { font-size: 22px; }
+  .ld-closing { padding-top: 12px; padding-bottom: 12px; }
+  .ld-pass ul { display: none; }
+  .ld-closing .ld-pass { padding: 14px; flex-direction: row; align-items: center; justify-content: space-between; flex-basis: 100%; }
+  .ld-pass h2 { font-size: 18px; }
+  .ld-pass .ld-btn { padding: 8px 14px; min-height: 40px; }
+  .ld-footer { padding-top: 12px; padding-bottom: 12px; }
+}
