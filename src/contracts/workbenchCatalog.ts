@@ -89,8 +89,9 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
     shortTitle: 'Workforce Identity & ZSP',
     routePath: '/workforce-identity',
     repo: 'c2pig/0trust-workforce-identity',
-    status: 'live',
-    statusLabel: 'Live & Launchable',
+    // Not deployed yet: no Cloud Run service, Pages project or deploy secrets. Flip to 'live' once onboarded.
+    status: 'coming-next',
+    statusLabel: 'Coming Next',
     consolidates: ['Lab 1 · Workforce Journey', 'Lab 9 · Resilience Tabletop'],
     controlPlaneClone: 'Okta Identity Threat Protection + 2-of-2 FIDO2 Break-Glass Vault',
     narrative:
