@@ -78,10 +78,6 @@ export const NewLabHubPage: React.FC = () => {
           </div>
 
           <nav className="np-nav-actions" aria-label="Consultant Hub Navigation">
-            <a href="https://new.0trust.dev" className="np-nav-link">
-              <span>Executive Story</span>
-              <ExternalLink size={14} />
-            </a>
             <a
               href="https://integrator-7711076.okta.com"
               target="_blank"
@@ -267,10 +263,6 @@ export const NewLabHubPage: React.FC = () => {
 
         <footer className="np-footer">
           <span>new-lab.0trust.dev · Protected Consultant Hub</span>
-          <span>
-            Public Executive Story:{' '}
-            <a href="https://new.0trust.dev">new.0trust.dev</a>
-          </span>
         </footer>
       </main>
     </div>

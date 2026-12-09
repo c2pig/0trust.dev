@@ -6,7 +6,6 @@ export const INTERNAL_ROUTES = new Set<AppRoute>([
   'home',
   'labs',
   'design-system',
-  'new-home',
   'new-lab-hub'
 ]);
 
@@ -19,10 +18,6 @@ export interface LocationLike {
 
 export function isLabHostName(hostname: string): boolean {
   return isLegacyLabHost(hostname);
-}
-
-export function isNewHubHostName(hostname: string): boolean {
-  return hostname === 'new.0trust.dev';
 }
 
 export function isWorkbenchHostName(hostname: string): boolean {
@@ -40,14 +35,6 @@ export function detectRouteFromLocation(loc: LocationLike): AppRoute {
     hash === 'new-lab-hub'
   ) {
     return 'new-lab-hub';
-  }
-
-  if (
-    (isNewHubHostName(loc.hostname) && (path === '/' || path === '')) ||
-    routeParam === 'new-home' ||
-    hash === 'new-home'
-  ) {
-    return 'new-home';
   }
 
   if (

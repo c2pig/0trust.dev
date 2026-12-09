@@ -2,7 +2,6 @@ export type AppRoute =
   | 'home'
   | 'labs'
   | 'design-system'
-  | 'new-home'
   | 'new-lab-hub'
   | 'workforce-journey'
   | 'agentic-transaction'
