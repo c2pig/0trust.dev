@@ -1,5 +1,5 @@
 import type { AppRoute } from './types';
-import { isLegacyLabHost } from './contracts/hosts.ts';
+import { isLegacyLabHost, isWorkbenchHost } from './contracts/hosts.ts';
 import { LIVE_LAB_MANIFESTS, type LabManifest } from './contracts/labManifest.ts';
 
 export const INTERNAL_ROUTES = new Set<AppRoute>([
@@ -25,8 +25,8 @@ export function isNewHubHostName(hostname: string): boolean {
   return hostname === 'new.0trust.dev';
 }
 
-export function isNewLabHostName(hostname: string): boolean {
-  return hostname === 'new-lab.0trust.dev';
+export function isWorkbenchHostName(hostname: string): boolean {
+  return isWorkbenchHost(hostname);
 }
 
 export function detectRouteFromLocation(loc: LocationLike): AppRoute {
@@ -35,7 +35,7 @@ export function detectRouteFromLocation(loc: LocationLike): AppRoute {
   const routeParam = new URLSearchParams(loc.search).get('route');
 
   if (
-    (isNewLabHostName(loc.hostname) && (path === '/' || path === '')) ||
+    (isWorkbenchHostName(loc.hostname) && (path === '/' || path === '')) ||
     routeParam === 'new-lab-hub' ||
     hash === 'new-lab-hub'
   ) {

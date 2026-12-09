@@ -45,8 +45,8 @@ describe('@c2pig/lab-contracts', () => {
 
   it('resolves standaloneUrl outside browser and localhost dev URL in browser', () => {
     const manifest = getLabManifest('secops-soar');
-    assert.equal(resolveLabTargetUrl(manifest), 'https://lab.0trust.dev/secops-soar');
-    assert.equal(hubResolveLabTargetUrl(manifest), 'https://lab.0trust.dev/secops-soar');
+    assert.equal(resolveLabTargetUrl(manifest), 'https://old-lab.0trust.dev/secops-soar');
+    assert.equal(hubResolveLabTargetUrl(manifest), 'https://old-lab.0trust.dev/secops-soar');
 
     (globalThis as { window?: unknown }).window = {
       location: { hostname: 'localhost' }
