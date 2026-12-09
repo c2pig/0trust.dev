@@ -174,3 +174,20 @@ Standalone lab repositories implement a canonical, zero-dependency (`node:test` 
 ## Lease-Boundary State Isolation (`LabLeaseGuard`)
 
 - **Lifecycle Hook (`@c2pig/lab-shell` `LabLeaseGuard`)**: Exposes `onLeaseEnded?: () => void`, invoked when the user clicks **End Lab** (`handleRelease()`) or when the 5-minute lease transitions away from `'active'` on expiry. Lab apps use this hook and unmount cleanup to purge in-memory/browser state between leases.
+
+## Edge security signals and sign-in feed (J09 phase 1b)
+
+Operational telemetry only (Grafana, best effort). It never changes a routing or lease decision and is never evidence.
+
+```mermaid
+flowchart LR
+  V[Visitor or CI] --> R[Router worker]
+  R -->|edge.turnstile.lease, edge.lease.denied, edge.e2e.bypass| G[Grafana Loki via OTLP]
+  A[Cloudflare Access logs API] --> P[Sign-in poller, GitHub Actions cron]
+  O[Okta System Log API] --> P
+  P -->|edge.signin, pseudonymized| G
+```
+
+- Router (`workers/lab-router/src/securitySignals.ts`): one OTLP log record for each Turnstile lease outcome (`pass`, `fail`, `error` with a reason), each lease denial on an API call, and each use of the E2E service-token bypass. Token values, JWTs, cookies and client IPs are never logged; the token id is the Access client id.
+- E2E bypass rule: calls with the E2E service token must carry `X-CI-Run-Id` (the Playwright configs send `GITHUB_RUN_ID`). A bypass without a numeric run id is logged as `critical` (`e2e.outside_ci=true`); a run id from a network outside `E2E_EXPECTED_ASNS` (default 8075, GitHub-hosted runners) is a `warn`. The header is a tripwire beside the Access token, not authentication.
+- Sign-in feed (`scripts/telemetry/signin-poller.mjs`, workflow `signin-log-poller.yml`, every 15 minutes): reads the Access authentication log API and the Okta System Log API (Logpush needs Enterprise), replaces emails with a salted pseudonym, drops IPs, and writes `edge.signin` records. A source without credentials is skipped and reported as `edge.signin_poller.run status=skipped`.

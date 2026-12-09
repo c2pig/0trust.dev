@@ -1450,6 +1450,82 @@ describe('0trust-lab-router worker', () => {
       assert.equal(leaseConsumed, 2);
     });
 
+    it('reports E2E bypass use and Turnstile outcomes to OTLP without leaking secrets', async () => {
+      const keyPair = (await crypto.subtle.generateKey(
+        { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+        true,
+        ['sign', 'verify']
+      )) as CryptoKeyPair;
+      const publicJwk = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey;
+      const otlpLogs: any[] = [];
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === `https://${teamDomain}/cdn-cgi/access/certs`) {
+          return new Response(JSON.stringify({ keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (url === 'https://otlp.test/otlp/v1/logs') {
+          const rec = JSON.parse(String(init?.body)).resourceLogs[0].scopeLogs[0].logRecords[0];
+          if (rec.attributes.some((a: any) => a.key === 'event.name')) otlpLogs.push(rec);
+          return new Response(null, { status: 204 });
+        }
+        if (url.startsWith('https://otlp.test/')) return new Response(null, { status: 204 });
+        if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+          return new Response(JSON.stringify({ success: false, 'error-codes': ['timeout-or-duplicate'] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }) as typeof fetch;
+      const pending: Promise<unknown>[] = [];
+      const ctx = { waitUntil: (p: Promise<unknown>) => { pending.push(p); } };
+      const env: Env = {
+        CF_ACCESS_TEAM_DOMAIN: teamDomain,
+        CF_ACCESS_AUD: aud,
+        LEASE_GATED_LABS: 'all',
+        E2E_SERVICE_TOKEN_CLIENT_ID: 'e2e-client.access',
+        OTLP_ENDPOINT: 'https://otlp.test/otlp',
+        OTLP_AUTH_HEADER: 'Basic c2VjcmV0',
+        TURNSTILE_SECRET_KEY: 'ts-secret',
+        CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app',
+        LAB_ROUTER_SECRET: 'router-secret',
+        LAB_LEASE: {
+          idFromName: (name: string) => name,
+          get: () => ({ fetch: async () => new Response('{"error":"LEASE_REQUIRED"}', { status: 423 }) })
+        } as unknown as Env['LAB_LEASE']
+      };
+      const nowSec = Math.floor(Date.now() / 1000);
+      const base = { iss: `https://${teamDomain}`, aud: [aud], exp: nowSec + 600 };
+      const e2eJwt = await signTestJwt(keyPair.privateKey, { ...base, common_name: 'e2e-client.access' });
+      const userJwt = await signTestJwt(keyPair.privateKey, { ...base, email: 'alice@example.com', name: 'Alice' });
+      const api = (headers: Record<string, string>) =>
+        worker.fetch(new Request('https://lab.0trust.dev/api/sase-tunnel/evaluate-access', { method: 'POST', headers }), env, ctx);
+      const attr = (rec: any, key: string) => { const v = rec.attributes.find((a: any) => a.key === key)?.value; return v && (v.stringValue ?? v.intValue ?? v.boolValue); };
+
+      // E2E token without a CI run id: critical. With a run id: info.
+      assert.equal((await api({ 'Cf-Access-Jwt-Assertion': e2eJwt })).status, 200);
+      assert.equal((await api({ 'Cf-Access-Jwt-Assertion': e2eJwt, 'X-CI-Run-Id': '9876543210' })).status, 200);
+      // A visitor with no lease is denied and recorded.
+      assert.equal((await api({ 'Cf-Access-Jwt-Assertion': userJwt })).status, 423);
+      // A failed Turnstile check is recorded with a reason.
+      const acquire = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/lease/sase-tunnel/acquire', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Cf-Access-Jwt-Assertion': userJwt }, body: JSON.stringify({ turnstileToken: 'secret-turnstile-token' }) }),
+        env,
+        ctx
+      );
+      assert.equal(acquire.status, 403);
+      await Promise.all(pending);
+
+      const bypass = otlpLogs.filter((r) => attr(r, 'event.name') === 'edge.e2e.bypass');
+      assert.equal(bypass.length, 2);
+      assert.equal(attr(bypass[0], '0trust.severity'), 'critical');
+      assert.equal(attr(bypass[0], 'e2e.outside_ci'), true);
+      assert.equal(attr(bypass[1], '0trust.severity'), 'info');
+      assert.equal(attr(bypass[1], 'e2e.ci_run_id'), '9876543210');
+      assert.ok(otlpLogs.some((r) => attr(r, 'event.name') === 'edge.lease.denied' && attr(r, '0trust.reason') === 'lease_required'));
+      const ts = otlpLogs.find((r) => attr(r, 'event.name') === 'edge.turnstile.lease');
+      assert.equal(attr(ts, '0trust.outcome'), 'fail');
+      assert.equal(attr(ts, '0trust.reason'), 'expired');
+      assert.doesNotMatch(JSON.stringify(otlpLogs), /secret-turnstile-token|alice@example\.com|ts-secret|c2VjcmV0/);
+    });
+
     it('reports the lease gate as disabled on page loads only for the verified E2E service token', async () => {
       const keyPair = (await crypto.subtle.generateKey(
         { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
