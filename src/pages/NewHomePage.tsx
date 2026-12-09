@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import { WORKBENCH_CATALOG, type WorkbenchId } from '../contracts/workbenchCatalog';
+import { PLATFORM_DIAGRAM, WORKBENCH_DIAGRAMS, type Diagram } from './landingDiagrams';
 import '../styles/landing.css';
 
 const HUB_URL = 'https://new-lab.0trust.dev/';
@@ -16,7 +17,7 @@ interface WorkbenchCopy {
   group: 'identity' | 'operations';
 }
 
-// Visitor-facing wording per workbench. Ids, routes and "replaces" chips come from WORKBENCH_CATALOG.
+// Visitor-facing wording per workbench. Ids and routes come from WORKBENCH_CATALOG.
 const WORKBENCH_COPY: Record<WorkbenchId, WorkbenchCopy> = {
   'agentic-ai': {
     group: 'identity',
@@ -90,54 +91,11 @@ const WORKBENCH_COPY: Record<WorkbenchId, WorkbenchCopy> = {
   }
 };
 
-interface Slide {
-  title: string;
-  brief: string;
-  nodes: string[];
-  linkLabel: string;
-  workbench: WorkbenchId;
-}
-
-const SLIDES: Slide[] = [
-  {
-    title: 'Risk: an AI agent acts for a user',
-    brief:
-      'An agent that holds a user’s credentials can reach every system that user can reach. One poisoned instruction can turn a helpful assistant into a data leak.',
-    nodes: ['User', 'AI agent', 'Tools and data', 'Business systems'],
-    linkLabel: 'See it in Agentic AI',
-    workbench: 'agentic-ai'
-  },
-  {
-    title: 'Control: scoped identity and human approval',
-    brief:
-      'The agent receives short-lived, narrow credentials for one task. Risky steps wait for a person, and approvals cannot be reused or edited.',
-    nodes: ['Agent identity', 'Token broker', 'Policy gate', 'Human approval'],
-    linkLabel: 'See it in Agent Federated Identity',
-    workbench: 'agent-federated-identity'
-  },
-  {
-    title: 'Evidence: a signed audit trail',
-    brief:
-      'Every decision is written to an append-only, signed ledger. An auditor can verify what happened and map it to ISO 27001 and SOX controls.',
-    nodes: ['Decision', 'Signed ledger', 'Evidence export', 'Control mapping'],
-    linkLabel: 'See it in DevSecOps and GRC',
-    workbench: 'devsecops-supply-chain'
-  },
-  {
-    title: 'The platform at a glance',
-    brief:
-      'Five workbenches share one protected edge, one identity layer and one evidence trail, running on real cloud services that scale to zero.',
-    nodes: ['Visitor', 'Protected edge', 'Workbench', 'Cloud services'],
-    linkLabel: 'Read the architecture',
-    workbench: 'agentic-ai'
-  }
-];
-
 const PATHS = [
   {
-    title: 'Browse the workbenches',
-    text: 'Preview each scenario without signing in.',
-    cta: 'Open the workbench map',
+    title: 'Look around',
+    text: 'Browse every workbench and its architecture. No sign-in needed.',
+    cta: 'Open the workbenches',
     href: '#workbenches'
   },
   {
@@ -147,62 +105,64 @@ const PATHS = [
     href: '#overview'
   },
   {
-    title: 'Run a workbench',
-    text: 'Get a 12-hour pass and play both sides of a live scenario.',
+    title: 'Try it hands-on',
+    text: 'Get a 12-hour pass, then play both sides of a live scenario.',
     cta: 'Get a 12-hour pass',
     href: HUB_URL
   }
 ];
 
-const PASS_STEPS = [
-  { title: '1. Sign up', text: 'Email one-time code. Nothing else is collected.' },
-  { title: '2. Get access', text: 'The pass is valid for 12 hours, then removed automatically.' },
-  { title: '3. Launch', text: 'Go straight to the workbench you picked.' }
+const FACTS = [
+  { value: '5', label: 'hands-on workbenches' },
+  { value: '3', label: 'cloud and identity platforms' },
+  { value: '12 h', label: 'pass, then removed automatically' }
 ];
+
+const PASS_STEPS = [
+  { title: '1. Sign up.', text: 'Email one-time code, nothing else collected.' },
+  { title: '2. Get access.', text: 'Valid for 12 hours, then removed.' },
+  { title: '3. Launch.', text: 'Go straight to the workbench you picked.' }
+];
+
+const MAP_POINTS: Record<WorkbenchId, { x: number; y: number }> = {
+  'agent-federated-identity': { x: 20, y: 16 },
+  'workforce-identity': { x: 80, y: 16 },
+  'devsecops-supply-chain': { x: 20, y: 80 },
+  'sase-data-secops': { x: 80, y: 80 },
+  'agentic-ai': { x: 50, y: 88 }
+};
+
+const DiagramView: React.FC<{ diagram: Diagram }> = ({ diagram }) => (
+  <div className="ld-diagram">
+    {diagram.columns.map((col) => (
+      <div key={col.label} className="ld-col">
+        <div className="ld-col-label">{col.label}</div>
+        {col.nodes.map((node) => (
+          <div key={node.name} className={`ld-node${node.external ? ' is-external' : ''}`}>
+            <span>{node.name}</span>
+            {node.detail && <small>{node.detail}</small>}
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+);
 
 export const NewHomePage: React.FC = () => {
   const [selected, setSelected] = useState<WorkbenchId>(WORKBENCH_CATALOG[0].id);
-  const [slideIndex, setSlideIndex] = useState(0);
-
-  const selectedWorkbench = WORKBENCH_CATALOG.find((w) => w.id === selected)!;
-  const copy = WORKBENCH_COPY[selected];
-  const slide = SLIDES[slideIndex];
+  const [view, setView] = useState<'workbench' | 'platform'>('workbench');
 
   const rooms = (group: WorkbenchCopy['group']) =>
     WORKBENCH_CATALOG.filter((w) => WORKBENCH_COPY[w.id].group === group);
+  const ordered = [...rooms('identity'), ...rooms('operations')];
 
-  const heroOrder: WorkbenchId[] = [...rooms('identity'), ...rooms('operations')].map((w) => w.id);
-
-  const selectWorkbench = (id: WorkbenchId) => {
+  const pick = (id: WorkbenchId) => {
     setSelected(id);
+    setView('workbench');
   };
 
-  const openWorkbenchFromSlide = (s: Slide) => {
-    if (s.linkLabel === 'Read the architecture') {
-      window.open(ARCHITECTURE_URL, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    setSelected(s.workbench);
-    document.getElementById('workbenches')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const renderRoom = (id: WorkbenchId) => {
-    const w = WORKBENCH_CATALOG.find((x) => x.id === id)!;
-    const isSelected = id === selected;
-    return (
-      <button
-        key={id}
-        type="button"
-        className={`ld-room${isSelected ? ' is-selected' : ''}`}
-        aria-pressed={isSelected}
-        onClick={() => selectWorkbench(id)}
-      >
-        <span className="ld-room-name">{w.shortTitle}</span>
-        <span className="ld-room-roles">{WORKBENCH_COPY[id].roles}</span>
-        <span className="ld-room-cta">{isSelected ? 'Showing preview' : 'Preview'}</span>
-      </button>
-    );
-  };
+  const diagram = view === 'workbench' ? WORKBENCH_DIAGRAMS[selected] : PLATFORM_DIAGRAM;
+  const selectedTitle = WORKBENCH_CATALOG.find((w) => w.id === selected)!.title;
 
   return (
     <div className="ld-page">
@@ -213,16 +173,17 @@ export const NewHomePage: React.FC = () => {
             <span>0trust.dev</span>
           </a>
           <nav className="ld-nav" aria-label="Primary">
-            <a href="#overview">Overview</a>
             <a href="#workbenches">Workbenches</a>
-            <a href={ARCHITECTURE_URL} target="_blank" rel="noopener noreferrer">
-              Architecture <ExternalLink size={13} aria-hidden="true" />
-            </a>
+            <a href="#architecture">Architecture</a>
+            <a href="#overview">Overview</a>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               GitHub <ExternalLink size={13} aria-hidden="true" />
             </a>
           </nav>
-          <a className="ld-btn ld-btn-outline" href={HUB_URL}>
+          <a className="ld-header-link" href={HUB_URL}>
+            Launch with my pass
+          </a>
+          <a className="ld-btn ld-btn-solid" href={HUB_URL}>
             Get 12-hour pass
           </a>
         </div>
@@ -237,181 +198,162 @@ export const NewHomePage: React.FC = () => {
               12-hour pass is needed only to launch.
             </p>
             <div className="ld-actions">
-              <a className="ld-btn ld-btn-solid" href="#workbenches">
-                Explore the workbenches
+              <a className="ld-btn ld-btn-solid ld-btn-lg" href="#workbenches">
+                Try a workbench
               </a>
-              <a className="ld-btn ld-btn-outline" href="#overview">
-                Read the overview
+              <a className="ld-btn ld-btn-outline ld-btn-lg" href="#architecture">
+                See the architecture
               </a>
             </div>
+            <div className="ld-note">Free. Email code sign-up. The pass is removed after 12 hours.</div>
           </div>
-          <div className="ld-hero-map" aria-label="Workbenches at a glance">
-            <div className="ld-hero-map-title">Five workbenches</div>
-            {(['identity', 'operations'] as const).map((group) => (
-              <div key={group} className="ld-hero-group">
-                <div className="ld-group-label">
-                  {group === 'identity' ? 'Identity and agents' : 'Build, data and operations'}
-                </div>
-                {rooms(group).map((w) => (
-                  <a
-                    key={w.id}
-                    className="ld-hero-row"
-                    href="#workbenches"
-                    onClick={() => selectWorkbench(w.id)}
-                  >
-                    <span className="ld-hero-num">{heroOrder.indexOf(w.id) + 1}</span>
-                    <span className="ld-hero-row-text">
-                      <span className="ld-room-name">{w.shortTitle}</span>
-                      <span className="ld-room-roles">{WORKBENCH_COPY[w.id].roles}</span>
-                    </span>
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </a>
+          <div className="ld-hero-map" role="group" aria-label="The five workbenches">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <g stroke="var(--ld-border-strong)" strokeWidth="0.5" vectorEffect="non-scaling-stroke" fill="none">
+                {ordered.map((w) => (
+                  <path key={w.id} d={`M50 50 L${MAP_POINTS[w.id].x} ${MAP_POINTS[w.id].y}`} vectorEffect="non-scaling-stroke" strokeWidth="2" />
                 ))}
-              </div>
+              </g>
+            </svg>
+            <div className="ld-map-center">Platform</div>
+            {ordered.map((w) => (
+              <a
+                key={w.id}
+                className="ld-map-node"
+                style={{ left: `${MAP_POINTS[w.id].x}%`, top: `${MAP_POINTS[w.id].y}%` }}
+                href="#workbenches"
+                onClick={() => pick(w.id)}
+              >
+                {w.shortTitle}
+              </a>
             ))}
           </div>
         </section>
 
-        <section className="ld-section" aria-labelledby="paths-title">
-          <h2 id="paths-title">Where do you want to start?</h2>
+        <section className="ld-paths-wrap" aria-label="Where to start">
           <div className="ld-paths">
             {PATHS.map((p) => (
               <a key={p.title} className="ld-path" href={p.href}>
                 <span className="ld-path-title">{p.title}</span>
                 <span className="ld-path-text">{p.text}</span>
                 <span className="ld-path-cta">
-                  {p.cta} <ArrowRight size={14} aria-hidden="true" />
+                  {p.cta} <ArrowRight size={16} aria-hidden="true" />
                 </span>
               </a>
             ))}
           </div>
         </section>
 
-        <section className="ld-section ld-tint" id="workbenches" aria-labelledby="wb-title">
-          <h2 id="wb-title">The workbenches</h2>
-          <p className="ld-lead">
-            Browse and preview freely. A 12-hour pass is only needed to launch.
-          </p>
-          <div className="ld-wb-grid">
-            <div className="ld-map">
-              <div className="ld-group-label">Identity and agents · 3 workbenches</div>
-              <div className="ld-rooms ld-rooms-3">
-                {rooms('identity').map((w) => renderRoom(w.id))}
+        <section className="ld-band" id="workbenches" aria-labelledby="wb-title">
+          <div className="ld-inner">
+            <h2 id="wb-title">Workbenches and architecture</h2>
+            <p className="ld-lead">Pick a workbench to preview it. The diagram shows what runs behind it.</p>
+            <div className="ld-wb-grid" id="architecture">
+              <div className="ld-acc">
+                {ordered.map((w) => {
+                  const open = view === 'workbench' && w.id === selected;
+                  const c = WORKBENCH_COPY[w.id];
+                  return (
+                    <div key={w.id} className={`ld-acc-item${open ? ' is-open' : ''}`}>
+                      <button
+                        type="button"
+                        className="ld-acc-head"
+                        aria-expanded={open}
+                        onClick={() => pick(w.id)}
+                      >
+                        <span className="ld-acc-num">{ordered.indexOf(w) + 1}</span>
+                        <span className="ld-acc-title">
+                          <strong>{w.shortTitle}</strong>
+                          <span>{c.roles}</span>
+                        </span>
+                        <span aria-hidden="true">{open ? '−' : '+'}</span>
+                      </button>
+                      {open && (
+                        <div className="ld-acc-body">
+                          <p>{c.brief}</p>
+                          <div className="ld-roles">
+                            <div>
+                              <span>You start as</span>
+                              <strong>{c.operator}</strong>
+                            </div>
+                            <div>
+                              <span>You defend as</span>
+                              <strong>{c.defender}</strong>
+                            </div>
+                          </div>
+                          <ul className="ld-missions">
+                            {c.missions.map((m) => (
+                              <li key={m}>{m}</li>
+                            ))}
+                          </ul>
+                          <a className="ld-btn ld-btn-solid ld-btn-block" href={HUB_URL}>
+                            Get 12-hour pass to launch
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              <div className="ld-group-label">Build, data and operations · 2 workbenches</div>
-              <div className="ld-rooms ld-rooms-2">
-                {rooms('operations').map((w) => renderRoom(w.id))}
+              <div className="ld-diagram-card" aria-live="polite">
+                <div className="ld-diagram-head">
+                  <h3>
+                    {view === 'workbench' ? `${selectedTitle}: what runs behind it` : 'The platform behind every workbench'}
+                  </h3>
+                  <div className="ld-toggle" role="group" aria-label="Diagram scope">
+                    <button type="button" aria-pressed={view === 'workbench'} onClick={() => setView('workbench')}>
+                      This workbench
+                    </button>
+                    <button type="button" aria-pressed={view === 'platform'} onClick={() => setView('platform')}>
+                      Whole platform
+                    </button>
+                  </div>
+                </div>
+                <p className="ld-diagram-summary">{diagram.summary}</p>
+                <DiagramView diagram={diagram} />
+                <p className="ld-note">
+                  Read left to right: a request enters at the browser and edge, runs in the application,
+                  and uses cloud services. Dashed boxes are external services.
+                </p>
               </div>
-              <p className="ld-note">Each preview lists the earlier labs it replaced.</p>
             </div>
+          </div>
+        </section>
 
-            <aside className="ld-panel" aria-live="polite" aria-label="Workbench preview">
-              <h3>{selectedWorkbench.title}</h3>
-              <p className="ld-panel-brief">{copy.brief}</p>
-              <div className="ld-roles">
-                <div>
-                  <span>You start as</span>
-                  <strong>{copy.operator}</strong>
-                </div>
-                <div>
-                  <span>You defend as</span>
-                  <strong>{copy.defender}</strong>
-                </div>
+        <section className="ld-inner ld-overview" id="overview" aria-labelledby="overview-title">
+          <div className="ld-overview-copy">
+            <h2 id="overview-title">Overview</h2>
+            <p>
+              An AI agent that holds a person’s credentials can reach everything that person can. These
+              workbenches show the controls that prevent it: scoped, short-lived identity, human approval
+              for risky steps, and a signed audit trail mapped to ISO 27001 and SOX. Each runs on real
+              cloud services, and you can play both the operator and the defender.
+            </p>
+            <a className="ld-link" href={ARCHITECTURE_URL} target="_blank" rel="noopener noreferrer">
+              Read the architecture <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
+          <div className="ld-facts">
+            {FACTS.map((f) => (
+              <div key={f.label} className="ld-fact">
+                <strong>{f.value}</strong>
+                <span>{f.label}</span>
               </div>
-              <h4>What you will do</h4>
-              <ul className="ld-missions">
-                {copy.missions.map((m) => (
-                  <li key={m}>{m}</li>
-                ))}
-              </ul>
-              <div className="ld-legacy">
-                {selectedWorkbench.consolidates.some((c) => c.startsWith('Lab')) ? (
-                  <>
-                    <span>Replaces:</span>
-                    {selectedWorkbench.consolidates.map((c) => (
-                      <span key={c} className="ld-legacy-chip">
-                        {c}
-                      </span>
-                    ))}
-                  </>
-                ) : (
-                  <span className="ld-legacy-chip">New workbench, no earlier lab</span>
-                )}
-              </div>
-              <a className="ld-btn ld-btn-solid ld-btn-block" href={HUB_URL}>
-                Get 12-hour pass to launch
-              </a>
-              <p className="ld-note">
-                Email one-time code. Valid for 12 hours, then removed automatically.
+            ))}
+          </div>
+        </section>
+
+        <section className="ld-pass" aria-labelledby="pass-title">
+          <div className="ld-inner ld-pass-inner">
+            <div>
+              <h2 id="pass-title">Get a 12-hour pass</h2>
+              <p>
+                {PASS_STEPS.map((st) => st.title + ' ' + st.text).join('  ')}
               </p>
-            </aside>
-          </div>
-        </section>
-
-        <section className="ld-section" id="overview" aria-labelledby="overview-title">
-          <h2 id="overview-title">Security overview: from risk to evidence</h2>
-          <div className="ld-carousel">
-            <button
-              type="button"
-              className="ld-arrow"
-              aria-label="Previous slide"
-              onClick={() => setSlideIndex((slideIndex + SLIDES.length - 1) % SLIDES.length)}
-            >
-              <ArrowLeft size={18} aria-hidden="true" />
-            </button>
-            <div className="ld-slide" aria-live="polite">
-              <div className="ld-slide-copy">
-                <h3>{slide.title}</h3>
-                <p>{slide.brief}</p>
-                <button
-                  type="button"
-                  className="ld-link"
-                  onClick={() => openWorkbenchFromSlide(slide)}
-                >
-                  {slide.linkLabel} <ArrowRight size={14} aria-hidden="true" />
-                </button>
-              </div>
-              <ol className="ld-flow" aria-label={`Diagram: ${slide.title}`}>
-                {slide.nodes.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ol>
             </div>
-            <button
-              type="button"
-              className="ld-arrow"
-              aria-label="Next slide"
-              onClick={() => setSlideIndex((slideIndex + 1) % SLIDES.length)}
-            >
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="ld-dots">
-            {SLIDES.map((s, i) => (
-              <button
-                key={s.title}
-                type="button"
-                aria-label={`Go to slide ${i + 1} of ${SLIDES.length}`}
-                aria-current={i === slideIndex}
-                className={`ld-dot${i === slideIndex ? ' is-active' : ''}`}
-                onClick={() => setSlideIndex(i)}
-              />
-            ))}
-            <span className="ld-dots-count">
-              {slideIndex + 1} of {SLIDES.length}
-            </span>
-          </div>
-        </section>
-
-        <section className="ld-section ld-tint" aria-labelledby="pass-title">
-          <h2 id="pass-title">How the 12-hour pass works</h2>
-          <div className="ld-steps">
-            {PASS_STEPS.map((s) => (
-              <div key={s.title}>
-                <strong>{s.title}</strong>
-                <p>{s.text}</p>
-              </div>
-            ))}
+            <a className="ld-btn ld-btn-accent ld-btn-lg" href={HUB_URL}>
+              Get 12-hour pass
+            </a>
           </div>
         </section>
       </main>
