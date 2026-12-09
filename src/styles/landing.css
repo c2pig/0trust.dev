@@ -121,3 +121,41 @@
   .ld-band h2, .ld-overview h2 { font-size: 26px; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+.ld-closing { padding-top: 24px; padding-bottom: 24px; display: flex; flex-wrap: wrap; gap: 32px; align-items: stretch; }
+.ld-closing .ld-overview-copy { flex: 1 1 520px; }
+.ld-closing h2 { margin: 0; font-size: 28px; }
+.ld-facts-inline { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--ld-ink-2); font-size: 15px; }
+.ld-facts-inline strong { color: var(--ld-accent); font-size: 18px; }
+.ld-closing .ld-pass { flex: 1 1 420px; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+.ld-pass h2 { font-size: 24px; margin: 0; }
+.ld-pass ul { list-style: none; margin: 0; padding-left: 0; color: var(--ld-border-strong); line-height: 1.5; font-size: 15px; }
+.ld-pass ul strong { color: var(--ld-canvas); }
+.ld-pass .ld-btn { align-self: flex-start; }
+.ld-path { padding: 16px 20px; gap: 4px; }
+.ld-path-title { font-size: 18px; }
+.ld-acc-head { min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
+.ld-acc-body { gap: 8px; }
+.ld-diagram { padding: 14px; gap: 28px; }
+.ld-band { padding: 20px 0 24px; }
+.ld-band h2 { margin-bottom: 14px; }
+.ld-paths-wrap { padding-bottom: 20px; }
+@media (max-width: 900px) {
+  .ld-closing { padding-top: 16px; gap: 16px; }
+  .ld-hero h1 { font-size: 32px; }
+  .ld-hero p { font-size: 17px; }
+  .ld-hero .ld-note { display: none; }
+  .ld-actions .ld-btn { flex: 1 1 140px; padding: 10px 14px; }
+  .ld-paths { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 4px; }
+  .ld-path { flex: 0 0 78%; scroll-snap-align: start; }
+  .ld-path-text { display: none; }
+  .ld-diagram { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 10px; }
+  .ld-col { flex: 0 0 230px; scroll-snap-align: start; }
+  .ld-col:not(:last-child)::after { content: none; }
+  .ld-diagram-summary { display: none; }
+  .ld-diagram-head h3 { font-size: 18px; }
+  .ld-roles { display: none; }
+  .ld-acc-body p { font-size: 14px; }
+  .ld-facts-inline, .ld-overview-copy p { font-size: 14px; }
+  .ld-closing .ld-pass { padding: 16px; }
+}
