@@ -32,9 +32,14 @@
 .ld-hero h1 { margin: 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.12; letter-spacing: -0.02em; }
 .ld-hero p { margin: 0; font-size: 18px; line-height: 1.55; color: var(--ld-ink-2); max-width: 560px; }
 .ld-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.ld-hero-map { flex: 1 1 380px; min-width: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 28px; border: 1px solid var(--ld-border); border-radius: 16px; background: var(--ld-tint); align-content: center; justify-content: center; }
-.ld-chip { background: var(--ld-surface); border: 1px solid var(--ld-border-strong); border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; text-decoration: none; }
-.ld-chip:hover { border-color: var(--ld-ink); }
+.ld-hero-map { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; border: 1px solid var(--ld-border); border-radius: 16px; background: var(--ld-surface); box-sizing: border-box; }
+.ld-hero-map-title { font-size: 14px; font-weight: 700; }
+.ld-hero-group { display: flex; flex-direction: column; gap: 8px; }
+.ld-hero-group .ld-group-label { margin-top: 0; }
+.ld-hero-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--ld-border); border-radius: 10px; background: var(--ld-canvas); text-decoration: none; min-height: 44px; box-sizing: border-box; }
+.ld-hero-row:hover { border-color: var(--ld-ink); }
+.ld-hero-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ld-ink); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.ld-hero-row-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ld-section { max-width: 1120px; margin: 0 auto; padding: 56px 24px; box-sizing: border-box; }
 .ld-section h2 { margin: 0 0 20px; font-size: 28px; letter-spacing: -0.01em; }
 .ld-tint { max-width: none; background: var(--ld-tint); padding-left: max(24px, calc((100vw - 1120px) / 2 + 24px)); padding-right: max(24px, calc((100vw - 1120px) / 2 + 24px)); }

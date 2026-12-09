@@ -171,6 +171,8 @@ export const NewHomePage: React.FC = () => {
   const rooms = (group: WorkbenchCopy['group']) =>
     WORKBENCH_CATALOG.filter((w) => WORKBENCH_COPY[w.id].group === group);
 
+  const heroOrder: WorkbenchId[] = [...rooms('identity'), ...rooms('operations')].map((w) => w.id);
+
   const selectWorkbench = (id: WorkbenchId) => {
     setSelected(id);
   };
@@ -244,15 +246,28 @@ export const NewHomePage: React.FC = () => {
             </div>
           </div>
           <div className="ld-hero-map" aria-label="Workbenches at a glance">
-            {WORKBENCH_CATALOG.map((w) => (
-              <a
-                key={w.id}
-                className="ld-chip"
-                href="#workbenches"
-                onClick={() => selectWorkbench(w.id)}
-              >
-                {w.shortTitle}
-              </a>
+            <div className="ld-hero-map-title">Five workbenches</div>
+            {(['identity', 'operations'] as const).map((group) => (
+              <div key={group} className="ld-hero-group">
+                <div className="ld-group-label">
+                  {group === 'identity' ? 'Identity and agents' : 'Build, data and operations'}
+                </div>
+                {rooms(group).map((w) => (
+                  <a
+                    key={w.id}
+                    className="ld-hero-row"
+                    href="#workbenches"
+                    onClick={() => selectWorkbench(w.id)}
+                  >
+                    <span className="ld-hero-num">{heroOrder.indexOf(w.id) + 1}</span>
+                    <span className="ld-hero-row-text">
+                      <span className="ld-room-name">{w.shortTitle}</span>
+                      <span className="ld-room-roles">{WORKBENCH_COPY[w.id].roles}</span>
+                    </span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
             ))}
           </div>
         </section>
