@@ -14,9 +14,9 @@
     "build": "tsc --noEmit && vite build",
     "build:packages": "npm run build --workspaces",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "test": "node --test tests/routeUtils.test.ts tests/devWorkspace.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts workers/lab-router/src/securitySignals.test.ts tests/signinPoller.test.ts",
+    "test": "node --test tests/routeUtils.test.ts tests/devWorkspace.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts workers/lab-router/src/securitySignals.test.ts tests/signinPoller.test.ts tests/grafanaDashboards.test.ts",
     "test:packages": "npm run test --workspaces",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 tests/routeUtils.test.ts tests/devWorkspace.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts workers/lab-router/src/securitySignals.test.ts tests/signinPoller.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 tests/routeUtils.test.ts tests/devWorkspace.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts workers/lab-router/src/securitySignals.test.ts tests/signinPoller.test.ts tests/grafanaDashboards.test.ts",
     "check:manifests": "node scripts/validate-lab-manifests.mjs"
   },
   "dependencies": {

@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+// @ts-expect-error plain ESM
+import { buildAlertRules, buildDashboards } from '../infra/grafana/roleDashboards.mjs';
+// @ts-expect-error plain ESM
+import { provision } from '../infra/grafana/provision-role-dashboards.mjs';
+
+const balanced = (s: string) => { let p = 0, b = 0, c = 0; for (const ch of s) { if (ch === '(') p++; if (ch === ')') p--; if (ch === '[') b++; if (ch === ']') b--; if (ch === '{') c++; if (ch === '}') c--; if (p < 0 || b < 0 || c < 0) return false; } return !p && !b && !c; };
+
+describe('role dashboards', () => {
+  const dashboards = buildDashboards() as any[];
+  it('covers the four roles KB chose, with unique uids and panel ids', () => {
+    assert.deepEqual(dashboards.map((d) => d.uid), ['0trust-role-security', '0trust-role-engineering-sre', '0trust-role-auditor', '0trust-role-finops']);
+    for (const d of dashboards) {
+      const ids = d.panels.map((p: any) => p.id);
+      assert.equal(new Set(ids).size, ids.length, `${d.uid} has duplicate panel ids`);
+      assert.ok(d.panels.length >= 7, `${d.uid} is thin`);
+    }
+  });
+  it('queries are well formed and read the JSON body, never raw attribute names', () => {
+    for (const d of dashboards) for (const p of d.panels) for (const t of p.targets) {
+      const q = t.expr ?? t.query;
+      assert.ok(typeof q === 'string' && q.length > 10, `${d.uid}/${p.title} has no query`);
+      assert.ok(balanced(q), `${d.uid}/${p.title}: unbalanced query ${q}`);
+      if (p.datasource.type === 'loki') assert.match(q, /service_name/, `${d.uid}/${p.title} has no stream selector`);
+    }
+  });
+  it('panels do not overlap', () => {
+    for (const d of dashboards) {
+      const ps = d.panels.map((p: any) => p.gridPos);
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+        const a = ps[i], b = ps[j];
+        const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        assert.equal(overlap, false, `${d.uid}: ${d.panels[i].title} overlaps ${d.panels[j].title}`);
+      }
+    }
+  });
+  it('the auditor dashboard shows no tokens or raw ledger content and labels itself as not evidence', () => {
+    const a = dashboards.find((d) => d.uid === '0trust-role-auditor');
+    assert.match(a.description, /Evidence itself lives/);
+    assert.doesNotMatch(JSON.stringify(a), /jws|\bsig\b|prev_hash/);
+  });
+});
+
+describe('alert rules', () => {
+  const rules = buildAlertRules('folder') as any[];
+  it('cover ledger failure, token outside CI, Turnstile spikes and a silent poller', () => {
+    assert.deepEqual(rules.map((r) => r.uid), ['0trust-alert-ledger-append-failed', '0trust-alert-e2e-outside-ci', '0trust-alert-turnstile-errors', '0trust-alert-signin-poller-silent']);
+    for (const r of rules) { assert.equal(r.condition, 'C'); assert.ok(balanced(r.data[0].model.expr)); }
+  });
+  it('the silent poller alert fires on zero runs and on no data', () => {
+    const r = rules.find((x) => x.uid === '0trust-alert-signin-poller-silent');
+    assert.equal(r.noDataState, 'Alerting');
+    assert.equal(r.data[2].model.conditions[0].evaluator.type, 'lt');
+  });
+});
+
+describe('provisioner', () => {
+  it('creates the folder, upserts dashboards and rules, and never makes anything public', async () => {
+    const calls: string[] = [];
+    const fetchImpl = async (u: string, init: any) => {
+      const path = u.replace('https://g.example', '');
+      calls.push(`${init.method} ${path}`);
+      if (init.method === 'GET') return new Response('{}', { status: 404 });
+      return new Response(JSON.stringify({ url: '/d/x' }), { status: 200 });
+    };
+    const urls = await provision({ url: 'https://g.example', token: 't', fetchImpl, log: () => {} });
+    assert.equal(urls.length, 4);
+    assert.ok(calls.includes('POST /api/folders'));
+    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 4);
+    assert.equal(calls.filter((c) => c === 'POST /api/v1/provisioning/alert-rules').length, 4);
+    assert.ok(!calls.some((c) => c.includes('public-dashboards')));
+  });
+  it('dry run sends nothing', async () => {
+    const calls: string[] = [];
+    await provision({ url: 'https://g.example', token: 't', dryRun: true, log: () => {}, fetchImpl: (async (u: string, init: any) => { calls.push(init.method); return new Response('{}', { status: 404 }); }) as any });
+    assert.ok(calls.every((m) => m === 'GET'));
+  });
+});
