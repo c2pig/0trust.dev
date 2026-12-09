@@ -29,8 +29,9 @@ jobs:
           node-version: 22
       - run: node scripts/telemetry/signin-poller.mjs
         env:
-          OTLP_ENDPOINT: ${{ secrets.GRAFANA_OTLP_ENDPOINT }}
-          OTLP_AUTH_HEADER: ${{ secrets.GRAFANA_OTLP_AUTH_HEADER }}
+          # The existing Grafana OTLP write header (also used by terraform.yml). The endpoint is not a secret.
+          OTLP_ENDPOINT: https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp
+          OTLP_AUTH_HEADER: ${{ secrets.OTLP_AUTH_HEADER }}
           TELEMETRY_PSEUDONYM_SALT: ${{ secrets.TELEMETRY_PSEUDONYM_SALT }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_ACCESS_AUDIT_TOKEN: ${{ secrets.CF_ACCESS_AUDIT_TOKEN }}
