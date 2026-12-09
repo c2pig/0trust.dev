@@ -1,4 +1,5 @@
 import type { AppRoute } from './types';
+import { isLegacyLabHost } from './contracts/hosts.ts';
 import { LIVE_LAB_MANIFESTS, type LabManifest } from './contracts/labManifest.ts';
 
 export const INTERNAL_ROUTES = new Set<AppRoute>([
@@ -17,7 +18,7 @@ export interface LocationLike {
 }
 
 export function isLabHostName(hostname: string): boolean {
-  return hostname === 'lab.0trust.dev';
+  return isLegacyLabHost(hostname);
 }
 
 export function isNewHubHostName(hostname: string): boolean {

@@ -1,6 +1,11 @@
 import { LIVE_LAB_MANIFESTS } from '../../../src/contracts/labManifest.ts';
 import { WORKBENCH_CATALOG } from '../../../src/contracts/workbenchCatalog.ts';
 import {
+  LAB_HOSTS,
+  LAB_HOST_ROUTE_SETS,
+  routeSetForHost
+} from '../../../src/contracts/hosts.ts';
+import {
   buildOtlpLogPayload,
   buildOtlpTracePayload,
   parseOrCreateTraceparent,
@@ -361,11 +366,9 @@ async function handleLeaseEndpoint(
     }
 
     const expectedHostname =
-      incomingUrl.hostname === 'localhost' || incomingUrl.hostname === '127.0.0.1'
+      isLocalDevHost(incomingUrl.hostname) || incomingUrl.hostname in LAB_HOST_ROUTE_SETS
         ? incomingUrl.hostname
-        : incomingUrl.hostname === 'new-lab.0trust.dev'
-          ? 'new-lab.0trust.dev'
-          : 'lab.0trust.dev';
+        : LAB_HOSTS.lab;
     const turnstileRes = await verifyTurnstileToken({
       secretKey: env.TURNSTILE_SECRET_KEY,
       token: body.turnstileToken,
@@ -440,7 +443,6 @@ export default {
     const startPerf = performance.now();
     const incomingUrl = new URL(request.url);
 
-    const isNewLabHost = incomingUrl.hostname === 'new-lab.0trust.dev';
     const hubOrigin = (env.HUB_ORIGIN || 'https://0trust.dev').replace(/\/+$/, '');
     const isHubPath =
       incomingUrl.pathname === '/' ||
@@ -461,7 +463,10 @@ export default {
     }
 
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
-    const routes = isNewLabHost ? buildNewLabRoutes(env) : buildLabRoutes(env);
+    const routes =
+      routeSetForHost(incomingUrl.hostname) === 'workbench'
+        ? buildNewLabRoutes(env)
+        : buildLabRoutes(env);
 
     if (incomingUrl.pathname === '/api/auth/me') {
       if (request.method !== 'GET') {

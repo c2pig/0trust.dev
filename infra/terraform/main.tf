@@ -131,6 +131,16 @@ resource "cloudflare_dns_record" "lab" {
   comment = "lab.0trust.dev proxied origin for 0trust-lab-router Worker (lab.0trust.dev/*)"
 }
 
+resource "cloudflare_dns_record" "old_lab" {
+  zone_id = var.cloudflare_zone_id
+  name    = "old-lab"
+  type    = "CNAME"
+  content = "${var.pages_project_name}.pages.dev"
+  proxied = true
+  ttl     = 1
+  comment = "old-lab.0trust.dev proxied origin for 0trust-lab-router Worker (old-lab.0trust.dev/*)"
+}
+
 resource "cloudflare_dns_record" "new_lab" {
   zone_id = var.cloudflare_zone_id
   name    = "new-lab"

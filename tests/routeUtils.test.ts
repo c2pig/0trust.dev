@@ -32,6 +32,13 @@ describe('routeUtils (Wave 3 canonical routes)', () => {
     );
   });
 
+  it('routes old-lab.0trust.dev/ to labs', () => {
+    assert.equal(
+      detectRouteFromLocation({ hostname: 'old-lab.0trust.dev', pathname: '/', search: '', hash: '' }),
+      'labs'
+    );
+  });
+
   it('routes lab.0trust.dev/ to labs', () => {
     assert.equal(
       detectRouteFromLocation({

@@ -72,6 +72,29 @@ describe('0trust-lab-router worker', () => {
     assert.equal(headers.get('x-lab-router-secret'), 'super-secret-value');
   });
 
+  it('serves the legacy labs on old-lab.0trust.dev and forwards that host', async () => {
+    const env: Env = {
+      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://0trust-lab-workforce-journey-abc.a.run.app',
+      LAB_ROUTER_SECRET: 'super-secret-value'
+    };
+
+    await worker.fetch(
+      new Request('https://old-lab.0trust.dev/api/workforce-journey/entra/login'),
+      env
+    );
+
+    assert.ok(captured);
+    assert.equal(
+      captured.url,
+      'https://0trust-lab-workforce-journey-abc.a.run.app/api/workforce-journey/entra/login'
+    );
+    assert.equal(new Headers(captured.init.headers).get('x-forwarded-host'), 'old-lab.0trust.dev');
+
+    captured = null;
+    await worker.fetch(new Request('https://old-lab.0trust.dev/data-byok'), env);
+    assert.equal(captured?.url, 'https://0trust-lab-data-byok.pages.dev/');
+  });
+
   it('falls back to Pages origin for /api/workforce-journey/* when Cloud Run origin is unset and strips client secret', async () => {
     const env: Env = {
       CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: '',
