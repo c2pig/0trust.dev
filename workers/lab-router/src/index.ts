@@ -45,6 +45,8 @@ export interface Env {
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   LEASE_GATED_LABS?: string;
+  // Client id (not a secret) of the Access service token used by automated E2E tests; its verified JWT skips the lease.
+  E2E_SERVICE_TOKEN_CLIENT_ID?: string;
   LEASE_DURATION_SECONDS?: string;
   LEASE_MAX_CALLS?: string;
   LEASE_DAILY_MAX_CALLS?: string;
@@ -505,7 +507,15 @@ export default {
     }
 
     // Enforce single-session lease & quota on API routes for lease-gated labs
-    if (isApiPath(resolved.url.pathname) && isLabLeaseGated(resolved.route.slug, env)) {
+    const e2eClientId = env.E2E_SERVICE_TOKEN_CLIENT_ID?.trim();
+    const isE2eServiceToken = Boolean(
+      e2eClientId && verifiedIdentity?.commonName && verifiedIdentity.commonName === e2eClientId
+    );
+    if (
+      isApiPath(resolved.url.pathname) &&
+      isLabLeaseGated(resolved.route.slug, env) &&
+      !isE2eServiceToken
+    ) {
       if (!env.LAB_LEASE) {
         return jsonResponse(
           {
