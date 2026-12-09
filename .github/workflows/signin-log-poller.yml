@@ -1,0 +1,38 @@
+name: Sign-in log poller
+
+# Telemetry phase 1b: Cloudflare Access and Okta sign-in logs to Grafana Loki, pseudonymized (scripts/telemetry/signin-poller.mjs).
+# A source without its secrets is skipped and reported in Grafana as edge.signin_poller.run status=skipped.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: signin-log-poller
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/telemetry
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/telemetry/signin-poller.mjs
+        env:
+          OTLP_ENDPOINT: ${{ secrets.GRAFANA_OTLP_ENDPOINT }}
+          OTLP_AUTH_HEADER: ${{ secrets.GRAFANA_OTLP_AUTH_HEADER }}
+          TELEMETRY_PSEUDONYM_SALT: ${{ secrets.TELEMETRY_PSEUDONYM_SALT }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_ACCESS_AUDIT_TOKEN: ${{ secrets.CF_ACCESS_AUDIT_TOKEN }}
+          OKTA_ORG_URL: ${{ secrets.OKTA_ORG_URL }}
+          OKTA_API_TOKEN: ${{ secrets.OKTA_API_TOKEN }}
