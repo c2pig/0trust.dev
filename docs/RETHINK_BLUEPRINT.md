@@ -1,7 +1,7 @@
 # `0trust.dev` Rebuild Blueprint (`RETHINK_BLUEPRINT.md`)
 
 > **Status:** Locked (Phase 1 Active)  
-> **Scope:** Two-layer parallel architecture (`new.0trust.dev` / `new-lab.0trust.dev`), 9→4 Workbench consolidation, Broken-by-Default Missions, Adaptive Split-View UX contract, and Phase 1–4 strangler-fig retirement plan.  
+> **Scope:** Two-layer parallel architecture (`0trust.dev` / `lab.0trust.dev`), 9→4 Workbench consolidation, Broken-by-Default Missions, Adaptive Split-View UX contract, and Phase 1–4 strangler-fig retirement plan.  
 > **Non-Negotiable:** Legacy `0trust.dev` and `lab.0trust.dev/*` (plus all 9 `c2pig/0trust-lab-*` repositories) remain 100% untouched throughout parallel rollout.
 
 ---
@@ -10,8 +10,8 @@
 
 | Layer | Legacy Production (Frozen) | Rebuilt Parallel Surface | Responsibility |
 | :--- | :--- | :--- | :--- |
-| **Layer 1 · Portfolio & Entry** | `https://0trust.dev` | `https://new.0trust.dev` | Executive narrative, Workbench catalog, architecture overview, and Okta Security Pass onboarding |
-| **Layer 2 · Interactive Workbenches** | `https://lab.0trust.dev/<slug>` | `https://new-lab.0trust.dev/<workbench>` | Standalone interactive security workbenches routed by `0trust-lab-router` with Cloudflare Access (`X-Verified-User-*`) and W3C `traceparent` |
+| **Layer 1 · Portfolio & Entry** | `https://0trust.dev` | `https://0trust.dev` | Executive narrative, Workbench catalog, architecture overview, and Okta Security Pass onboarding |
+| **Layer 2 · Interactive Workbenches** | `https://lab.0trust.dev/<slug>` | `https://lab.0trust.dev/<workbench>` | Standalone interactive security workbenches routed by `0trust-lab-router` with Cloudflare Access (`X-Verified-User-*`) and W3C `traceparent` |
 
 Both layers share the canonical `@c2pig/lab-shell` design system (`#f8fafc` canvas, `#ffffff` surfaces, `#0f172a` dark security bars & code blocks, semantic emerald/amber/crimson/blue pills, and gentle low-contrast semantic section headers: Ops/Eng Task Screen `--surface-header-ops-bg: #dbeafe` with `#2563eb` top accent vs. Security Control Plane `--surface-header-sec-bg: #d1fae5` with `#059669` top accent) and `@c2pig/lab-runtime` server/state primitives.
 
@@ -21,7 +21,7 @@ Both layers share the canonical `@c2pig/lab-shell` design system (`#f8fafc` canv
 
 To eliminate overlapping micro-labs and unify end-to-end security narratives, the 9 legacy labs consolidate into **4 Workbench Workbenches**:
 
-| Workbench | Route (`new-lab.0trust.dev/*`) | Repository | Consolidates Legacy Labs | Core Narrative |
+| Workbench | Route (`lab.0trust.dev/*`) | Repository | Consolidates Legacy Labs | Core Narrative |
 | :--- | :--- | :--- | :--- | :--- |
 | **Agentic AI Workbench · Agentic AI & MCP Security Gateway** | `/agentic-ai` | `c2pig/0trust-agentic-ai-security` | Lab 2 (`agentic-transaction`) + Lab 3 (`secops-resilience`) | OBO delegation vs. static PATs, indirect prompt injection & tool rug-pull defense, 3-Level Kill Switch, and live gateway forensics |
 | **Workforce Identity Workbench · Workforce Identity & Zero Standing Privilege** | `/workforce-identity` | `c2pig/0trust-workforce-identity` | Lab 1 (`workforce-journey`) + Lab 9 (`resilience-tabletop`) | SCIM 2.0 JML & SoD, 15m JIT PAM elevation, CAEP Universal Logout, and break-glass continuity |
@@ -67,8 +67,8 @@ The strict `$0/mo` constraint is replaced by a **`< $10/mo` hard budget ceiling*
 ## 6. Strangler-Fig Retirement Plan (Phases 1–4)
 
 1. **Phase 1 (Baseline Complete) + Phase 1.5 (Incremental Real 7-Plane Infra Upgrade):**
-   - *Phase 1 Baseline (Merged):* `c2pig/0trust-agentic-ai-security` deployed at `new-lab.0trust.dev/agentic-ai` with Cloudflare Access (`Okta temp-security-pass`), `0trust-lab-router` (`CLOUD_RUN_ORIGIN_AGENTIC_AI`), Split-View SPA, and 4 Broken-by-Default Missions. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
+   - *Phase 1 Baseline (Merged):* `c2pig/0trust-agentic-ai-security` deployed at `lab.0trust.dev/agentic-ai` with Cloudflare Access (`Okta temp-security-pass`), `0trust-lab-router` (`CLOUD_RUN_ORIGIN_AGENTIC_AI`), Split-View SPA, and 4 Broken-by-Default Missions. Legacy `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched.
    - *Phase 1.5 (Next):* Upgrade `c2pig/0trust-agentic-ai-security` in place (zero breaking changes to edge routing, Cloudflare Access, or public `/api/agentic-ai/*` contract) to the real 7-plane architecture in [`AGENTIC_AI_SECURITY.md`](AGENTIC_AI_SECURITY.md) (Cloudflare AI Gateway → Vertex AI `Gemini 2.5 Flash` + Model Armor, GCP Cloud KMS ES256 signing, Firestore `mcp_registry`, OPA/Rego WASM, signed OpenID CAEP SETs, and IAM-locked `zerotrust-mcp-gateway` + `zerotrust-mcp-erp-server`).
-2. **Phase 2:** Build and ship **Workforce Identity Workbench** & **DevSecOps & Supply Chain Workbench** at `new-lab.0trust.dev/*` per [`WORKBENCHES_2_3_4_ARCHITECTURE.md`](WORKBENCHES_2_3_4_ARCHITECTURE.md), plus `new.0trust.dev` public Executive Architecture Story and `new-lab.0trust.dev/` landing page.
-3. **Phase 3:** Build and ship **SASE, Data & SecOps Workbench** at `new-lab.0trust.dev/*` per [`WORKBENCHES_2_3_4_ARCHITECTURE.md`](WORKBENCHES_2_3_4_ARCHITECTURE.md) (including GCP Cloud DLP + Tines Free SOAR webhook with fallback) and run full end-to-end validation across all 4 Workbenches.
-4. **Phase 4 (Cutover & Retirement):** Point `0trust.dev` → `new.0trust.dev` and `lab.0trust.dev` → `new-lab.0trust.dev` (with 301 redirects from legacy lab slugs to their consolidated Workbenches), then archive legacy `0trust-lab-*` repos.
+2. **Phase 2:** Build and ship **Workforce Identity Workbench** & **DevSecOps & Supply Chain Workbench** at `lab.0trust.dev/*` per [`WORKBENCHES_2_3_4_ARCHITECTURE.md`](WORKBENCHES_2_3_4_ARCHITECTURE.md), plus `0trust.dev` public Executive Architecture Story and `lab.0trust.dev/` landing page.
+3. **Phase 3:** Build and ship **SASE, Data & SecOps Workbench** at `lab.0trust.dev/*` per [`WORKBENCHES_2_3_4_ARCHITECTURE.md`](WORKBENCHES_2_3_4_ARCHITECTURE.md) (including GCP Cloud DLP + Tines Free SOAR webhook with fallback) and run full end-to-end validation across all 4 Workbenches.
+4. **Phase 4 (Cutover & Retirement):** Cutover (completed): `lab.0trust.dev` now serves the workbenches and the legacy labs live on `old-lab.0trust.dev`; (with 301 redirects from legacy lab slugs to their consolidated Workbenches), then archive legacy `0trust-lab-*` repos.

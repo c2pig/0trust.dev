@@ -5,8 +5,7 @@ workers_dev = false
 
 routes = [
   { pattern = "lab.0trust.dev/*", zone_name = "0trust.dev" },
-  { pattern = "old-lab.0trust.dev/*", zone_name = "0trust.dev" },
-  { pattern = "new-lab.0trust.dev/*", zone_name = "0trust.dev" }
+  { pattern = "old-lab.0trust.dev/*", zone_name = "0trust.dev" }
 ]
 
 # Per-lab GCP Cloud Run API origins for incremental cutover.

@@ -1,7 +1,6 @@
 const DEFAULT_ALLOWED_FORWARDED_HOSTS = new Set<string>([
   'lab.0trust.dev',
-  'old-lab.0trust.dev',
-  'new-lab.0trust.dev'
+  'old-lab.0trust.dev'
 ]);
 
 const STRICT_HOST_PATTERN = /^[a-z0-9.-]+(:\d{1,5})?$/;

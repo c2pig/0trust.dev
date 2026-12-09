@@ -4,8 +4,7 @@
  */
 export const LAB_HOSTS = {
   lab: 'lab.0trust.dev',
-  oldLab: 'old-lab.0trust.dev',
-  newLab: 'new-lab.0trust.dev'
+  oldLab: 'old-lab.0trust.dev'
 } as const;
 
 export type LabRouteSet = 'legacy' | 'workbench';
@@ -13,8 +12,7 @@ export type LabRouteSet = 'legacy' | 'workbench';
 /** Each hostname serves exactly one route set. */
 export const LAB_HOST_ROUTE_SETS: Readonly<Record<string, LabRouteSet>> = {
   [LAB_HOSTS.lab]: 'workbench',
-  [LAB_HOSTS.oldLab]: 'legacy',
-  [LAB_HOSTS.newLab]: 'workbench'
+  [LAB_HOSTS.oldLab]: 'legacy'
 };
 
 export function routeSetForHost(hostname: string): LabRouteSet {

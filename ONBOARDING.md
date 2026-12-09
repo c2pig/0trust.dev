@@ -116,7 +116,7 @@ When releasing a new package version:
 5. Configure repository secrets (`NPM_PACKAGES_TOKEN`, `MANAGED_INFRA_READ_TOKEN`, Cloudflare/GCP WIF deploy secrets) and set `run_terraform_validate: true` in `.github/workflows/ci.yml`.
 6. Create `0trust.dev/docs/labs/<slug>.md` and update `0trust.dev/docs/ARCHITECTURE.md`.
 
-### 5b. Adding a `new-lab.0trust.dev` Workbench
+### 5b. Adding a `lab.0trust.dev` Workbench
 
 Each list below has one source of truth, so a workbench needs one entry in each:
 

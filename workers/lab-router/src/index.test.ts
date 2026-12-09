@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { buildNewLabRoutes, type Env } from './index.ts';
+import worker, { buildWorkbenchRoutes, type Env } from './index.ts';
 import { clearAccessJwksCache } from './accessJwt.ts';
 
 interface CapturedFetch {
@@ -1615,42 +1615,20 @@ describe('0trust-lab-router worker', () => {
   });
 
   describe('Workbench routing (lab.0trust.dev)', () => {
-    it('routes lab.0trust.dev/agentic-ai to the workbench Pages origin and /api/agentic-ai/* to Cloud Run', async () => {
+    it('routes lab.0trust.dev/agentic-ai to 0trust-agentic-ai-security.pages.dev and /api/agentic-ai/* to Cloud Run when set', async () => {
       const env: Env = {
         CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-ai-svc.a.run.app',
-        LAB_ROUTER_SECRET: 'lab-router-secret'
+        LAB_ROUTER_SECRET: 'workbench-router-secret'
       };
 
-      await worker.fetch(new Request('https://lab.0trust.dev/agentic-ai'), env);
-      assert.equal(captured?.url, 'https://0trust-agentic-ai-security.pages.dev/');
-
-      captured = null;
-      await worker.fetch(new Request('https://lab.0trust.dev/api/agentic-ai/state'), env);
-      assert.equal(captured?.url, 'https://agentic-ai-svc.a.run.app/api/agentic-ai/state');
-      assert.equal(new Headers(captured?.init.headers).get('x-forwarded-host'), 'lab.0trust.dev');
-    });
-
-    it('does not serve the legacy labs on lab.0trust.dev', async () => {
-      const res = await worker.fetch(new Request('https://lab.0trust.dev/data-byok'), {});
-      assert.equal(res.status, 404);
-    });
-  });
-
-  describe('Parallel routing (new-lab.0trust.dev)', () => {
-    it('routes new-lab.0trust.dev/agentic-ai to 0trust-agentic-ai-security.pages.dev and /api/agentic-ai/* to Cloud Run when set', async () => {
-      const env: Env = {
-        CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-ai-svc.a.run.app',
-        LAB_ROUTER_SECRET: 'new-lab-router-secret'
-      };
-
-      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/agentic-ai'), env);
+      const spaRes = await worker.fetch(new Request('https://lab.0trust.dev/agentic-ai'), env);
       assert.equal(spaRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://0trust-agentic-ai-security.pages.dev/');
 
       captured = null;
       const apiRes = await worker.fetch(
-        new Request('https://new-lab.0trust.dev/api/agentic-ai/state', {
+        new Request('https://lab.0trust.dev/api/agentic-ai/state', {
           headers: { 'X-Lab-Router-Secret': 'spoofed' }
         }),
         env
@@ -1658,23 +1636,23 @@ describe('0trust-lab-router worker', () => {
       assert.equal(apiRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://agentic-ai-svc.a.run.app/api/agentic-ai/state');
-      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'workbench-router-secret');
     });
 
-    it('routes new-lab.0trust.dev/workforce-identity to 0trust-workforce-identity.pages.dev and /api/workforce-identity/* to Cloud Run when set', async () => {
+    it('routes lab.0trust.dev/workforce-identity to 0trust-workforce-identity.pages.dev and /api/workforce-identity/* to Cloud Run when set', async () => {
       const env: Env = {
         CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://workforce-identity-svc.a.run.app',
-        LAB_ROUTER_SECRET: 'new-lab-router-secret'
+        LAB_ROUTER_SECRET: 'workbench-router-secret'
       };
 
-      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/workforce-identity'), env);
+      const spaRes = await worker.fetch(new Request('https://lab.0trust.dev/workforce-identity'), env);
       assert.equal(spaRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://0trust-workforce-identity.pages.dev/');
 
       captured = null;
       const apiRes = await worker.fetch(
-        new Request('https://new-lab.0trust.dev/api/workforce-identity/state', {
+        new Request('https://lab.0trust.dev/api/workforce-identity/state', {
           headers: { 'X-Lab-Router-Secret': 'spoofed' }
         }),
         env
@@ -1682,23 +1660,23 @@ describe('0trust-lab-router worker', () => {
       assert.equal(apiRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://workforce-identity-svc.a.run.app/api/workforce-identity/state');
-      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'workbench-router-secret');
     });
 
-    it('routes new-lab.0trust.dev/devsecops-supply-chain to 0trust-devsecops-supply-chain.pages.dev and /api/devsecops-supply-chain/* to Cloud Run when set', async () => {
+    it('routes lab.0trust.dev/devsecops-supply-chain to 0trust-devsecops-supply-chain.pages.dev and /api/devsecops-supply-chain/* to Cloud Run when set', async () => {
       const env: Env = {
         CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN: 'https://devsecops-svc.a.run.app',
-        LAB_ROUTER_SECRET: 'new-lab-router-secret'
+        LAB_ROUTER_SECRET: 'workbench-router-secret'
       };
 
-      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/devsecops-supply-chain'), env);
+      const spaRes = await worker.fetch(new Request('https://lab.0trust.dev/devsecops-supply-chain'), env);
       assert.equal(spaRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://0trust-devsecops-supply-chain.pages.dev/');
 
       captured = null;
       const apiRes = await worker.fetch(
-        new Request('https://new-lab.0trust.dev/api/devsecops-supply-chain/grc/signoff', {
+        new Request('https://lab.0trust.dev/api/devsecops-supply-chain/grc/signoff', {
           method: 'POST',
           headers: { 'X-Lab-Router-Secret': 'spoofed' }
         }),
@@ -1707,13 +1685,13 @@ describe('0trust-lab-router worker', () => {
       assert.equal(apiRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://devsecops-svc.a.run.app/api/devsecops-supply-chain/grc/signoff');
-      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'workbench-router-secret');
     });
 
     it('falls back to the Pages Functions origin for /api/devsecops-supply-chain/* while CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN is empty', async () => {
       const apiRes = await worker.fetch(
-        new Request('https://new-lab.0trust.dev/api/devsecops-supply-chain/state?session=s1'),
-        { CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN: '', LAB_ROUTER_SECRET: 'new-lab-router-secret' }
+        new Request('https://lab.0trust.dev/api/devsecops-supply-chain/state?session=s1'),
+        { CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN: '', LAB_ROUTER_SECRET: 'workbench-router-secret' }
       );
       assert.equal(apiRes.status, 200);
       assert.ok(captured);
@@ -1744,19 +1722,19 @@ describe('0trust-lab-router worker', () => {
       assert.equal(captured?.url, 'https://0trust-lab-devsecops-gatekeeper.pages.dev/');
     });
 
-    it('routes new-lab.0trust.dev/sase-data-secops to 0trust-sase-data-secops.pages.dev and /api/sase-data-secops/* to Cloud Run when set', async () => {
+    it('routes lab.0trust.dev/sase-data-secops to 0trust-sase-data-secops.pages.dev and /api/sase-data-secops/* to Cloud Run when set', async () => {
       const env: Env = {
         CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app',
-        LAB_ROUTER_SECRET: 'new-lab-router-secret'
+        LAB_ROUTER_SECRET: 'workbench-router-secret'
       };
-      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/sase-data-secops'), env);
+      const spaRes = await worker.fetch(new Request('https://lab.0trust.dev/sase-data-secops'), env);
       assert.equal(spaRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://0trust-sase-data-secops.pages.dev/');
 
       captured = null;
       const apiRes = await worker.fetch(
-        new Request('https://new-lab.0trust.dev/api/sase-data-secops/dlp/kyc', {
+        new Request('https://lab.0trust.dev/api/sase-data-secops/dlp/kyc', {
           method: 'POST',
           headers: { 'X-Lab-Router-Secret': 'spoofed' }
         }),
@@ -1765,31 +1743,31 @@ describe('0trust-lab-router worker', () => {
       assert.equal(apiRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://sase-svc.a.run.app/api/sase-data-secops/dlp/kyc');
-      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+      assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'workbench-router-secret');
     });
 
     it('falls back to the Pages Functions origin for /api/sase-data-secops/* while CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS is empty', async () => {
       const apiRes = await worker.fetch(
-        new Request('https://new-lab.0trust.dev/api/sase-data-secops/state?session=s1'),
-        { CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: '', LAB_ROUTER_SECRET: 'new-lab-router-secret' }
+        new Request('https://lab.0trust.dev/api/sase-data-secops/state?session=s1'),
+        { CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: '', LAB_ROUTER_SECRET: 'workbench-router-secret' }
       );
       assert.equal(apiRes.status, 200);
       assert.ok(captured);
       assert.equal(captured.url, 'https://0trust-sase-data-secops.pages.dev/api/sase-data-secops/state?session=s1');
     });
 
-    it('routes new-lab.0trust.dev/agent-federated-identity to its Pages project and /api/agent-federated-identity/* to Cloud Run when set, else the Pages fallback', async () => {
-      const env: Env = { CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: 'https://afi-svc.a.run.app', LAB_ROUTER_SECRET: 'new-lab-router-secret' };
-      const spaRes = await worker.fetch(new Request('https://new-lab.0trust.dev/agent-federated-identity'), env);
+    it('routes lab.0trust.dev/agent-federated-identity to its Pages project and /api/agent-federated-identity/* to Cloud Run when set, else the Pages fallback', async () => {
+      const env: Env = { CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: 'https://afi-svc.a.run.app', LAB_ROUTER_SECRET: 'workbench-router-secret' };
+      const spaRes = await worker.fetch(new Request('https://lab.0trust.dev/agent-federated-identity'), env);
       assert.equal(spaRes.status, 200);
       assert.equal(captured?.url, 'https://0trust-agent-federated-identity.pages.dev/');
       captured = null;
-      const apiRes = await worker.fetch(new Request('https://new-lab.0trust.dev/api/agent-federated-identity/agent/run', { method: 'POST', headers: { 'X-Lab-Router-Secret': 'spoofed' } }), env);
+      const apiRes = await worker.fetch(new Request('https://lab.0trust.dev/api/agent-federated-identity/agent/run', { method: 'POST', headers: { 'X-Lab-Router-Secret': 'spoofed' } }), env);
       assert.equal(apiRes.status, 200);
       assert.equal(captured?.url, 'https://afi-svc.a.run.app/api/agent-federated-identity/agent/run');
-      assert.equal(new Headers(captured!.init.headers).get('x-lab-router-secret'), 'new-lab-router-secret');
+      assert.equal(new Headers(captured!.init.headers).get('x-lab-router-secret'), 'workbench-router-secret');
       captured = null;
-      await worker.fetch(new Request('https://new-lab.0trust.dev/api/agent-federated-identity/state?session=s1'), { CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: '', LAB_ROUTER_SECRET: 'new-lab-router-secret' });
+      await worker.fetch(new Request('https://lab.0trust.dev/api/agent-federated-identity/state?session=s1'), { CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: '', LAB_ROUTER_SECRET: 'workbench-router-secret' });
       assert.equal(captured?.url, 'https://0trust-agent-federated-identity.pages.dev/api/agent-federated-identity/state?session=s1');
       captured = null;
       assert.equal((await worker.fetch(new Request('https://old-lab.0trust.dev/agent-federated-identity'), {})).status, 404);
@@ -1806,9 +1784,9 @@ describe('0trust-lab-router worker', () => {
       assert.equal(legacyHostNewSlug.status, 404);
     });
 
-    it('isolates new-lab.0trust.dev from legacy lab slugs and keeps old-lab.0trust.dev untouched', async () => {
+    it('isolates lab.0trust.dev from legacy lab slugs and keeps old-lab.0trust.dev untouched', async () => {
       const legacyOnNewHost = await worker.fetch(
-        new Request('https://new-lab.0trust.dev/workforce-journey'),
+        new Request('https://lab.0trust.dev/workforce-journey'),
         {}
       );
       assert.equal(legacyOnNewHost.status, 404);
@@ -1824,9 +1802,9 @@ describe('0trust-lab-router worker', () => {
       assert.equal(newLabOnLegacyHost.status, 404);
     });
 
-    it('proxies new-lab.0trust.dev/ and /assets/* to HUB_ORIGIN for the protected Consultant Hub', async () => {
+    it('proxies lab.0trust.dev/ and /assets/* to HUB_ORIGIN for the protected Consultant Hub', async () => {
       captured = null;
-      const rootRes = await worker.fetch(new Request('https://new-lab.0trust.dev/'), {
+      const rootRes = await worker.fetch(new Request('https://lab.0trust.dev/'), {
         HUB_ORIGIN: 'https://0trust.dev'
       });
       assert.equal(rootRes.status, 200);
@@ -1835,7 +1813,7 @@ describe('0trust-lab-router worker', () => {
 
       captured = null;
       const assetRes = await worker.fetch(
-        new Request('https://new-lab.0trust.dev/assets/index-abc.js'),
+        new Request('https://lab.0trust.dev/assets/index-abc.js'),
         { HUB_ORIGIN: 'https://0trust.dev' }
       );
       assert.equal(assetRes.status, 200);
@@ -1845,7 +1823,7 @@ describe('0trust-lab-router worker', () => {
   });
 });
 
-describe('new-lab workbench routes derived from the hub catalog', () => {
+describe('workbench routes derived from the hub catalog', () => {
   it('match the routes that used to be listed by hand in the router', () => {
     const env: Env = {
       CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-ai.run.app/',
@@ -1854,7 +1832,7 @@ describe('new-lab workbench routes derived from the hub catalog', () => {
       CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase.run.app',
       CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: 'https://agent-p2p.run.app'
     };
-    assert.deepEqual(buildNewLabRoutes(env), [
+    assert.deepEqual(buildWorkbenchRoutes(env), [
       { slug: 'agentic-ai', apiPrefix: '/api/agentic-ai', pagesOrigin: 'https://0trust-agentic-ai-security.pages.dev', cloudRunOrigin: 'https://agentic-ai.run.app' },
       { slug: 'workforce-identity', apiPrefix: '/api/workforce-identity', pagesOrigin: 'https://0trust-workforce-identity.pages.dev', cloudRunOrigin: undefined },
       { slug: 'devsecops-supply-chain', apiPrefix: '/api/devsecops-supply-chain', pagesOrigin: 'https://0trust-devsecops-supply-chain.pages.dev', cloudRunOrigin: 'https://devsecops.run.app' },

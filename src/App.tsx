@@ -6,7 +6,7 @@ import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { LabDirectoryPage } from './pages/LabDirectoryPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
-import { NewLabHubPage } from './pages/NewLabHubPage';
+import { WorkbenchHubPage } from './pages/WorkbenchHubPage';
 import { ContactModal } from './components/home/HomeModals';
 import './styles/workbench.css';
 import './styles/home.css';
@@ -34,7 +34,7 @@ function detectInitialRoute(): AppRoute {
 }
 
 function redirectToStandaloneLab(
-  route: Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'new-lab-hub'>
+  route: Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'workbench-hub'>
 ): void {
   const manifest = LIVE_LAB_MANIFESTS[route];
   if (!manifest) return;
@@ -57,7 +57,7 @@ export default function App() {
   useEffect(() => {
     if (!INTERNAL_ROUTES.has(route)) {
       redirectToStandaloneLab(
-        route as Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'new-lab-hub'>
+        route as Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'workbench-hub'>
       );
       return;
     }
@@ -76,7 +76,7 @@ export default function App() {
   const navigate = (nextRoute: AppRoute) => {
     if (!INTERNAL_ROUTES.has(nextRoute)) {
       redirectToStandaloneLab(
-        nextRoute as Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'new-lab-hub'>
+        nextRoute as Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'workbench-hub'>
       );
       return;
     }
@@ -108,8 +108,8 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (route === 'new-lab-hub') {
-    return <NewLabHubPage />;
+  if (route === 'workbench-hub') {
+    return <WorkbenchHubPage />;
   }
 
   return (

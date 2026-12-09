@@ -6,7 +6,7 @@ export const INTERNAL_ROUTES = new Set<AppRoute>([
   'home',
   'labs',
   'design-system',
-  'new-lab-hub'
+  'workbench-hub'
 ]);
 
 export interface LocationLike {
@@ -31,10 +31,10 @@ export function detectRouteFromLocation(loc: LocationLike): AppRoute {
 
   if (
     (isWorkbenchHostName(loc.hostname) && (path === '/' || path === '')) ||
-    routeParam === 'new-lab-hub' ||
-    hash === 'new-lab-hub'
+    routeParam === 'workbench-hub' ||
+    hash === 'workbench-hub'
   ) {
-    return 'new-lab-hub';
+    return 'workbench-hub';
   }
 
   if (
