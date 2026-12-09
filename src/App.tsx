@@ -20,6 +20,11 @@ function isLabHost(): boolean {
   return isLabHostName(window.location.hostname);
 }
 
+function isLocalHost(): boolean {
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1';
+}
+
 function detectInitialRoute(): AppRoute {
   return detectRouteFromLocation({
     hostname: window.location.hostname,
@@ -34,6 +39,11 @@ function redirectToStandaloneLab(
 ): void {
   const manifest = LIVE_LAB_MANIFESTS[route];
   if (!manifest) return;
+  if (!isLabHost() && !isLocalHost()) {
+    // Legacy labs live on a hidden host and are never linked from other pages.
+    window.location.href = `${LAB_ORIGIN}/`;
+    return;
+  }
   const target = resolveLabTargetUrl(manifest);
   const search =
     window.location.search ||

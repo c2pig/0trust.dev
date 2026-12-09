@@ -39,7 +39,7 @@ describe('routeUtils (Wave 3 canonical routes)', () => {
     );
   });
 
-  it('routes lab.0trust.dev/ to labs', () => {
+  it('routes lab.0trust.dev/ to the workbench hub', () => {
     assert.equal(
       detectRouteFromLocation({
         hostname: 'lab.0trust.dev',
@@ -47,7 +47,7 @@ describe('routeUtils (Wave 3 canonical routes)', () => {
         search: '',
         hash: ''
       }),
-      'labs'
+      'new-lab-hub'
     );
   });
 

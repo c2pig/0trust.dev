@@ -55,7 +55,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-workforce-journey',
     routePath: '/workforce-journey',
     apiPrefix: '/api/workforce-journey',
-    standaloneUrl: 'https://lab.0trust.dev/workforce-journey',
+    standaloneUrl: 'https://old-lab.0trust.dev/workforce-journey',
     localDevPort: 5174,
     archetype: 'A',
     seats: [
@@ -117,7 +117,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-agentic-transaction',
     routePath: '/agentic-transaction',
     apiPrefix: '/api/agentic-transaction',
-    standaloneUrl: 'https://lab.0trust.dev/agentic-transaction',
+    standaloneUrl: 'https://old-lab.0trust.dev/agentic-transaction',
     localDevPort: 5175,
     archetype: 'A+C',
     seats: [
@@ -167,7 +167,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-data-byok',
     routePath: '/data-byok',
     apiPrefix: '/api/data-byok',
-    standaloneUrl: 'https://lab.0trust.dev/data-byok',
+    standaloneUrl: 'https://old-lab.0trust.dev/data-byok',
     localDevPort: 5176,
     archetype: 'A',
     seats: [
@@ -209,7 +209,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-resilience-tabletop',
     routePath: '/resilience-tabletop',
     apiPrefix: '/api/resilience-tabletop',
-    standaloneUrl: 'https://lab.0trust.dev/resilience-tabletop',
+    standaloneUrl: 'https://old-lab.0trust.dev/resilience-tabletop',
     localDevPort: 5177,
     archetype: 'B',
     seats: [
@@ -248,7 +248,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-secops-resilience',
     routePath: '/secops-resilience',
     apiPrefix: '/api/secops-resilience',
-    standaloneUrl: 'https://lab.0trust.dev/secops-resilience',
+    standaloneUrl: 'https://old-lab.0trust.dev/secops-resilience',
     localDevPort: 5178,
     archetype: 'B+C',
     seats: [
@@ -299,7 +299,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-devsecops-gatekeeper',
     routePath: '/devsecops-gatekeeper',
     apiPrefix: '/api/devsecops-gatekeeper',
-    standaloneUrl: 'https://lab.0trust.dev/devsecops-gatekeeper',
+    standaloneUrl: 'https://old-lab.0trust.dev/devsecops-gatekeeper',
     localDevPort: 5179,
     archetype: 'C',
     seats: [
@@ -339,7 +339,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-sase-tunnel',
     routePath: '/sase-tunnel',
     apiPrefix: '/api/sase-tunnel',
-    standaloneUrl: 'https://lab.0trust.dev/sase-tunnel',
+    standaloneUrl: 'https://old-lab.0trust.dev/sase-tunnel',
     localDevPort: 5180,
     archetype: 'C',
     seats: [
@@ -379,7 +379,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-secops-soar',
     routePath: '/secops-soar',
     apiPrefix: '/api/secops-soar',
-    standaloneUrl: 'https://lab.0trust.dev/secops-soar',
+    standaloneUrl: 'https://old-lab.0trust.dev/secops-soar',
     localDevPort: 5181,
     archetype: 'B',
     seats: [
@@ -418,7 +418,7 @@ export const LIVE_LAB_MANIFESTS: Record<LabManifest['id'], LabManifest> = {
     repo: 'c2pig/0trust-lab-grc-compliance',
     routePath: '/grc-compliance',
     apiPrefix: '/api/grc-compliance',
-    standaloneUrl: 'https://lab.0trust.dev/grc-compliance',
+    standaloneUrl: 'https://old-lab.0trust.dev/grc-compliance',
     localDevPort: 5182,
     archetype: 'D',
     seats: [
