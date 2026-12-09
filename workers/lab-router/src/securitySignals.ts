@@ -98,8 +98,12 @@ export function buildSecurityLogPayload(env: SecurityEnv, ev: SecurityEvent, now
 export function exportSecurityEvent(env: SecurityEnv, ctx: { waitUntil?: (p: Promise<unknown>) => void } | undefined, ev: SecurityEvent): void {
   const base = env.OTLP_ENDPOINT?.trim();
   if (!base || typeof ctx?.waitUntil !== 'function') return;
-  const url = `${base.replace(/\/$/, '')}/v1/logs`;
-  ctx.waitUntil(
-    fetch(url, { method: 'POST', headers: buildOtlpHeaders(env), body: JSON.stringify(buildSecurityLogPayload(env, ev)) }).catch(() => undefined)
-  );
+  try {
+    const url = `${base.replace(/\/$/, '')}/v1/logs`;
+    ctx.waitUntil(
+      fetch(url, { method: 'POST', headers: buildOtlpHeaders(env), body: JSON.stringify(buildSecurityLogPayload(env, ev)) }).catch(() => undefined)
+    );
+  } catch {
+    // A synchronous failure (bad endpoint string) must not reach the request path either.
+  }
 }
