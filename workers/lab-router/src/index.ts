@@ -21,6 +21,7 @@ import {
 } from './lease.ts';
 import { verifyTurnstileToken } from './turnstile.ts';
 import { type AccessJwtIdentity, verifyAccessJwt } from './accessJwt.ts';
+import { assessE2eBypass, exportSecurityEvent, turnstileOutcome } from './securitySignals.ts';
 
 export { LabLeaseDO };
 
@@ -39,6 +40,8 @@ export interface Env {
   LAB_ROUTER_SECRET?: string;
   OTLP_ENDPOINT?: string;
   OTLP_AUTH_HEADER?: string;
+  // Comma separated ASNs the E2E token is expected to come from (default 8075, GitHub-hosted runners on Azure).
+  E2E_EXPECTED_ASNS?: string;
   ENVIRONMENT?: string;
   HUB_ORIGIN?: string;
   LAB_LEASE?: DurableObjectNamespaceLike;
@@ -279,7 +282,8 @@ async function handleLeaseEndpoint(
   request: Request,
   incomingUrl: URL,
   env: Env,
-  routes: LabRouteTarget[]
+  routes: LabRouteTarget[],
+  ctx?: ExecutionContextLike
 ): Promise<Response | null> {
   const match = incomingUrl.pathname.match(/^\/api\/lease\/([a-z0-9-]+)\/(status|acquire|release)$/);
   if (!match) return null;
@@ -309,6 +313,11 @@ async function handleLeaseEndpoint(
   const siteKey = env.TURNSTILE_SITE_KEY?.trim() || '';
   // The verified E2E service token never sees the lease screen: report the gate as disabled
   // so page loads render the lab directly (API calls already skip the lease below).
+  if (gated && isE2eToken) {
+    // The E2E token skipped the lease screen on a gated lab: record how it was used (CI run id, network).
+    const a = assessE2eBypass(request, env);
+    exportSecurityEvent(env, ctx, { name: 'e2e.bypass', outcome: 'lease_skipped', severity: a.severity, lab: labSlug, path: incomingUrl.pathname, attrs: { ...a.attrs, 'e2e.surface': 'lease_status' } });
+  }
   if (!gated || isE2eToken) {
     return jsonResponse({
       enabled: false,
@@ -374,6 +383,8 @@ async function handleLeaseEndpoint(
       expectedHostname
     });
 
+    const ts = turnstileOutcome(turnstileRes);
+    exportSecurityEvent(env, ctx, { name: 'turnstile.lease', outcome: ts.outcome, reason: ts.reason, severity: ts.outcome === 'pass' ? 'info' : 'warn', lab: labSlug, path: incomingUrl.pathname });
     if (!turnstileRes.ok) {
       return jsonResponse(
         {
@@ -478,7 +489,7 @@ export default {
       });
     }
 
-    const leaseResponse = await handleLeaseEndpoint(request, incomingUrl, env, routes);
+    const leaseResponse = await handleLeaseEndpoint(request, incomingUrl, env, routes, ctx);
     if (leaseResponse) {
       return leaseResponse;
     }
@@ -545,8 +556,14 @@ export default {
         }
       );
       if (!consumeRes.ok) {
+        const reason = await consumeRes.clone().json().then((b) => String((b as { error?: string }).error ?? consumeRes.status), () => String(consumeRes.status));
+        exportSecurityEvent(env, ctx, { name: 'lease.denied', outcome: 'denied', reason: reason.toLowerCase(), severity: 'info', lab: resolved.route.slug, path: incomingUrl.pathname, attrs: { 'http.status_code': consumeRes.status } });
         return consumeRes;
       }
+    }
+    if (isE2eServiceToken && isApiPath(resolved.url.pathname) && isLabLeaseGated(resolved.route.slug, env)) {
+      const a = assessE2eBypass(request, env);
+      exportSecurityEvent(env, ctx, { name: 'e2e.bypass', outcome: 'lease_skipped', severity: a.severity, lab: resolved.route.slug, path: incomingUrl.pathname, attrs: { ...a.attrs, 'e2e.surface': 'api' } });
     }
     const sessionId = sanitizeSessionId(
       request.headers.get('X-Session-Id') || incomingUrl.searchParams.get('session')
