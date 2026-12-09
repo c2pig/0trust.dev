@@ -3,6 +3,8 @@ import { extractCookieValue } from './lease.ts';
 export interface AccessJwtIdentity {
   name: string;
   email: string | null;
+  /** Set for Access service tokens (the token's client id); absent for interactive users. */
+  commonName?: string;
 }
 
 interface AccessJwtHeader {
@@ -16,6 +18,7 @@ interface AccessJwtPayload {
   exp?: unknown;
   nbf?: unknown;
   email?: unknown;
+  common_name?: unknown;
   name?: unknown;
   custom?: unknown;
 }
@@ -213,5 +216,9 @@ export async function verifyAccessJwt(
     return null;
   }
 
-  return resolveDisplayName(payload);
+  const identity: AccessJwtIdentity = resolveDisplayName(payload);
+  if (typeof payload.common_name === 'string' && payload.common_name.trim()) {
+    identity.commonName = payload.common_name.trim();
+  }
+  return identity;
 }

@@ -28,6 +28,8 @@ TURNSTILE_SITE_KEY = "0x4AAAAAAGVF1oWC5CsFWn-J"
 # Comma-separated lab slugs (or "all") requiring Turnstile + 5-minute single-session lease.
 # Active across all 9 standalone labs (TURNSTILE_SECRET_KEY provisioned on 0trust-lab-router).
 LEASE_GATED_LABS = "all"
+# Access service token for automated E2E tests (client id only, not a secret): a verified JWT from it skips the lease.
+E2E_SERVICE_TOKEN_CLIENT_ID = "5796cf65959479c10d49bd93d2fbe833.access"
 LEASE_DURATION_SECONDS = "300"
 LEASE_MAX_CALLS = "25"
 LEASE_DAILY_MAX_CALLS = "200"
