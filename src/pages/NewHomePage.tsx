@@ -205,8 +205,7 @@ export const NewHomePage: React.FC = () => {
                 See the architecture
               </a>
             </div>
-            <div className="ld-note">Free. Email code sign-up. The pass is removed after 12 hours.</div>
-          </div>
+                      </div>
           <div className="ld-hero-map" role="group" aria-label="The five workbenches">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <g stroke="var(--ld-border-strong)" strokeWidth="0.5" vectorEffect="non-scaling-stroke" fill="none">
@@ -247,8 +246,7 @@ export const NewHomePage: React.FC = () => {
         <section className="ld-band" id="workbenches" aria-labelledby="wb-title">
           <div className="ld-inner">
             <h2 id="wb-title">Workbenches and architecture</h2>
-            <p className="ld-lead">Pick a workbench to preview it. The diagram shows what runs behind it.</p>
-            <div className="ld-wb-grid" id="architecture">
+                        <div className="ld-wb-grid" id="architecture">
               <div className="ld-acc">
                 {ordered.map((w) => {
                   const open = view === 'workbench' && w.id === selected;
@@ -282,7 +280,7 @@ export const NewHomePage: React.FC = () => {
                             </div>
                           </div>
                           <ul className="ld-missions">
-                            {c.missions.map((m) => (
+                            {c.missions.slice(0, 3).map((m) => (
                               <li key={m}>{m}</li>
                             ))}
                           </ul>
@@ -311,50 +309,40 @@ export const NewHomePage: React.FC = () => {
                 </div>
                 <p className="ld-diagram-summary">{diagram.summary}</p>
                 <DiagramView diagram={diagram} />
-                <p className="ld-note">
-                  Read left to right: a request enters at the browser and edge, runs in the application,
-                  and uses cloud services. Dashed boxes are external services.
-                </p>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="ld-inner ld-overview" id="overview" aria-labelledby="overview-title">
+        <section className="ld-inner ld-closing" id="overview" aria-labelledby="overview-title">
           <div className="ld-overview-copy">
             <h2 id="overview-title">Overview</h2>
             <p>
-              An AI agent that holds a person’s credentials can reach everything that person can. These
-              workbenches show the controls that prevent it: scoped, short-lived identity, human approval
-              for risky steps, and a signed audit trail mapped to ISO 27001 and SOX. Each runs on real
-              cloud services, and you can play both the operator and the defender.
+              An agent that holds a person’s credentials can reach everything that person can. These
+              workbenches show the controls that stop it: scoped, short-lived identity, human approval
+              for risky steps, and a signed audit trail mapped to ISO 27001 and SOX.
             </p>
-            <a className="ld-link" href={ARCHITECTURE_URL} target="_blank" rel="noopener noreferrer">
-              Read the architecture <ArrowRight size={16} aria-hidden="true" />
-            </a>
-          </div>
-          <div className="ld-facts">
-            {FACTS.map((f) => (
-              <div key={f.label} className="ld-fact">
-                <strong>{f.value}</strong>
-                <span>{f.label}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="ld-pass" aria-labelledby="pass-title">
-          <div className="ld-inner ld-pass-inner">
-            <div>
-              <h2 id="pass-title">Get a 12-hour pass</h2>
-              <p>
-                {PASS_STEPS.map((st) => st.title + ' ' + st.text).join('  ')}
-              </p>
+            <div className="ld-facts-inline">
+              {FACTS.map((f) => (
+                <span key={f.label}>
+                  <strong>{f.value}</strong> {f.label}
+                </span>
+              ))}
             </div>
+          </div>
+          <aside className="ld-pass" aria-labelledby="pass-title">
+            <h2 id="pass-title">Get a 12-hour pass</h2>
+            <ul>
+              {PASS_STEPS.map((st) => (
+                <li key={st.title}>
+                  <strong>{st.title}</strong> {st.text}
+                </li>
+              ))}
+            </ul>
             <a className="ld-btn ld-btn-accent ld-btn-lg" href={HUB_URL}>
               Get 12-hour pass
             </a>
-          </div>
+          </aside>
         </section>
       </main>
 
