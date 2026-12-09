@@ -270,6 +270,11 @@ function isAccessEnforcementEnabled(incomingUrl: URL, env: Env): boolean {
   );
 }
 
+function isE2eServiceIdentity(identity: AccessJwtIdentity | null, env: Env): boolean {
+  const e2eClientId = env.E2E_SERVICE_TOKEN_CLIENT_ID?.trim();
+  return Boolean(e2eClientId && identity?.commonName && identity.commonName === e2eClientId);
+}
+
 async function handleLeaseEndpoint(
   request: Request,
   incomingUrl: URL,
@@ -279,6 +284,7 @@ async function handleLeaseEndpoint(
   const match = incomingUrl.pathname.match(/^\/api\/lease\/([a-z0-9-]+)\/(status|acquire|release)$/);
   if (!match) return null;
 
+  let isE2eToken = false;
   if (isAccessEnforcementEnabled(incomingUrl, env)) {
     const identity = await verifyAccessJwt(request, env);
     if (!identity) {
@@ -290,6 +296,7 @@ async function handleLeaseEndpoint(
         401
       );
     }
+    isE2eToken = isE2eServiceIdentity(identity, env);
   }
 
   const [, labSlug, action] = match;
@@ -300,7 +307,9 @@ async function handleLeaseEndpoint(
 
   const gated = isLabLeaseGated(labSlug, env);
   const siteKey = env.TURNSTILE_SITE_KEY?.trim() || '';
-  if (!gated) {
+  // The verified E2E service token never sees the lease screen: report the gate as disabled
+  // so page loads render the lab directly (API calls already skip the lease below).
+  if (!gated || isE2eToken) {
     return jsonResponse({
       enabled: false,
       lab: labSlug,
@@ -507,10 +516,7 @@ export default {
     }
 
     // Enforce single-session lease & quota on API routes for lease-gated labs
-    const e2eClientId = env.E2E_SERVICE_TOKEN_CLIENT_ID?.trim();
-    const isE2eServiceToken = Boolean(
-      e2eClientId && verifiedIdentity?.commonName && verifiedIdentity.commonName === e2eClientId
-    );
+    const isE2eServiceToken = isE2eServiceIdentity(verifiedIdentity, env);
     if (
       isApiPath(resolved.url.pathname) &&
       isLabLeaseGated(resolved.route.slug, env) &&

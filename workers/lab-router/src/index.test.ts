@@ -1426,6 +1426,73 @@ describe('0trust-lab-router worker', () => {
       assert.equal((await call(userJwt)).status, 423);
       assert.equal(leaseConsumed, 2);
     });
+
+    it('reports the lease gate as disabled on page loads only for the verified E2E service token', async () => {
+      const keyPair = (await crypto.subtle.generateKey(
+        { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+        true,
+        ['sign', 'verify']
+      )) as CryptoKeyPair;
+      const publicJwk = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey;
+      globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === `https://${teamDomain}/cdn-cgi/access/certs`) {
+          return new Response(JSON.stringify({ keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        return new Response('{}', { status: 200 });
+      }) as typeof fetch;
+
+      const env: Env = {
+        CF_ACCESS_TEAM_DOMAIN: teamDomain,
+        CF_ACCESS_AUD: aud,
+        LEASE_GATED_LABS: 'all',
+        E2E_SERVICE_TOKEN_CLIENT_ID: 'e2e-client.access',
+        LAB_LEASE: {
+          idFromName: (name: string) => name,
+          get: () => ({
+            fetch: async () =>
+              new Response('{"state":"available","isOwner":false,"retryAfterSec":0}', {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+              })
+          })
+        } as unknown as Env['LAB_LEASE']
+      };
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const base = { iss: `https://${teamDomain}`, aud: [aud], exp: nowSec + 600 };
+      const e2eJwt = await signTestJwt(keyPair.privateKey, { ...base, common_name: 'e2e-client.access' });
+      const otherJwt = await signTestJwt(keyPair.privateKey, { ...base, common_name: 'other-client.access' });
+      const userJwt = await signTestJwt(keyPair.privateKey, { ...base, email: 'alice@example.com', name: 'Alice' });
+      const status = async (headers: Record<string, string>) => {
+        const res = await worker.fetch(
+          new Request('https://lab.0trust.dev/api/lease/sase-tunnel/status', { headers }),
+          env
+        );
+        return { code: res.status, body: (await res.json()) as Record<string, unknown> };
+      };
+
+      const e2e = await status({ 'Cf-Access-Jwt-Assertion': e2eJwt });
+      assert.equal(e2e.code, 200);
+      assert.equal(e2e.body.enabled, false);
+
+      for (const headers of [
+        { 'Cf-Access-Jwt-Assertion': otherJwt },
+        { 'Cf-Access-Jwt-Assertion': userJwt },
+        // Spoofed header values must not be honoured
+        { 'Cf-Access-Jwt-Assertion': userJwt, 'CF-Access-Client-Id': 'e2e-client.access' },
+        { 'Cf-Access-Jwt-Assertion': 'not.a.jwt' }
+      ]) {
+        const r = await status(headers);
+        if (r.code === 200) assert.equal(r.body.enabled, true);
+        else assert.equal(r.code, 401);
+      }
+      const noAuth = await status({});
+      assert.equal(noAuth.code, 401);
+    });
   });
 
   describe('LabManifest visibility & router retention', () => {
