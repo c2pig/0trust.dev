@@ -10,7 +10,7 @@ import {
   UserCheck
 } from 'lucide-react';
 import { WORKBENCH_CATALOG, type WorkbenchId } from '../contracts/workbenchCatalog';
-import '../styles/new-platform.css';
+import '../styles/workbench-hub.css';
 
 interface AuthMeResponse {
   authenticated?: boolean;
@@ -18,7 +18,7 @@ interface AuthMeResponse {
   email?: string | null;
 }
 
-export const NewLabHubPage: React.FC = () => {
+export const WorkbenchHubPage: React.FC = () => {
   const [userName, setUserName] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
@@ -73,7 +73,7 @@ export const NewLabHubPage: React.FC = () => {
         <div className="np-topbar-inner">
           <div className="np-brand">
             <span className="np-brand-mark">0T</span>
-            <span>new-lab.0trust.dev</span>
+            <span>lab.0trust.dev</span>
             <span className="np-brand-sub">Protected Security Consultant Hub</span>
           </div>
 
@@ -167,7 +167,7 @@ export const NewLabHubPage: React.FC = () => {
                         Workbench {wb.number} · {wb.title}
                       </div>
                       <div className="np-wb-route">
-                        new-lab.0trust.dev{wb.routePath} · {wb.controlPlaneClone}
+                        lab.0trust.dev{wb.routePath} · {wb.controlPlaneClone}
                       </div>
                     </div>
                     <span
@@ -262,7 +262,7 @@ export const NewLabHubPage: React.FC = () => {
         </section>
 
         <footer className="np-footer">
-          <span>new-lab.0trust.dev · Protected Consultant Hub</span>
+          <span>lab.0trust.dev · Protected Consultant Hub</span>
         </footer>
       </main>
     </div>

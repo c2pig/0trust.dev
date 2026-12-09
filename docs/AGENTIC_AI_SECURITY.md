@@ -1,7 +1,7 @@
 # Agentic AI & MCP Security Gateway Specification (`AGENTIC_AI_SECURITY.md`)
 
 > **Repository:** `c2pig/0trust-agentic-ai-security`  
-> **Route:** `https://new-lab.0trust.dev/agentic-ai` · **API Prefix:** `/api/agentic-ai/*`  
+> **Route:** `https://lab.0trust.dev/agentic-ai` · **API Prefix:** `/api/agentic-ai/*`  
 > **KV Prefix:** `lab:agentic:` (1h session TTL)
 
 ---
@@ -82,7 +82,7 @@ flowchart TB
   subgraph FrontDoor["Plane 1 · Edge Zero Trust Front Door (Already Merged)"]
     Entra["Microsoft Entra External ID (Email OTP)"]
     Okta["Okta Integrator (temp-security-pass · 12h)"]
-    CFA["Cloudflare Access (new-lab.0trust.dev · RS256)"]
+    CFA["Cloudflare Access (lab.0trust.dev · RS256)"]
     Router["0trust-lab-router Worker (JWKS + LabLeaseDO)"]
     Pages["Cloudflare Pages: 0trust-agentic-ai-security"]
     Entra --> Okta --> CFA --> Router --> Pages
@@ -145,6 +145,6 @@ flowchart TB
 | **Total** | Protected by `$5/$8` billing alerts + Turnstile + `200 calls/UTC day` KV cap | **`$1.60 – $4.70/mo`** |
 
 ### Compatibility with Merged Phase 1 Baseline
-- **Zero Impact / Keep Untouched:** Cloudflare Access (`new-lab.0trust.dev`), Okta 12h pass, GCP WIF allowlist, `0trust-lab-router` (`CLOUD_RUN_ORIGIN_AGENTIC_AI`), Cloudflare Pages SPA (`0trust-agentic-ai-security.pages.dev`), and the 5 public `/api/agentic-ai/*` endpoints.
+- **Zero Impact / Keep Untouched:** Cloudflare Access (`lab.0trust.dev`), Okta 12h pass, GCP WIF allowlist, `0trust-lab-router` (`CLOUD_RUN_ORIGIN_AGENTIC_AI`), Cloudflare Pages SPA (`0trust-agentic-ai-security.pages.dev`), and the 5 public `/api/agentic-ai/*` endpoints.
 - **Additive Evolution:** Keep `zerotrust-lab-agentic-ai` as the external Cloud Run entry (`agent-runtime` + Control Plane BFF) and add `services/mcp-gateway/`, `services/mcp-erp-server/`, `policies/mcp_gateway.rego`, GCP Cloud KMS, Cloudflare AI Gateway, and Vertex AI + Model Armor IAM bindings inside `c2pig/0trust-agentic-ai-security`.
-- **Pages Functions Fallback:** `functions/api/agentic-ai/[[route]].ts` remains a deterministic fallback only when `CLOUD_RUN_ORIGIN_AGENTIC_AI` is unset; production `new-lab.0trust.dev` routes directly to Cloud Run.
+- **Pages Functions Fallback:** `functions/api/agentic-ai/[[route]].ts` remains a deterministic fallback only when `CLOUD_RUN_ORIGIN_AGENTIC_AI` is unset; production `lab.0trust.dev` routes directly to Cloud Run.

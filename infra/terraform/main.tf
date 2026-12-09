@@ -111,16 +111,6 @@ resource "cloudflare_dns_record" "www" {
   comment = "www.0trust.dev origin (Cloudflare Pages)"
 }
 
-resource "cloudflare_dns_record" "new" {
-  zone_id = var.cloudflare_zone_id
-  name    = "new"
-  type    = "CNAME"
-  content = "${var.pages_project_name}.pages.dev"
-  proxied = true
-  ttl     = 1
-  comment = "new.0trust.dev public Executive Architecture Story (Cloudflare Pages)"
-}
-
 resource "cloudflare_dns_record" "lab" {
   zone_id = var.cloudflare_zone_id
   name    = "lab"
@@ -139,14 +129,4 @@ resource "cloudflare_dns_record" "old_lab" {
   proxied = true
   ttl     = 1
   comment = "old-lab.0trust.dev proxied origin for 0trust-lab-router Worker (old-lab.0trust.dev/*)"
-}
-
-resource "cloudflare_dns_record" "new_lab" {
-  zone_id = var.cloudflare_zone_id
-  name    = "new-lab"
-  type    = "CNAME"
-  content = "${var.pages_project_name}.pages.dev"
-  proxied = true
-  ttl     = 1
-  comment = "new-lab.0trust.dev proxied origin for 0trust-lab-router Worker (new-lab.0trust.dev/*)"
 }

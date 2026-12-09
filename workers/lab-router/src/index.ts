@@ -93,9 +93,9 @@ const BASE_LAB_ROUTES: BaseLabRoute[] = Object.values(LIVE_LAB_MANIFESTS).map((m
   cloudRunEnvKey: cloudRunEnvKeyFor(manifest.id)
 }));
 
-// new-lab.0trust.dev workbenches come from the hub catalog: one catalog entry plus one
+// lab.0trust.dev workbenches come from the hub catalog: one catalog entry plus one
 // CLOUD_RUN_ORIGIN_<ID> var in wrangler.toml is all the router needs for a new workbench.
-const NEW_LAB_ROUTES: BaseLabRoute[] = WORKBENCH_CATALOG.map((workbench) => ({
+const WORKBENCH_ROUTES: BaseLabRoute[] = WORKBENCH_CATALOG.map((workbench) => ({
   slug: workbench.id,
   apiPrefix: `/api/${workbench.id}`,
   pagesOrigin: pagesOriginFor(workbench.repo),
@@ -119,8 +119,8 @@ export function buildLabRoutes(env: Env = {}): LabRouteTarget[] {
   }));
 }
 
-export function buildNewLabRoutes(env: Env = {}): LabRouteTarget[] {
-  return NEW_LAB_ROUTES.map(({ slug, apiPrefix, pagesOrigin, cloudRunEnvKey }) => ({
+export function buildWorkbenchRoutes(env: Env = {}): LabRouteTarget[] {
+  return WORKBENCH_ROUTES.map(({ slug, apiPrefix, pagesOrigin, cloudRunEnvKey }) => ({
     slug,
     apiPrefix,
     pagesOrigin,
@@ -476,7 +476,7 @@ export default {
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
     const routes =
       routeSetForHost(incomingUrl.hostname) === 'workbench'
-        ? buildNewLabRoutes(env)
+        ? buildWorkbenchRoutes(env)
         : buildLabRoutes(env);
 
     if (incomingUrl.pathname === '/api/auth/me') {

@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { buildLogsPayload, normalizeAccessEvent, normalizeOktaEvent, pseudonym, run } from '../scripts/telemetry/signin-poller.mjs';
 
 const SALT = 'test-salt';
-const accessRow = { created_at: '2026-12-09T10:00:00Z', ray_id: 'abc123', app_domain: 'new-lab.0trust.dev', connection: 'okta', action: 'login', allowed: true, user_email: 'Kok@Example.com', ip_address: '203.0.113.9' };
+const accessRow = { created_at: '2026-12-09T10:00:00Z', ray_id: 'abc123', app_domain: 'lab.0trust.dev', connection: 'okta', action: 'login', allowed: true, user_email: 'Kok@Example.com', ip_address: '203.0.113.9' };
 const oktaEvent = { uuid: 'u-1', published: '2026-12-09T10:01:00.000Z', eventType: 'user.session.start', outcome: { result: 'FAILURE', reason: 'INVALID_CREDENTIALS' }, actor: { alternateId: 'kok@example.com' }, client: { ipAddress: '198.51.100.7', geographicalContext: { country: 'Malaysia' } }, target: [{ type: 'AppInstance', displayName: 'Cloudflare Access' }] };
 
 describe('sign-in poller', () => {
@@ -16,7 +16,7 @@ describe('sign-in poller', () => {
   it('normalizes Access and Okta events without email or ip', () => {
     const a = normalizeAccessEvent(accessRow, SALT);
     assert.equal(a.outcome, 'success');
-    assert.equal(a.app, 'new-lab.0trust.dev');
+    assert.equal(a.app, 'lab.0trust.dev');
     const o = normalizeOktaEvent(oktaEvent, SALT);
     assert.equal(o.outcome, 'failure');
     assert.equal(o.country, 'Malaysia');

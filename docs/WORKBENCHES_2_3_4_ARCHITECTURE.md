@@ -1,7 +1,7 @@
 # Workbenches 2, 3 & 4 — Detailed Infrastructure & Split-View Architectures
 
 > **Shared Standard Across All 4 Workbenches:**
-> - **Parallel Routes:** `https://new-lab.0trust.dev/<workbench>` (existing `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched).
+> - **Parallel Routes:** `https://lab.0trust.dev/<workbench>` (existing `0trust.dev` and `lab.0trust.dev/*` remain 100% untouched).
 > - **UX Contract:** Adaptive Split View (`Op/Eng Task Screen` left → Good + Bad events → `In-App Product-Clone Control Plane` right), 4 Broken-by-Default Missions with Dual Assertions (`Bad Blocked ✅` AND `Good Allowed ✅`), zero self-triggers in Control Plane, and `@c2pig/lab-shell` tokens.
 > - **Real Service Boundary Rule:** Use real cloud/SaaS APIs for **stateless cryptographic, inspection, or webhook primitives** (GCP Cloud KMS, GCP Cloud DLP, Cloudflare R2 Object Lock, Tines Free webhooks, optional Sigstore Rekor), while keeping **stateful per-session controls** (SCIM directory, SoD rules, OPA Rego patches, per-session SASE/DNS policies, 2-of-2 quorum) isolated in Cloud Run + Firestore (`1h TTL`) so concurrent visitors never collide.
 > - **Combined Budget (All 4 Workbenches):** **`< $10/mo` total** (all Cloud Run services scale to zero `min_instance_count = 0`; shared Cloud KMS keyring, Firestore Native, Cloudflare Access/Pages/Workers, and Grafana Cloud OTLP).
@@ -10,14 +10,14 @@
 
 ## 1. Workbench 2 · Workforce Identity & Zero Standing Privilege
 
-- **Repository:** `c2pig/0trust-workforce-identity` · **Route:** `https://new-lab.0trust.dev/workforce-identity`
+- **Repository:** `c2pig/0trust-workforce-identity` · **Route:** `https://lab.0trust.dev/workforce-identity`
 - **Consolidates:** Legacy Lab 1 (`workforce-journey`) + Legacy Lab 9 (`resilience-tabletop`)
 - **Product-Clone Control Plane:** **Okta Identity Threat Protection & System Log + Out-of-Band 2-of-2 FIDO2 Break-Glass Vault**
 
 ```mermaid
 flowchart TB
   subgraph Edge["Plane 1 · Edge Zero Trust Front Door"]
-    Router["0trust-lab-router (new-lab.0trust.dev/workforce-identity)<br/>Cloudflare Access RS256 + X-Verified-User-*"]
+    Router["0trust-lab-router (lab.0trust.dev/workforce-identity)<br/>Cloudflare Access RS256 + X-Verified-User-*"]
     SPA["Cloudflare Pages: 0trust-workforce-identity<br/>Left: FinCore ERP + SRE Failover Task Screen<br/>Right: Okta System Log / ITP + 2-of-2 Break-Glass Vault"]
     Router --> SPA
   end
@@ -58,14 +58,14 @@ flowchart TB
 
 ## 2. Workbench 3 · Cloud-Native DevSecOps & Continuous GRC
 
-- **Repository:** `c2pig/0trust-devsecops-supply-chain` · **Route:** `https://new-lab.0trust.dev/devsecops-supply-chain`
+- **Repository:** `c2pig/0trust-devsecops-supply-chain` · **Route:** `https://lab.0trust.dev/devsecops-supply-chain`
 - **Consolidates:** Legacy Lab 4 (`devsecops-gatekeeper`) + Legacy Lab 8 (`grc-compliance`)
 - **Product-Clone Control Plane:** **Aikido AppSec + OPA Admission Gate + Vanta/Drata Continuous Compliance Workbench**
 
 ```mermaid
 flowchart TB
   subgraph Edge["Plane 1 · Edge Zero Trust Front Door"]
-    Router["0trust-lab-router (new-lab.0trust.dev/devsecops-supply-chain)<br/>Cloudflare Access RS256 + X-Verified-User-*"]
+    Router["0trust-lab-router (lab.0trust.dev/devsecops-supply-chain)<br/>Cloudflare Access RS256 + X-Verified-User-*"]
     SPA["Cloudflare Pages: 0trust-devsecops-supply-chain<br/>Left: GitHub PR Runner + Multi-Cloud Config Console<br/>Right: Aikido/OPA Admission + Vanta/Drata GRC Matrix"]
     Router --> SPA
   end
@@ -107,14 +107,14 @@ flowchart TB
 
 ## 3. Workbench 4 · SASE, Data Security & SecOps SOAR
 
-- **Repository:** `c2pig/0trust-sase-data-secops` · **Route:** `https://new-lab.0trust.dev/sase-data-secops`
+- **Repository:** `c2pig/0trust-sase-data-secops` · **Route:** `https://lab.0trust.dev/sase-data-secops`
 - **Consolidates:** Legacy Lab 5 (`sase-tunnel`) + Legacy Lab 6 (`secops-soar`) + Legacy Lab 7 (`data-byok`)
 - **Product-Clone Control Plane:** **Cloudflare One (Access + DNS) + AWS KMS / Cloud DLP Vault + Splunk ES & Tines SOAR Storyboard**
 
 ```mermaid
 flowchart TB
   subgraph Edge["Plane 1 · Edge Zero Trust Front Door"]
-    Router["0trust-lab-router (new-lab.0trust.dev/sase-data-secops)<br/>Cloudflare Access RS256 + X-Verified-User-*"]
+    Router["0trust-lab-router (lab.0trust.dev/sase-data-secops)<br/>Cloudflare Access RS256 + X-Verified-User-*"]
     SPA["Cloudflare Pages: 0trust-sase-data-secops<br/>Left: Remote Browser/WARP + KYC/BI Portal + External Actor<br/>Right: Cloudflare One + Cloud DLP/KMS Vault + Splunk/Tines SOAR"]
     Router --> SPA
   end
@@ -164,7 +164,7 @@ All 4 Workbenches share the same core cloud foundation:
 
 | Shared Platform Resource | Used By | Est. Monthly Cost |
 | :--- | :--- | :---: |
-| **Cloudflare Pages, Workers (`0trust-lab-router`), Access, AI Gateway, R2 WORM** | All 4 Workbenches + `new.0trust.dev` | `$0.00` |
+| **Cloudflare Pages, Workers (`0trust-lab-router`), Access, AI Gateway, R2 WORM** | All 4 Workbenches + `0trust.dev` | `$0.00` |
 | **GCP Cloud Run (scale-to-zero `min=0` services)** | W1 (3), W2 (2), W3 (1), W4 (1) | `$0.00 – $1.20` |
 | **GCP Cloud KMS (1 shared keyring, 1–2 ECDSA P-256 keys)** | W1, W2, W3, W4 | `~$0.15` |
 | **GCP Sensitive Data Protection (Cloud DLP API, `<= 1 GiB/mo` free)** | W4 | `$0.00` |

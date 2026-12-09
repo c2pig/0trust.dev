@@ -111,8 +111,8 @@
   <!-- UNIFIED EDGE ROUTER & MIDDLEWARE BUS                                   -->
   <!-- ====================================================================== -->
   <rect x="40" y="378" width="1120" height="68" rx="10" fill="#0f172a" />
-  <text x="64" y="402" fill="#ffffff" font-size="13.5" font-weight="700">Edge Router &amp; Observability Bus: 0trust-lab-router (lab.0trust.dev/* + new-lab.0trust.dev/*) + Hono / Edge Middleware</text>
-  <text x="64" y="422" fill="#94a3b8" font-size="10.5">Splits SPA (/{slug}/* → *.pages.dev + Service Token), Hub (/ → new.0trust.dev / new-lab.0trust.dev) &amp; /api/* (→ *.run.app) · CF Access + /api/auth/me · OTLP</text>
+  <text x="64" y="402" fill="#ffffff" font-size="13.5" font-weight="700">Edge Router &amp; Observability Bus: 0trust-lab-router (lab.0trust.dev/* + lab.0trust.dev/*) + Hono / Edge Middleware</text>
+  <text x="64" y="422" fill="#94a3b8" font-size="10.5">Splits SPA (/{slug}/* → *.pages.dev + Service Token), Hub (/ → 0trust.dev / lab.0trust.dev) &amp; /api/* (→ *.run.app) · CF Access + /api/auth/me · OTLP</text>
   <rect x="64" y="428" width="292" height="14" rx="3" fill="#1e293b" />
   <text x="70" y="438" fill="#cbd5e1" font-size="8.5" font-family="monospace">repo: c2pig/0trust.dev · workers/lab-router/</text>
   <rect x="978" y="396" width="160" height="28" rx="5" fill="#10b981" />
@@ -234,42 +234,42 @@
   <text x="812" y="922" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust.dev · scripts/ &amp; packages/</text>
 
   <!-- ====================================================================== -->
-  <!-- NEW-LAB WORKBENCHES (PARALLEL ROLLOUT · new-lab.0trust.dev)             -->
+  <!-- WORKBENCHES (SERVED ON · lab.0trust.dev)             -->
   <!-- ====================================================================== -->
   <rect x="40" y="964" width="1120" height="150" rx="12" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5" />
   <rect x="60" y="978" width="560" height="22" rx="4" fill="#f5f3ff" />
-  <text x="72" y="993" fill="#6d28d9" font-size="11" font-weight="700" letter-spacing="0.5">NEW-LAB WORKBENCHES · PARALLEL ROLLOUT VIA new-lab.0trust.dev/* (SAME ROUTER, NEW_LAB_ROUTES)</text>
+  <text x="72" y="993" fill="#6d28d9" font-size="11" font-weight="700" letter-spacing="0.5">WORKBENCHES · SERVED ON lab.0trust.dev/* (WORKBENCH_ROUTES)</text>
   <rect x="800" y="978" width="340" height="22" rx="4" fill="#ede9fe" />
   <text x="810" y="993" fill="#5b21b6" font-size="9.5" font-weight="600" font-family="monospace">legacy labs 1-9 above are unchanged</text>
   <line x1="600" y1="1004" x2="600" y2="1016" stroke="#7c3aed" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-blue)" />
   <rect x="60" y="1018" width="255" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="70" y="1038" fill="#0f172a" font-size="11" font-weight="700">Workbench 1: Agentic AI Security</text>
   <text x="70" y="1054" fill="#475569" font-size="9">Split-View: AI Agent ↔ MCP Gateway</text>
-  <text x="70" y="1070" fill="#7c3aed" font-size="8.5" font-family="monospace">new-lab.0trust.dev/agentic-ai</text>
+  <text x="70" y="1070" fill="#7c3aed" font-size="8.5" font-family="monospace">lab.0trust.dev/agentic-ai</text>
   <rect x="70" y="1078" width="235" height="16" rx="3" fill="#e2e8f0" />
   <text x="74" y="1089" fill="#334155" font-size="8" font-weight="600" font-family="monospace">repo: c2pig/0trust-agentic-ai-security</text>
   <rect x="335" y="1018" width="255" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="345" y="1038" fill="#0f172a" font-size="11" font-weight="700">Workforce Identity</text>
   <text x="345" y="1054" fill="#475569" font-size="9">Split-View: ERP &amp; SRE ↔ Okta ITP</text>
-  <text x="345" y="1070" fill="#7c3aed" font-size="8.5" font-family="monospace">new-lab.0trust.dev/workforce-identity</text>
+  <text x="345" y="1070" fill="#7c3aed" font-size="8.5" font-family="monospace">lab.0trust.dev/workforce-identity</text>
   <rect x="345" y="1078" width="235" height="16" rx="3" fill="#e2e8f0" />
   <text x="349" y="1089" fill="#334155" font-size="8" font-weight="600" font-family="monospace">repo: c2pig/0trust-workforce-identity</text>
   <rect x="610" y="1018" width="255" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="620" y="1038" fill="#0f172a" font-size="11" font-weight="700">Workbench 3: DevSecOps &amp; Supply Chain</text>
   <text x="620" y="1054" fill="#475569" font-size="9">OPA WASM · KMS ES256 · Rekor · 409 gate</text>
-  <text x="620" y="1070" fill="#7c3aed" font-size="8.5" font-family="monospace">new-lab.0trust.dev/devsecops-supply-chain</text>
+  <text x="620" y="1070" fill="#7c3aed" font-size="8.5" font-family="monospace">lab.0trust.dev/devsecops-supply-chain</text>
   <rect x="620" y="1078" width="235" height="16" rx="3" fill="#e2e8f0" />
   <text x="624" y="1089" fill="#334155" font-size="8" font-weight="600" font-family="monospace">repo: c2pig/0trust-devsecops-supply-chain</text>
   <rect x="885" y="1018" width="255" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="895" y="1038" fill="#0f172a" font-size="11" font-weight="700">Workbench 4: SASE, Data &amp; SecOps</text>
   <text x="895" y="1054" fill="#475569" font-size="9">WARP/DNS · Cloud DLP · BYOK · Sigma/Tines</text>
-  <text x="895" y="1070" fill="#7c3aed" font-size="8.5" font-family="monospace">new-lab.0trust.dev/sase-data-secops</text>
+  <text x="895" y="1070" fill="#7c3aed" font-size="8.5" font-family="monospace">lab.0trust.dev/sase-data-secops</text>
   <rect x="895" y="1078" width="235" height="16" rx="3" fill="#e2e8f0" />
   <text x="899" y="1089" fill="#334155" font-size="8" font-weight="600" font-family="monospace">repo: c2pig/0trust-sase-data-secops</text>
   <rect x="885" y="1112" width="255" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
   <text x="895" y="1132" fill="#0f172a" font-size="11" font-weight="700">Workbench 5: Agent Federated Identity</text>
   <text x="895" y="1148" fill="#475569" font-size="9">Broker RFC 8693 · KMS ES256 · signed ledger · ServiceNow</text>
-  <text x="895" y="1164" fill="#7c3aed" font-size="8.5" font-family="monospace">new-lab.0trust.dev/agent-federated-identity</text>
+  <text x="895" y="1164" fill="#7c3aed" font-size="8.5" font-family="monospace">lab.0trust.dev/agent-federated-identity</text>
   <rect x="895" y="1172" width="235" height="16" rx="3" fill="#e2e8f0" />
   <text x="899" y="1183" fill="#334155" font-size="8" font-weight="600" font-family="monospace">repo: c2pig/0trust-agent-federated-identity</text>
 </svg>

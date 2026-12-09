@@ -43,6 +43,11 @@ on:
         required: false
         type: string
         default: 'policies/'
+      forbid_lab_host_names:
+        description: 'Fail when new-lab, old-lab or new.0trust.dev appears anywhere in the repository (workbench repos)'
+        required: false
+        type: boolean
+        default: false
       run_terraform_validate:
         description: 'Whether to run Terraform format, pinning, and validate checks'
         required: false
@@ -90,6 +95,14 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+
+      - name: Guard against stray lab host names
+        if: ${{ inputs.forbid_lab_host_names }}
+        run: |
+          if git grep -nIiE 'new-lab|old-lab|new\.0trust\.dev' -- . ':!package-lock.json'; then
+            echo '::error::Stray new-lab, old-lab or new.0trust.dev reference. Workbenches live on lab.0trust.dev.'
+            exit 1
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
