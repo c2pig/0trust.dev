@@ -40,7 +40,7 @@ export const HomeDepartmentCard: React.FC<{ id: WorkbenchId }> = ({ id }) => {
       <span className="hub-ribbon">{c.department}</span>
       {c.firstPick && <span className="hub-first">Good first pick</span>}
       <h3>{c.title}</h3>
-      <Tags tags={c.tags} />
+      <Tags tags={c.tags.slice(0, 3)} />
       <p className="hub-one">{c.summary}</p>
       <div className="hub-card-foot">
         <a href={`${LAB_ORIGIN}/#${id}`}>Try it hands-on →</a>
