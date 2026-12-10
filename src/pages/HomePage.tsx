@@ -1,7 +1,7 @@
 import React from 'react';
 import { HUB_CONTENT, HUB_TRACKS } from '../contracts/hubContent';
-import { DepartmentMap, HomeDepartmentCard } from '../components/hub/DepartmentCards';
-import { HubFooter, HubHeader, HubStrip } from '../components/hub/HubChrome';
+import { DepartmentCarousel } from '../components/hub/DepartmentCards';
+import { HubFooter, HubHeader, HubStrip, LAB_ORIGIN } from '../components/hub/HubChrome';
 import '../styles/hub.css';
 
 export interface HomePageProps {
@@ -36,31 +36,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact }) => (
         />
       </section>
 
-      <DepartmentMap ids={HUB_TRACKS.flatMap((t) => t.workbenchIds)} />
+      <DepartmentCarousel ids={HUB_TRACKS.flatMap((t) => t.workbenchIds)} />
 
-      <nav className="hub-jump" id="tracks" aria-label="Tracks">
-        <span className="hub-eyebrow">Tracks</span>
-        {HUB_TRACKS.map((t) => (
-          <a key={t.letter} href={`#track-${t.letter.toLowerCase()}`}>
-            {t.title}
-          </a>
-        ))}
-      </nav>
-
-      {HUB_TRACKS.map((t) => (
-        <section key={t.letter} className="hub-track" id={`track-${t.letter.toLowerCase()}`}>
-          <div className="hub-track-head">
-            <span className="hub-eyebrow">Track {t.letter}</span>
-            <h2>{t.title}</h2>
-            <p>{t.blurb}</p>
-          </div>
-          <div className="hub-cards">
-            {t.workbenchIds.map((id) => (
-              <HomeDepartmentCard key={id} id={id} />
-            ))}
-          </div>
-        </section>
-      ))}
+      <aside className="hub-pass">
+        <span>
+          <b>Free 12-hour guest pass.</b> Sign in once, try every department.
+        </span>
+        <a className="hub-btn hub-btn-dark" href={`${LAB_ORIGIN}/`}>
+          Get your pass
+        </a>
+      </aside>
     </main>
     <HubFooter
       note="0trust.dev · Personal security architecture and hands-on scenarios"

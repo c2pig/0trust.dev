@@ -37,7 +37,7 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ variant, signedIn, initial
       <nav className="hub-nav" aria-label="Primary">
         {variant === 'home' ? (
           <>
-            <a href="#tracks">Departments</a>
+            <a href="#departments">Departments</a>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               GitHub ↗
             </a>

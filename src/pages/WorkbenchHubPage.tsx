@@ -1,19 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import type { WorkbenchId } from '../contracts/workbenchCatalog';
-import { HUB_CONTENT, HUB_TRACKS } from '../contracts/hubContent';
+import { HUB_TRACKS } from '../contracts/hubContent';
 import { ArchitectureDialog } from '../components/hub/ArchitectureDialog';
-import { LabDepartmentCard, deptAnchorId } from '../components/hub/DepartmentCards';
-import { HubFooter, HubHeader, HubStrip } from '../components/hub/HubChrome';
+import { TrackShelf, deptAnchorId } from '../components/hub/DepartmentCards';
+import { HubFooter, HubHeader } from '../components/hub/HubChrome';
 import '../styles/hub.css';
 
 interface AuthMeResponse {
   authenticated?: boolean;
   name?: string | null;
 }
-
-const departmentCount = HUB_TRACKS.reduce((n, t) => n + t.workbenchIds.length, 0);
-const minutes = Object.values(HUB_CONTENT).map((c) => c.minutes);
-const minuteRange = `${Math.min(...minutes)}–${Math.max(...minutes)}`;
 
 /** Scroll to the department named in the URL hash and flash it briefly. */
 function focusDepartmentFromHash(): void {
@@ -69,33 +65,22 @@ export const WorkbenchHubPage: React.FC = () => {
         <section className="hub-hero" aria-labelledby="hub-lab-title">
           <h1 id="hub-lab-title">Where would you like to work today?</h1>
           <p className="hub-lead">
-            Each department is a hands-on scenario with its own roles. Start one and see the outcome as it
-            happens.
+            Each department is a hands-on scenario. Open its card to see the steps, or launch it.
           </p>
-          <HubStrip
-            label="Before you start"
-            items={[
-              { badge: String(departmentCount), title: 'Departments', text: 'Across three tracks' },
-              { badge: minuteRange, title: 'Minutes each', text: 'Start anywhere' },
-              { badge: '12h', title: 'Free pass', text: 'One quick registration' }
-            ]}
-          />
         </section>
 
-        {HUB_TRACKS.map((t) => (
-          <section key={t.letter} className="hub-track">
-            <div className="hub-track-head">
-              <span className="hub-eyebrow">Track {t.letter}</span>
-              <h2>{t.title}</h2>
-              <p>{t.blurb}</p>
-            </div>
-            <div className="hub-cards hub-cards-lab">
-              {t.workbenchIds.map((id) => (
-                <LabDepartmentCard key={id} id={id} onOpenDiagram={setDiagramId} />
-              ))}
-            </div>
-          </section>
-        ))}
+        <div className="hub-shelves">
+          {HUB_TRACKS.map((t) => (
+            <TrackShelf
+              key={t.letter}
+              letter={t.letter}
+              title={t.title}
+              blurb={t.blurb}
+              ids={t.workbenchIds}
+              onOpenDiagram={setDiagramId}
+            />
+          ))}
+        </div>
       </main>
       <HubFooter note="The pass lasts 12 hours, then expires on its own." />
       <ArchitectureDialog workbenchId={diagramId} onClose={() => setDiagramId(null)} />
