@@ -112,6 +112,7 @@ export function LabLeaseGuard({
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [expiredNotice, setExpiredNotice] = useState<boolean>(false);
+  const [endedNotice, setEndedNotice] = useState<boolean>(false);
 
   const widgetContainerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
@@ -333,6 +334,7 @@ export function LabLeaseGuard({
       });
       setTurnstileToken(null);
       releasedManuallyRef.current = true;
+      setEndedNotice(true);
       await fetchStatus();
       onLeaseEndedRef.current?.();
     } finally {
@@ -598,6 +600,26 @@ export function LabLeaseGuard({
           </div>
         ) : (
           <>
+            {endedNotice && !expiredNotice && (
+              <div
+                role="status"
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  backgroundColor: 'var(--accent-emerald-dim)',
+                  border: '1px solid var(--accent-emerald-border)',
+                  color: 'var(--accent-emerald-ink)',
+                  fontSize: '13px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px'
+                }}
+              >
+                <strong>Session ended</strong>
+                <span>Nothing from this session is kept. Start another session below, or pick a different department.</span>
+                <a href="/" style={{ color: 'inherit', fontWeight: 600 }}>Back to all departments</a>
+              </div>
+            )}
             {expiredNotice && (
               <div
                 role="status"
@@ -616,6 +638,7 @@ export function LabLeaseGuard({
 
             <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: 0 }}>
               Complete the Cloudflare Turnstile check to claim exclusive access to this lab for 5 minutes.
+              When the time runs out, or when you end the lab, the session resets and nothing you did is kept.
             </p>
 
             <div ref={widgetContainerRef} style={{ width: '100%', minHeight: '65px' }} />
