@@ -95,7 +95,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "AI security",
       "Finance manager"
     ],
-    "minutes": 10,
+    "minutes": 5,
     "flowShort": ["Ask", "Gateway", "Limited run"],
     "flow": [
       "User asks",
@@ -196,7 +196,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Manager",
       "Security analyst"
     ],
-    "minutes": 10,
+    "minutes": 5,
     "flowShort": ["Request", "Approve", "15 min"],
     "flow": [
       "Request",
@@ -297,7 +297,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Release engineer",
       "Security gatekeeper"
     ],
-    "minutes": 10,
+    "minutes": 5,
     "flowShort": ["PR", "Gate", "Signed"],
     "flow": [
       "Pull request",
@@ -403,7 +403,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Security analyst",
       "Data owner"
     ],
-    "minutes": 12,
+    "minutes": 5,
     "flowShort": ["Signal", "Rule", "Response"],
     "flow": [
       "Signal",
@@ -504,7 +504,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Approver",
       "Auditor"
     ],
-    "minutes": 15,
+    "minutes": 5,
     "flowShort": ["Draft", "Approve", "Verify"],
     "flow": [
       "Agent drafts",
