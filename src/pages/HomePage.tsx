@@ -10,7 +10,7 @@ export interface HomePageProps {
 
 const departmentCount = HUB_TRACKS.reduce((n, t) => n + t.workbenchIds.length, 0);
 const minutes = Object.values(HUB_CONTENT).map((c) => c.minutes);
-const minuteRange = `${Math.min(...minutes)}–${Math.max(...minutes)}`;
+const minuteRange = Math.min(...minutes) === Math.max(...minutes) ? `${minutes[0]}` : `${Math.min(...minutes)}–${Math.max(...minutes)}`;
 
 export const HomePage: React.FC<HomePageProps> = ({ onOpenContact }) => (
   <div className="hub">
