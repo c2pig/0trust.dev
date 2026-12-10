@@ -971,3 +971,8 @@
 .hub-map a:visited {
   color: inherit;
 }
+
+.hub-map a:focus-visible {
+  outline: 2px solid var(--hub-ink);
+  outline-offset: 2px;
+}
