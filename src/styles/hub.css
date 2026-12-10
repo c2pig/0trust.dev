@@ -876,3 +876,103 @@
 .hub-track {
   padding-top: 40px;
 }
+
+/* Department map, card preview, shared column */
+.hub-header-inner,
+.hub-hero,
+.hub-jump,
+.hub-track,
+.hub-footer,
+.hub-map {
+  max-width: 1040px;
+}
+
+.hub-map {
+  margin: 0 auto;
+  padding: 8px 40px 20px;
+  text-align: center;
+}
+
+.hub-map ul {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hub-map a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 14px 12px;
+  border: 1px solid var(--hub-border);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fff, #fcfbf9);
+  box-shadow: var(--hub-sh1);
+  text-decoration: none;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.hub-map a:hover {
+  box-shadow: var(--hub-sh2);
+  transform: translateY(-1px);
+}
+
+.hub-map-dept {
+  font: 600 12px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hub-ink-2);
+}
+
+.hub-map strong {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.hub-map-min {
+  font: 12px var(--font-mono);
+  color: var(--hub-muted);
+}
+
+.hub-map em {
+  position: absolute;
+  top: -9px;
+  right: 8px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: var(--hub-dark);
+  font-size: 12px;
+  font-style: normal;
+  color: #fff;
+}
+
+.hub-preview {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--hub-bg);
+  font-size: 13px;
+  color: var(--hub-ink-2);
+}
+
+.hub-time {
+  margin-top: 8px;
+  font: 12px var(--font-mono);
+  color: var(--hub-muted);
+}
+
+.hub-card[id] {
+  scroll-margin-top: 80px;
+}
+
+.hub-map a:visited {
+  color: inherit;
+}
+
+.hub-map a:focus-visible {
+  outline: 2px solid var(--hub-ink);
+  outline-offset: 2px;
+}
