@@ -1,9 +1,15 @@
+import { sendSecurityEvent, type SecurityEnv } from './securitySignals.ts';
+
 export const DEFAULT_LEASE_DURATION_MS = 300_000; // 5-minute hard cap
 export const DEFAULT_MAX_CALLS_PER_LEASE = 25;
 export const DEFAULT_MAX_CALLS_PER_DAY = 200;
 
 export interface LeaseRecord {
   ownerToken: string;
+  /** Random id for telemetry only (never the owner token). Absent on leases stored before this field existed. */
+  leaseId?: string;
+  /** Lab slug, kept so an alarm can label the lease.ended event. */
+  lab?: string;
   acquiredAt: number;
   expiresAt: number;
   callsUsed: number;
@@ -84,6 +90,12 @@ function generateLeaseToken(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+function generateLeaseId(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export async function constantTimeEqual(a: string, b: string): Promise<boolean> {
   if (!a || !b) {
     return false;
@@ -114,9 +126,31 @@ function json(body: unknown, status = 200): Response {
 
 export class LabLeaseDO {
   private readonly state: DurableObjectStateLike;
+  private readonly env: SecurityEnv;
 
-  constructor(state: DurableObjectStateLike) {
+  constructor(state: DurableObjectStateLike, env: SecurityEnv = {}) {
     this.state = state;
+    this.env = env;
+  }
+
+  /**
+   * Anonymous visit length for Grafana: lease id, seconds held, calls used and why it ended (released or expired).
+   * No token, cookie, name, email or client IP. Awaited so it also works inside an alarm. Never throws.
+   */
+  private async reportLeaseEnd(lease: LeaseRecord, reason: 'released' | 'expired', endedAtMs: number): Promise<void> {
+    const heldMs = Math.max(0, Math.min(endedAtMs, lease.expiresAt) - lease.acquiredAt);
+    await sendSecurityEvent(this.env, {
+      name: 'lease.ended',
+      outcome: reason,
+      severity: 'info',
+      lab: lease.lab,
+      attrs: {
+        'lease.id': lease.leaseId,
+        'lease.duration_s': Math.round(heldMs / 1000),
+        'lease.limit_s': Math.round((lease.expiresAt - lease.acquiredAt) / 1000),
+        'lease.calls_used': lease.callsUsed
+      }
+    });
   }
 
   private async loadActiveLease(nowMs: number): Promise<LeaseRecord | null> {
@@ -124,6 +158,7 @@ export class LabLeaseDO {
     if (!lease) return null;
     if (lease.expiresAt <= nowMs) {
       await this.state.storage.delete('lease');
+      await this.reportLeaseEnd(lease, 'expired', nowMs);
       return null;
     }
     return lease;
@@ -147,6 +182,7 @@ export class LabLeaseDO {
     const lease = await this.state.storage.get<LeaseRecord>('lease');
     if (lease && lease.expiresAt <= nowMs) {
       await this.state.storage.delete('lease');
+      await this.reportLeaseEnd(lease, 'expired', nowMs);
     }
   }
 
@@ -217,6 +253,8 @@ export class LabLeaseDO {
 
       const lease: LeaseRecord = {
         ownerToken: generateLeaseToken(),
+        leaseId: generateLeaseId(),
+        lab: (url.searchParams.get('lab') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 64) || undefined,
         acquiredAt: nowMs,
         expiresAt: nowMs + durationMs,
         callsUsed: 0,
@@ -231,6 +269,7 @@ export class LabLeaseDO {
       return json({
         state: 'active',
         ownerToken: lease.ownerToken,
+        leaseId: lease.leaseId,
         expiresAt: lease.expiresAt,
         durationSec: Math.ceil(durationMs / 1000),
         remainingCalls: lease.maxCalls,
@@ -299,6 +338,7 @@ export class LabLeaseDO {
         if (typeof this.state.storage.deleteAlarm === 'function') {
           await this.state.storage.deleteAlarm();
         }
+        await this.reportLeaseEnd(lease, 'released', nowMs);
         return json({ released: true, state: 'available' });
       }
       return json({ released: false, state: lease ? 'occupied' : 'available' });

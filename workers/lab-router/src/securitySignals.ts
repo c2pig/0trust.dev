@@ -13,7 +13,7 @@ const DEFAULT_EXPECTED_ASNS = '8075';
 
 export type SecuritySeverity = 'info' | 'warn' | 'critical';
 export interface SecurityEvent {
-  name: 'turnstile.lease' | 'lease.denied' | 'e2e.bypass';
+  name: 'turnstile.lease' | 'lease.denied' | 'lease.started' | 'lease.ended' | 'e2e.bypass';
   outcome: string;
   reason?: string;
   severity: SecuritySeverity;
@@ -86,7 +86,7 @@ export function buildSecurityLogPayload(env: SecurityEnv, ev: SecurityEvent, now
         scope: { name: '0trust.edge.security', version: '1.0.0' },
         logRecords: [{
           timeUnixNano: t, observedTimeUnixNano: t, severityNumber, severityText,
-          body: { stringValue: JSON.stringify({ event: ev.name, outcome: ev.outcome, reason: ev.reason, lab: ev.lab, severity: ev.severity }) },
+          body: { stringValue: JSON.stringify({ event: ev.name, outcome: ev.outcome, reason: ev.reason, lab: ev.lab, severity: ev.severity, lease_id: ev.attrs?.['lease.id'], duration_s: ev.attrs?.['lease.duration_s'] }) },
           attributes
         }]
       }]
@@ -94,16 +94,24 @@ export function buildSecurityLogPayload(env: SecurityEnv, ev: SecurityEvent, now
   };
 }
 
-/** Fire and forget. Errors are swallowed on purpose: a telemetry failure must never change a routing or lease decision. */
-export function exportSecurityEvent(env: SecurityEnv, ctx: { waitUntil?: (p: Promise<unknown>) => void } | undefined, ev: SecurityEvent): void {
+/** Send one event and resolve when done. Never rejects. For code with no request context (a Durable Object alarm) that can await it. */
+export async function sendSecurityEvent(env: SecurityEnv, ev: SecurityEvent): Promise<void> {
   const base = env.OTLP_ENDPOINT?.trim();
-  if (!base || typeof ctx?.waitUntil !== 'function') return;
+  if (!base) return;
   try {
     const url = `${base.replace(/\/$/, '')}/v1/logs`;
-    ctx.waitUntil(
-      fetch(url, { method: 'POST', headers: buildOtlpHeaders(env), body: JSON.stringify(buildSecurityLogPayload(env, ev)) }).catch(() => undefined)
-    );
+    await fetch(url, { method: 'POST', headers: buildOtlpHeaders(env), body: JSON.stringify(buildSecurityLogPayload(env, ev)) });
   } catch {
-    // A synchronous failure (bad endpoint string) must not reach the request path either.
+    // A telemetry failure must never change a routing or lease decision.
+  }
+}
+
+/** Fire and forget. Errors are swallowed on purpose: a telemetry failure must never change a routing or lease decision. */
+export function exportSecurityEvent(env: SecurityEnv, ctx: { waitUntil?: (p: Promise<unknown>) => void } | undefined, ev: SecurityEvent): void {
+  if (!env.OTLP_ENDPOINT?.trim() || typeof ctx?.waitUntil !== 'function') return;
+  try {
+    ctx.waitUntil(sendSecurityEvent(env, ev));
+  } catch {
+    // A synchronous failure must not reach the request path either.
   }
 }

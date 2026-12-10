@@ -399,7 +399,7 @@ async function handleLeaseEndpoint(
       );
     }
 
-    const doRes = await stub.fetch(`https://lease.internal/acquire?${query}`, {
+    const doRes = await stub.fetch(`https://lease.internal/acquire?${query}&lab=${encodeURIComponent(labSlug)}`, {
       method: 'POST'
     });
     const data = (await doRes.json()) as Record<string, unknown>;
@@ -411,6 +411,7 @@ async function handleLeaseEndpoint(
       typeof data.durationSec === 'number'
         ? data.durationSec
         : Math.ceil(DEFAULT_LEASE_DURATION_MS / 1000);
+    exportSecurityEvent(env, ctx, { name: 'lease.started', outcome: 'acquired', severity: 'info', lab: labSlug, attrs: { 'lease.id': typeof data.leaseId === 'string' ? data.leaseId : undefined, 'lease.limit_s': durationSec } });
     const setCookie = buildLeaseCookieHeader(labSlug, data.ownerToken, durationSec);
     const { ownerToken: _redacted, ...publicPayload } = data;
     return jsonResponse(
