@@ -30,6 +30,8 @@ export interface HubContent {
   roles: string[];
   minutes: number;
   flow: string[];
+  /** Three-word version of the flow for compact cards. */
+  flowShort: string[];
   forEngineers: string;
   firstPick?: boolean;
   diagram: { summary: string; columns: DiagramColumn[] };
@@ -94,6 +96,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Finance manager"
     ],
     "minutes": 10,
+    "flowShort": ["Ask", "Gateway", "Limited run"],
     "flow": [
       "User asks",
       "AI gateway checks",
@@ -194,6 +197,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Security analyst"
     ],
     "minutes": 10,
+    "flowShort": ["Request", "Approve", "15 min"],
     "flow": [
       "Request",
       "Manager approves",
@@ -294,6 +298,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Security gatekeeper"
     ],
     "minutes": 10,
+    "flowShort": ["PR", "Gate", "Signed"],
     "flow": [
       "Pull request",
       "Policy gate",
@@ -399,6 +404,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Data owner"
     ],
     "minutes": 12,
+    "flowShort": ["Signal", "Rule", "Response"],
     "flow": [
       "Signal",
       "Detection rule",
@@ -499,6 +505,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Auditor"
     ],
     "minutes": 15,
+    "flowShort": ["Draft", "Approve", "Verify"],
     "flow": [
       "Agent drafts",
       "Human approves",
