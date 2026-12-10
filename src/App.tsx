@@ -114,20 +114,19 @@ export default function App() {
 
   return (
     <div>
-      <Navbar
-        activeRoute={route}
-        onNavigate={navigate}
-        onOpenContact={() => setIsContactOpen(true)}
-      />
+      {route !== 'home' && (
+        <Navbar
+          activeRoute={route}
+          onNavigate={navigate}
+          onOpenContact={() => setIsContactOpen(true)}
+        />
+      )}
       {route === 'labs' ? (
         <LabDirectoryPage onLaunchLab={(labId) => navigate(labId)} />
       ) : route === 'design-system' ? (
         <DesignSystemPage onBackHome={() => navigate('home')} />
       ) : (
-        <HomePage
-          onLaunchLab={(labId) => navigate(labId)}
-          onOpenContact={() => setIsContactOpen(true)}
-        />
+        <HomePage onOpenContact={() => setIsContactOpen(true)} />
       )}
       <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
     </div>

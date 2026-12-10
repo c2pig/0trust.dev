@@ -1,270 +1,104 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ArrowRight,
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  Layers,
-  Lock,
-  ShieldCheck,
-  UserCheck
-} from 'lucide-react';
-import { WORKBENCH_CATALOG, type WorkbenchId } from '../contracts/workbenchCatalog';
-import '../styles/workbench-hub.css';
+import type { WorkbenchId } from '../contracts/workbenchCatalog';
+import { HUB_CONTENT, HUB_TRACKS } from '../contracts/hubContent';
+import { ArchitectureDialog } from '../components/hub/ArchitectureDialog';
+import { LabDepartmentCard, deptAnchorId } from '../components/hub/DepartmentCards';
+import { HubFooter, HubHeader, HubStrip } from '../components/hub/HubChrome';
+import '../styles/hub.css';
 
 interface AuthMeResponse {
   authenticated?: boolean;
   name?: string | null;
-  email?: string | null;
+}
+
+const departmentCount = HUB_TRACKS.reduce((n, t) => n + t.workbenchIds.length, 0);
+const minutes = Object.values(HUB_CONTENT).map((c) => c.minutes);
+const minuteRange = `${Math.min(...minutes)}–${Math.max(...minutes)}`;
+
+/** Scroll to the department named in the URL hash and flash it briefly. */
+function focusDepartmentFromHash(): void {
+  const id = window.location.hash.replace(/^#/, '');
+  if (!id) return;
+  const el = document.getElementById(deptAnchorId(id as WorkbenchId));
+  if (!el) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  el.classList.add('is-flash');
+  window.setTimeout(() => el.classList.remove('is-flash'), 1600);
 }
 
 export const WorkbenchHubPage: React.FC = () => {
-  const [userName, setUserName] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [authLoaded, setAuthLoaded] = useState(false);
-  const [expandedPreview, setExpandedPreview] = useState<Record<WorkbenchId, boolean>>(
-    () => Object.fromEntries(WORKBENCH_CATALOG.map((w) => [w.id, false])) as Record<WorkbenchId, boolean>
-  );
+  const [signedIn, setSignedIn] = useState(false);
+  const [initial, setInitial] = useState<string | null>(null);
+  const [diagramId, setDiagramId] = useState<WorkbenchId | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function loadIdentity() {
+    (async () => {
       try {
         const res = await fetch('/api/auth/me', {
           method: 'GET',
           credentials: 'same-origin',
           cache: 'no-store'
         });
-        if (!res.ok) {
-          if (!cancelled) setAuthLoaded(true);
-          return;
-        }
+        if (!res.ok) return;
         const data = (await res.json()) as AuthMeResponse;
-        if (!cancelled) {
-          if (data.authenticated && data.name) {
-            setUserName(data.name);
-            setUserEmail(data.email ?? null);
-          }
-          setAuthLoaded(true);
+        if (!cancelled && data.authenticated) {
+          setSignedIn(true);
+          setInitial(data.name ? data.name.slice(0, 1) : null);
         }
       } catch {
-        if (!cancelled) setAuthLoaded(true);
+        /* signed-out view is the safe default */
       }
-    }
-
-    void loadIdentity();
+    })();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const displayIdentity = userName
-    ? `${userName} · Security Consultant (You)`
-    : 'Security Consultant (You)';
-
-  const togglePreview = (id: WorkbenchId) => {
-    setExpandedPreview((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  useEffect(() => {
+    focusDepartmentFromHash();
+    window.addEventListener('hashchange', focusDepartmentFromHash);
+    return () => window.removeEventListener('hashchange', focusDepartmentFromHash);
+  }, []);
 
   return (
-    <div className="np-page">
-      <header className="np-topbar" role="banner">
-        <div className="np-topbar-inner">
-          <div className="np-brand">
-            <span className="np-brand-mark">0T</span>
-            <span>lab.0trust.dev</span>
-            <span className="np-brand-sub">Protected Security Consultant Hub</span>
-          </div>
-
-          <nav className="np-nav-actions" aria-label="Consultant Hub Navigation">
-            <a
-              href="https://integrator-7711076.okta.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="np-nav-link"
-            >
-              <span>Okta App Portal</span>
-              <ExternalLink size={14} />
-            </a>
-            <a href="/agentic-ai" className="np-btn-primary">
-              <span>Launch Agentic AI Workbench</span>
-              <ArrowRight size={15} />
-            </a>
-          </nav>
-        </div>
-      </header>
-
-      <main className="np-container">
-        {/* Verified Cloudflare Access Identity Header */}
-        <section className="np-consultant-header" aria-label="Authenticated Consultant Session">
-          <div>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 'var(--text-xs)',
-                fontWeight: 700,
-                color: 'var(--surface-header-sec-accent)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-                marginBottom: '6px'
-              }}
-            >
-              <UserCheck size={15} />
-              <span>Cloudflare Access · Okta temp-security-pass (12h)</span>
-            </div>
-            <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {displayIdentity}
-            </h1>
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginTop: '4px' }}>
-              {userEmail
-                ? `Verified session for ${userEmail}. Launch live Workbenches below or inspect upcoming Workbench architectures.`
-                : authLoaded
-                  ? 'Authenticated via Cloudflare Access. Launch live Workbenches below or inspect upcoming Workbench architectures.'
-                  : 'Verifying Cloudflare Access identity...'}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span className="np-pill np-pill-emerald">
-              <ShieldCheck size={14} />
-              <span>12h Security Pass Active</span>
-            </span>
-            <span className="np-pill np-pill-blue">2 Live · 2 Coming Next</span>
-          </div>
+    <div className="hub">
+      <HubHeader variant="lab" signedIn={signedIn} initial={initial} />
+      <main>
+        <section className="hub-hero" aria-labelledby="hub-lab-title">
+          <h1 id="hub-lab-title">Where would you like to work today?</h1>
+          <p className="hub-lead">
+            Each department is a hands-on scenario with its own roles. Start one and see the outcome as it
+            happens.
+          </p>
+          <HubStrip
+            label="Before you start"
+            items={[
+              { badge: String(departmentCount), title: 'Departments', text: 'Across three tracks' },
+              { badge: minuteRange, title: 'Minutes each', text: 'Start anywhere' },
+              { badge: '12h', title: 'Free pass', text: 'One quick registration' }
+            ]}
+          />
         </section>
 
-        {/* 4 Workbenches Grid */}
-        <section aria-labelledby="consultant-workbenches-title">
-          <div className="np-section-head">
-            <div>
-              <h2 id="consultant-workbenches-title" className="np-section-title">
-                Security Consultant Workbenches
-              </h2>
-              <p className="np-section-sub">
-                Each Workbench uses Adaptive Split-View (FinCore Task Screen left ↔ Security Control
-                Plane right) with Broken-by-Default Dual Assertions.
-              </p>
+        {HUB_TRACKS.map((t) => (
+          <section key={t.letter} className="hub-track">
+            <div className="hub-track-head">
+              <span className="hub-eyebrow">Track {t.letter}</span>
+              <h2>{t.title}</h2>
+              <p>{t.blurb}</p>
             </div>
-          </div>
-
-          <div className="np-workbench-grid">
-            {WORKBENCH_CATALOG.map((wb) => {
-              const isLive = wb.status === 'live';
-              const isPreviewOpen = expandedPreview[wb.id];
-
-              return (
-                <article
-                  key={wb.id}
-                  className={`np-wb-card ${isLive ? 'is-live' : ''}`}
-                >
-                  <div className="np-wb-head">
-                    <div>
-                      <div className="np-wb-title">
-                        Workbench {wb.number} · {wb.title}
-                      </div>
-                      <div className="np-wb-route">
-                        lab.0trust.dev{wb.routePath} · {wb.controlPlaneClone}
-                      </div>
-                    </div>
-                    <span
-                      className={`np-pill ${isLive ? 'np-pill-emerald' : 'np-pill-amber'}`}
-                    >
-                      {wb.statusLabel}
-                    </span>
-                  </div>
-
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                    {wb.narrative}
-                  </p>
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {wb.consolidates.map((item) => (
-                      <span key={item} className="np-pill np-pill-neutral">
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-
-                  {isLive ? (
-                    <>
-                      <ul className="np-wb-list">
-                        {wb.dualAssertions.map((assertion) => (
-                          <li key={assertion}>{assertion}</li>
-                        ))}
-                      </ul>
-                      <div style={{ marginTop: 'auto', paddingTop: '8px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                        <a href={wb.routePath} className="np-btn-primary">
-                          <span>Launch {wb.shortTitle}</span>
-                          <ArrowRight size={15} />
-                        </a>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div style={{ marginTop: 'auto', paddingTop: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                        <span className="np-pill np-pill-neutral">
-                          <Lock size={12} />
-                          <span>Coming Next</span>
-                        </span>
-                        <button
-                          type="button"
-                          className="np-btn-secondary"
-                          onClick={() => togglePreview(wb.id)}
-                          aria-expanded={isPreviewOpen}
-                        >
-                          <Layers size={14} />
-                          <span>Architecture Preview</span>
-                          {isPreviewOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                        </button>
-                      </div>
-
-                      {isPreviewOpen && (
-                        <div
-                          style={{
-                            marginTop: '8px',
-                            padding: '14px',
-                            borderRadius: 'var(--radius-md)',
-                            background: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-subtle)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '10px'
-                          }}
-                        >
-                          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            Multi-Cloud Infrastructure Planes
-                          </div>
-                          <ul className="np-wb-list">
-                            {wb.infraPlanes.map((plane) => (
-                              <li key={plane}>{plane}</li>
-                            ))}
-                          </ul>
-                          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            Planned Dual-Assertion Missions
-                          </div>
-                          <ul className="np-wb-list">
-                            {wb.dualAssertions.map((assertion) => (
-                              <li key={assertion}>{assertion}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <footer className="np-footer">
-          <span>lab.0trust.dev · Protected Consultant Hub</span>
-        </footer>
+            <div className="hub-cards hub-cards-lab">
+              {t.workbenchIds.map((id) => (
+                <LabDepartmentCard key={id} id={id} onOpenDiagram={setDiagramId} />
+              ))}
+            </div>
+          </section>
+        ))}
       </main>
+      <HubFooter note="The pass lasts 12 hours, then expires on its own." />
+      <ArchitectureDialog workbenchId={diagramId} onClose={() => setDiagramId(null)} />
     </div>
   );
 };
