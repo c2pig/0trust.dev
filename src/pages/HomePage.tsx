@@ -1,6 +1,6 @@
 import React from 'react';
 import { HUB_CONTENT, HUB_TRACKS } from '../contracts/hubContent';
-import { HomeDepartmentCard } from '../components/hub/DepartmentCards';
+import { DepartmentMap, HomeDepartmentCard } from '../components/hub/DepartmentCards';
 import { HubFooter, HubHeader, HubStrip } from '../components/hub/HubChrome';
 import '../styles/hub.css';
 
@@ -35,6 +35,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact }) => (
           ]}
         />
       </section>
+
+      <DepartmentMap ids={HUB_TRACKS.flatMap((t) => t.workbenchIds)} />
 
       <nav className="hub-jump" id="tracks" aria-label="Tracks">
         <span className="hub-eyebrow">Tracks</span>
