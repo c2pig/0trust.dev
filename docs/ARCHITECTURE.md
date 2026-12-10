@@ -194,3 +194,5 @@ flowchart LR
 ## Role dashboards and alert rules (J09 phase 2)
 
 `infra/grafana/roleDashboards.mjs` defines four dashboards (Security, Engineering and SRE, Auditor and Compliance, FinOps) and four alert rules (ledger append failed, E2E token used outside CI, Turnstile failure spike, sign-in poller silent). `infra/grafana/provision-role-dashboards.mjs` upserts them into a `0trust roles` folder (not public, unlike the demo observability dashboard); run it with `GRAFANA_URL` and `GRAFANA_SA_TOKEN`, or `--dry-run`. Queries read the JSON body of the emitted log records, so they do not depend on how Grafana renames OTLP attributes. Grafana shows control status only; the signed ledger is the evidence.
+
+- **Executive one-pager (Grafana)**: `infra/grafana/roleDashboards.mjs` adds the `0trust-role-executive` dashboard (decisions, denials, critical events, signed evidence rows, activity by workbench, sign-in failures) to the role dashboards provisioned by `provision-role-dashboards.mjs`. It reads the same `afi.event/v1` log bodies; cost per task joins from the BigQuery `exec_kpis` view once billing export has data.

@@ -95,7 +95,18 @@ export function buildDashboards() {
     series('Log volume by service', `sum by (service_name) (bytes_over_time({service_name=~"0trust-.*|zerotrust-lab-.*|agent-federated-identity"} [$__auto]))`, 0, 12, 24, undefined, '{{service_name}}')
   ], 'Activity and volume now. Cost per task and budget burn join in Phase 4.');
 
-  return [security, sre, auditor, finops];
+  const exec = dash('0trust-role-executive', '0trust Executive one-pager', ['executive'], [
+    stat('Decisions (period)', `sum(count_over_time(${ENGINE} [$__range]))`, 0, 0, { description: 'Every authorize, approve and execute decision across the agent journeys.' }),
+    stat('Denied (period)', `sum(count_over_time(${ENGINE} | decision="deny" [$__range]))`, 6, 0, { color: 'orange', thresholds: [{ color: 'green', value: null }, { color: 'orange', value: 1 }], description: 'Unsafe actions stopped by policy, scope or separation of duties.' }),
+    stat('Critical events (period)', `sum(count_over_time(${ENGINE} | severity="critical" [$__range]))`, 12, 0, { color: 'red', thresholds: [{ color: 'green', value: null }, { color: 'red', value: 1 }], description: 'Anything above 0 needs a person.' }),
+    stat('Evidence rows signed (period)', `sum(count_over_time(${ENGINE} | ledger_written="true" [$__range]))`, 18, 0, { description: 'Rows written to the KMS-signed ledger. The ledger, not Grafana, is the audit evidence.' }),
+    series('Decisions per hour', `sum(count_over_time(${ENGINE} [1h]))`, 0, 4, 12, undefined, 'decisions'),
+    series('Allow vs deny', `sum by (decision) (count_over_time(${ENGINE} [$__auto]))`, 12, 4, 12, undefined, '{{decision}}'),
+    series('Sign-in failures', `sum by (source) (count_over_time(${SIGNIN} |= "edge.signin" | json | outcome="failure" [$__auto]))`, 0, 12, 12, 'Cloudflare Access and Okta.', '{{source}}'),
+    series('Decisions by workbench', `sum by (lab) (count_over_time({service_name=~"0trust-.*|zerotrust-lab-.*|agent-federated-identity"} |= "afi.event/v1" | json [$__auto]))`, 12, 12, 12, 'Each workbench writes the same event schema.', '{{lab}}')
+  ], 'One page for leadership. Cost per task and budget burn: BigQuery views telemetry.exec_kpis and the FinOps dashboard.');
+
+  return [exec, security, sre, auditor, finops];
 }
 
 /** Grafana-managed alert rules (Loki queries). Evaluated every minute over a 10 minute window. */
