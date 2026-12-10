@@ -1,24 +1,24 @@
 /* ============================================================================
  * Shared look of the 0trust.dev home page and the lab.0trust.dev hub.
- * Warm paper background, white cards, one blue accent, navy ink. Class names are
+ * Warm paper background, white cards, one clay accent, near-black ink. Class names are
  * prefixed hub- so nothing leaks into the labs.
  * ============================================================================ */
 
 .hub {
-  --hub-bg: #f8f7f4;
+  --hub-bg: #faf9f5;
   --hub-surface: #ffffff;
-  --hub-border: #e7e5e0;
-  --hub-border-strong: #d6d3cb;
-  --hub-ink: #1a2233;
-  --hub-ink-2: #4a5568;
-  --hub-muted: #5b6577;
-  --hub-pill: #eeebe3;
-  --hub-blue: #3b6fe0;
-  --hub-blue-deep: #2a55b8;
-  --hub-blue-tint: #e9effc;
-  --hub-sh1: 0 1px 2px rgba(26, 34, 51, 0.05), 0 1px 1px rgba(26, 34, 51, 0.03);
-  --hub-sh2: 0 1px 2px rgba(26, 34, 51, 0.05), 0 6px 16px rgba(26, 34, 51, 0.07);
-  --hub-sh3: 0 2px 4px rgba(26, 34, 51, 0.06), 0 16px 36px rgba(26, 34, 51, 0.13);
+  --hub-border: #e8e6dc;
+  --hub-border-strong: #b0aea5;
+  --hub-ink: #141413;
+  --hub-ink-2: #3d3d3a;
+  --hub-muted: #5e5d59;
+  --hub-pill: #f0eee6;
+  --hub-blue: #b4532f;
+  --hub-blue-deep: #a84a28;
+  --hub-blue-tint: #f6e6df;
+  --hub-sh1: 0 1px 2px rgba(20, 20, 19, 0.05), 0 1px 1px rgba(20, 20, 19, 0.03);
+  --hub-sh2: 0 1px 2px rgba(20, 20, 19, 0.05), 0 6px 16px rgba(20, 20, 19, 0.07);
+  --hub-sh3: 0 2px 4px rgba(20, 20, 19, 0.06), 0 16px 36px rgba(20, 20, 19, 0.13);
   --hub-primary: linear-gradient(180deg, var(--hub-blue), var(--hub-blue-deep));
 
   min-height: 100vh;
@@ -27,8 +27,12 @@
   font-size: 15.5px;
   line-height: 1.55;
   background:
-    radial-gradient(700px 240px at 10% 70px, rgba(59, 111, 224, 0.08), transparent 70%) top / 100% 420px no-repeat,
-    linear-gradient(180deg, #fbfaf7 0, var(--hub-bg) 320px, #f5f3ee 100%);
+    radial-gradient(700px 240px at 10% 70px, rgba(180, 83, 47, 0.08), transparent 70%) top / 100% 420px no-repeat,
+    linear-gradient(180deg, #fdfcf9 0, var(--hub-bg) 320px, #f5f3ec 100%);
+}
+
+:where(.hub) :is(h1, h2, h3, h4) {
+  font-family: var(--font-heading);
 }
 
 .hub *,
@@ -83,7 +87,7 @@
   z-index: 20;
   background: rgba(251, 250, 247, 0.88);
   backdrop-filter: blur(8px);
-  box-shadow: 0 1px 0 var(--hub-border), 0 4px 14px rgba(26, 34, 51, 0.04);
+  box-shadow: 0 1px 0 var(--hub-border), 0 4px 14px rgba(20, 20, 19, 0.04);
 }
 
 .hub-header-inner {
@@ -325,7 +329,7 @@
   place-items: center;
   color: var(--hub-blue);
   background: var(--hub-blue-tint);
-  box-shadow: inset 0 0 0 1px rgba(59, 111, 224, 0.18), 0 1px 2px rgba(26, 34, 51, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(180, 83, 47, 0.18), 0 1px 2px rgba(20, 20, 19, 0.06);
 }
 
 .hub-icon svg {
@@ -541,7 +545,7 @@
   background: #fff;
   color: var(--hub-blue-deep);
   font: 700 13px var(--font-sans);
-  box-shadow: 0 0 0 1.5px var(--hub-blue), 0 2px 6px rgba(26, 34, 51, 0.08);
+  box-shadow: 0 0 0 1.5px var(--hub-blue), 0 2px 6px rgba(20, 20, 19, 0.08);
 }
 
 .hub-steps li:last-child b {
@@ -668,7 +672,7 @@
   margin: 0 -8px;
   border-radius: 2px;
   background: linear-gradient(180deg, #d8d0c0, #b9ad97);
-  box-shadow: 0 6px 8px -2px rgba(26, 34, 51, 0.18);
+  box-shadow: 0 6px 8px -2px rgba(20, 20, 19, 0.18);
 }
 
 .hub-card {
@@ -863,11 +867,11 @@
   background: var(--hub-bg);
   color: var(--hub-ink);
   font-family: var(--font-sans);
-  box-shadow: 0 24px 60px rgba(26, 34, 51, 0.35), 0 4px 12px rgba(26, 34, 51, 0.12);
+  box-shadow: 0 24px 60px rgba(20, 20, 19, 0.35), 0 4px 12px rgba(20, 20, 19, 0.12);
 }
 
 .hub-dialog::backdrop {
-  background: rgba(26, 34, 51, 0.6);
+  background: rgba(20, 20, 19, 0.6);
 }
 
 .hub-dialog-head {
