@@ -440,7 +440,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 5px;
-  background: linear-gradient(90deg, var(--hub-blue), #8aa9ee);
+  background: linear-gradient(90deg, var(--hub-blue), #e0a48d);
 }
 
 .hub-slide-main {
@@ -484,7 +484,7 @@
   padding: 2px 10px;
   border-radius: 999px;
   background: var(--hub-pill);
-  color: #2d3748;
+  color: #3d3d3a;
   font-size: 12px;
   font-weight: 500;
 }
@@ -532,7 +532,7 @@
   left: 13px;
   top: 32px;
   height: 8px;
-  border-left: 2px dotted #9db6ee;
+  border-left: 2px dotted #d8b4a4;
 }
 
 .hub-steps b {
@@ -698,7 +698,7 @@
 
 .hub-card-band {
   height: 4px;
-  background: linear-gradient(90deg, var(--hub-blue), #8aa9ee);
+  background: linear-gradient(90deg, var(--hub-blue), #e0a48d);
 }
 
 .hub-card-head {
@@ -752,7 +752,7 @@
   left: 0;
   right: 0;
   top: 50%;
-  border-top: 1.5px dotted #9db6ee;
+  border-top: 1.5px dotted #d8b4a4;
 }
 
 .hub-mini li {
