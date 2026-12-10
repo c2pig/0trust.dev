@@ -326,7 +326,8 @@ export class LabLeaseDO {
         allowed: true,
         remainingCalls: Math.max(0, lease.maxCalls - lease.callsUsed),
         dailyRemaining: Math.max(0, daily.maxCalls - daily.callsUsed),
-        expiresAt: lease.expiresAt
+        expiresAt: lease.expiresAt,
+        leaseId: lease.leaseId
       });
     }
 

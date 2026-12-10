@@ -532,6 +532,8 @@ export default {
       }
     }
 
+    // Lease id of the granted lease (random, minted by the lease DO, never the lease token). A client-supplied value is never trusted.
+    let grantedLeaseId: string | undefined;
     // Enforce single-session lease & quota on API routes for lease-gated labs
     const isE2eServiceToken = isE2eServiceIdentity(verifiedIdentity, env);
     if (
@@ -566,6 +568,8 @@ export default {
         exportSecurityEvent(env, ctx, { name: 'lease.denied', outcome: 'denied', reason: reason.toLowerCase(), severity: 'info', lab: resolved.route.slug, path: incomingUrl.pathname, attrs: { 'http.status_code': consumeRes.status } });
         return consumeRes;
       }
+      const granted = await consumeRes.clone().json().then((b) => (b as { leaseId?: unknown }).leaseId, () => undefined);
+      if (typeof granted === 'string' && /^[a-f0-9]{16}$/.test(granted)) grantedLeaseId = granted;
     }
     if (isE2eServiceToken && isApiPath(resolved.url.pathname) && isLabLeaseGated(resolved.route.slug, env)) {
       const a = assessE2eBypass(request, env);
@@ -580,6 +584,8 @@ export default {
     const headers = new Headers(request.headers);
     headers.set('host', resolved.url.host);
     headers.delete('x-lab-router-secret');
+    headers.delete('X-Lab-Lease-Id'); // never trust a client value; set below only for a granted lease
+    if (grantedLeaseId) headers.set('X-Lab-Lease-Id', grantedLeaseId);
     headers.delete('X-Campus-User-Name');
     headers.delete('X-Campus-User-Email');
     headers.delete('X-Verified-User-Name');
