@@ -11,7 +11,7 @@
   --hub-border-strong: #d6d3cb;
   --hub-ink: #1c1917;
   --hub-ink-2: #57534e;
-  --hub-muted: #79736c;
+  --hub-muted: #5f5851;
   --hub-pill: #eeebe3;
   --hub-sh1: 0 1px 2px rgba(28, 25, 23, 0.05), 0 1px 1px rgba(28, 25, 23, 0.03);
   --hub-sh2: 0 1px 2px rgba(28, 25, 23, 0.05), 0 4px 12px rgba(28, 25, 23, 0.06);
@@ -54,7 +54,7 @@
 
 .hub-eyebrow {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -104,7 +104,7 @@
   border-radius: 6px;
   display: grid;
   place-items: center;
-  font: 600 11px var(--font-mono);
+  font: 600 12px var(--font-mono);
   font-style: normal;
   color: #fff;
   background: linear-gradient(145deg, #3a3430, #1c1917);
@@ -214,7 +214,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   font-style: normal;
   color: #fff;
@@ -224,7 +224,7 @@
 .hub-badge b {
   padding-left: 8px;
   border-left: 1px solid var(--hub-border);
-  font: 500 11.5px var(--font-mono);
+  font: 500 12px var(--font-mono);
   color: var(--hub-ink-2);
 }
 
@@ -406,7 +406,7 @@
   padding: 5px 11px 6px;
   border-radius: 0 0 6px 6px;
   background: linear-gradient(180deg, #3a3430, #1c1917);
-  font: 600 10.5px var(--font-mono);
+  font: 600 12px var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #fff;
@@ -415,7 +415,7 @@
 
 .hub-first {
   position: absolute;
-  top: -10px;
+  top: 12px;
   right: 14px;
   padding: 1px 8px;
   border-radius: 5px;
@@ -544,7 +544,7 @@
   place-items: center;
   border-radius: 50%;
   background: linear-gradient(145deg, #3a3430, #1c1917);
-  font: 600 11.5px var(--font-sans);
+  font: 600 12px var(--font-sans);
   color: #fff;
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.25);
 }
@@ -581,7 +581,7 @@
   display: grid;
   place-items: center;
   background: linear-gradient(145deg, #e9e5dc, #d9d4c8);
-  font: 600 11px var(--font-sans);
+  font: 600 12px var(--font-sans);
   font-style: normal;
   color: #3b3631;
 }
@@ -705,7 +705,7 @@
 
 .hub-dialog-col h5 {
   margin: 0 0 10px;
-  font: 600 11.5px var(--font-mono);
+  font: 600 12px var(--font-mono);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--hub-muted);
@@ -809,4 +809,70 @@
   .hub .hub-btn-dark:hover {
     transform: none;
   }
+}
+
+/* Layout fixes: centred content, no stretched gaps, visible dark buttons */
+.hub a.hub-btn.hub-btn-dark,
+.hub a.hub-btn.hub-btn-dark:hover,
+.hub a.hub-btn.hub-btn-dark:visited {
+  color: #fff;
+}
+
+.hub-hero {
+  text-align: center;
+}
+
+.hub-hero h1,
+.hub-lead,
+.hub-strip {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.hub-jump {
+  justify-content: center;
+}
+
+.hub-track-head {
+  text-align: center;
+}
+
+.hub-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.hub-cards > * {
+  flex: 0 1 calc(50% - 8px);
+  min-width: 0;
+}
+
+.hub-cards-lab {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.hub-cards-lab > * {
+  flex-basis: 100%;
+}
+
+.hub-flow ol {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.hub-cols {
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 900px) {
+  .hub-cards > * {
+    flex-basis: 100%;
+  }
+}
+
+.hub-track {
+  padding-top: 40px;
 }
