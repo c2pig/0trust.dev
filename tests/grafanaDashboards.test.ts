@@ -9,8 +9,8 @@ const balanced = (s: string) => { let p = 0, b = 0, c = 0; for (const ch of s) {
 
 describe('role dashboards', () => {
   const dashboards = buildDashboards() as any[];
-  it('covers the four roles KB chose, with unique uids and panel ids', () => {
-    assert.deepEqual(dashboards.map((d) => d.uid), ['0trust-role-security', '0trust-role-engineering-sre', '0trust-role-auditor', '0trust-role-finops']);
+  it('covers the roles KB chose plus the executive one-pager, with unique uids and panel ids', () => {
+    assert.deepEqual(dashboards.map((d) => d.uid), ['0trust-role-executive', '0trust-role-security', '0trust-role-engineering-sre', '0trust-role-auditor', '0trust-role-finops']);
     for (const d of dashboards) {
       const ids = d.panels.map((p: any) => p.id);
       assert.equal(new Set(ids).size, ids.length, `${d.uid} has duplicate panel ids`);
@@ -65,9 +65,9 @@ describe('provisioner', () => {
       return new Response(JSON.stringify({ url: '/d/x' }), { status: 200 });
     };
     const urls = await provision({ url: 'https://g.example', token: 't', fetchImpl, log: () => {} });
-    assert.equal(urls.length, 4);
+    assert.equal(urls.length, 5);
     assert.ok(calls.includes('POST /api/folders'));
-    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 4);
+    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 5);
     assert.equal(calls.filter((c) => c === 'POST /api/v1/provisioning/alert-rules').length, 4);
     assert.ok(!calls.some((c) => c.includes('public-dashboards')));
   });
