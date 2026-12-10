@@ -181,7 +181,7 @@ Operational telemetry only (Grafana, best effort). It never changes a routing or
 ```mermaid
 flowchart LR
   V[Visitor or CI] --> R[Router worker]
-  R -->|edge.turnstile.lease, edge.lease.denied, edge.e2e.bypass| G[Grafana Loki via OTLP]
+  R -->|edge.turnstile.lease, edge.lease.started, edge.lease.ended, edge.lease.denied, edge.e2e.bypass| G[Grafana Loki via OTLP]
   A[Cloudflare Access logs API] --> P[Sign-in poller, GitHub Actions cron]
   O[Okta System Log API] --> P
   P -->|edge.signin, pseudonymized| G

@@ -68,3 +68,65 @@ describe('security log payload and export', () => {
     } finally { globalThis.fetch = real; }
   });
 });
+
+describe('lease duration events (labDuration = ended - started)', () => {
+  const makeDo = async (env: Record<string, string>) => {
+    const { LabLeaseDO } = await import('./lease.ts');
+    const store = new Map<string, unknown>();
+    const doInstance = new LabLeaseDO({
+      storage: {
+        async get<T>(k: string) { return store.get(k) as T | undefined; },
+        async put<T>(k: string, v: T) { store.set(k, v); },
+        async delete(k: string) { return store.delete(k); }
+      }
+    }, env);
+    const call = (path: string, token?: string) => doInstance.fetch(new Request(`https://lease.internal/${path}`, { method: 'POST', headers: token ? { 'X-Lease-Token': token } : undefined }));
+    return { doInstance, store, call };
+  };
+
+  it('reports lease.ended with an anonymous id, duration and reason on release', async () => {
+    const sent: any[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (_u: string, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body))); return new Response('{}'); }) as typeof fetch;
+    try {
+      const { call } = await makeDo({ OTLP_ENDPOINT: 'https://otlp.example/otlp' });
+      const acquired = (await (await call('acquire?lab=agent-federated-identity')).json()) as { ownerToken: string; leaseId: string };
+      assert.match(acquired.leaseId, /^[0-9a-f]{16}$/);
+      assert.notEqual(acquired.leaseId, acquired.ownerToken);
+      await call('release', acquired.ownerToken);
+      const rec = sent[0].resourceLogs[0].scopeLogs[0].logRecords[0];
+      assert.equal(attr(rec, 'event.name'), 'edge.lease.ended');
+      assert.equal(attr(rec, '0trust.outcome'), 'released');
+      assert.equal(attr(rec, '0trust.lab_slug'), 'agent-federated-identity');
+      assert.equal(attr(rec, 'lease.id'), acquired.leaseId);
+      assert.ok(Number(attr(rec, 'lease.duration_s')) <= 1);
+      assert.equal(JSON.parse(rec.body.stringValue).lease_id, acquired.leaseId);
+      assert.ok(!JSON.stringify(sent[0]).includes(acquired.ownerToken));
+    } finally { globalThis.fetch = realFetch; }
+  });
+
+  it('reports lease.ended as expired from the alarm, capped at the lease length', async () => {
+    const sent: any[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (_u: string, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body))); return new Response('{}'); }) as typeof fetch;
+    try {
+      const { doInstance, store, call } = await makeDo({ OTLP_ENDPOINT: 'https://otlp.example/otlp' });
+      await call('acquire?lab=sase-tunnel&durationMs=300000');
+      const lease = store.get('lease') as { acquiredAt: number; expiresAt: number };
+      store.set('lease', { ...lease, acquiredAt: Date.now() - 400_000, expiresAt: Date.now() - 100_000 });
+      await doInstance.alarm();
+      assert.equal(store.has('lease'), false);
+      const rec = sent[0].resourceLogs[0].scopeLogs[0].logRecords[0];
+      assert.equal(attr(rec, '0trust.outcome'), 'expired');
+      assert.equal(attr(rec, 'lease.duration_s'), 300);
+      await doInstance.alarm();
+      assert.equal(sent.length, 1, 'one end event per lease');
+    } finally { globalThis.fetch = realFetch; }
+  });
+
+  it('sends nothing and still works when no endpoint is set', async () => {
+    const { call } = await makeDo({});
+    const a = (await (await call('acquire?lab=x')).json()) as { ownerToken: string };
+    assert.equal(((await (await call('release', a.ownerToken)).json()) as { released: boolean }).released, true);
+  });
+});
