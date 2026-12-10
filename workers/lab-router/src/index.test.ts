@@ -673,11 +673,16 @@ describe('0trust-lab-router worker', () => {
       const okCall = await worker.fetch(
         new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', {
           method: 'POST',
-          headers: { Cookie: cookiePair }
+          headers: { Cookie: cookiePair, 'X-Lab-Lease-Id': 'deadbeefdeadbeef' }
         }),
         env
       );
       assert.equal(okCall.status, 200);
+      // The origin gets the lease id minted by the lease DO (random hex, never the token), not the client's value.
+      const sent = new Headers(captured!.init.headers).get('X-Lab-Lease-Id');
+      assert.match(sent ?? '', /^[a-f0-9]{16}$/);
+      assert.notEqual(sent, 'deadbeefdeadbeef');
+      assert.ok(!cookiePair.includes(sent!), 'lease id is not the lease token');
     }
     const overQuota = await worker.fetch(
       new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', {
