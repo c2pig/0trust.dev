@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { buildWorkbenchRoutes, type Env } from './index.ts';
+import worker, { buildWorkbenchRoutes, UPSTREAM_TIMEOUT_MS, type Env } from './index.ts';
 import { clearAccessJwksCache } from './accessJwt.ts';
 
 interface CapturedFetch {
@@ -866,6 +866,21 @@ describe('0trust-lab-router worker', () => {
     store.set('lease', { ...lease, expiresAt: Date.now() - 1000 });
     await doInstance.alarm();
     assert.equal(store.get('lease'), undefined);
+  });
+
+  it('waits 30 s for a lab origin, long enough for a Cloud Run cold start', async () => {
+    assert.equal(UPSTREAM_TIMEOUT_MS, 30_000);
+    let signal: AbortSignal | undefined;
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+    await worker.fetch(
+      new Request('https://old-lab.0trust.dev/api/agentic-transaction/mcp/call'),
+      { CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app' }
+    );
+    assert.ok(signal, 'the upstream call carries the timeout signal');
+    assert.equal(signal!.aborted, false);
   });
 
   it('returns 504 UPSTREAM_TIMEOUT when upstream fetch aborts', async () => {
