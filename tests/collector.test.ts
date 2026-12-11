@@ -12,7 +12,26 @@ import { handleCollect, handleProcess } from '../services/collector/src/server.m
 const SALT = 'test-salt';
 const entraRow = { id: 'abc', createdDateTime: '2026-12-11T10:00:00Z', appDisplayName: 'Lab hub', userPrincipalName: 'visitor@example.com', status: { errorCode: 50126, failureReason: 'Invalid username or password' }, location: { countryOrRegion: 'MY' }, ipAddress: '203.0.113.9' };
 
+// @ts-expect-error plain ESM
+import { costKpis } from '../services/collector/src/kpis.mjs';
+
 describe('collector', () => {
+  it('cost records are dated at the start of their UTC day: never in the future and never older than Grafana accepts', async () => {
+    const now = Date.parse('2026-12-11T00:30:00Z');
+    const bq = (rows: any[]) => ({ jobComplete: true, schema: { fields: Object.keys(rows[0]).map((name) => ({ name })) }, rows: rows.map((r) => ({ f: Object.values(r).map((v) => ({ v })) })) });
+    let call = 0;
+    const fetchImpl = async (url: string) => {
+      if (url.includes('metadata.google.internal')) return Response.json({ access_token: 't' });
+      call++;
+      if (call === 1) return Response.json(bq([{ amount: '0.5', currency: 'MYR' }]));
+      if (call === 2) return Response.json(bq([{ day: '2026-12-11', service: 'Cloud Run', amount: '0.1', currency: 'MYR' }, { day: '2026-12-08', service: 'Cloud Run', amount: '0.2', currency: 'MYR' }]));
+      return Response.json(bq([{ day: '2026-12-10', net_cost: '0.3', tasks: '10', cost_per_task: '0.03' }]));
+    };
+    const recs = await costKpis({ GCP_PROJECT_ID: 'p' }, fetchImpl as any, now);
+    for (const r of recs) { assert.ok(r.ts <= now, `${r.body.event} is in the future`); assert.ok(r.ts >= now - 6 * 86400000, `${r.body.event} is too old`); }
+    assert.deepEqual(recs.map((r: any) => r.body.event), ['kpi.cost_mtd', 'kpi.daily_cost', 'kpi.daily_cost', 'kpi.cost_per_task']);
+  });
+
   it('normalizes Entra sign-ins without email or IP, with a stable pseudonym', () => {
     const e = normalizeEntraEvent(entraRow, SALT);
     assert.equal(e.outcome, 'failure');

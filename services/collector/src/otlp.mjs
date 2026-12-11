@@ -24,6 +24,6 @@ export async function exportLogs(env, records, fetchImpl = fetch) {
   const res = await fetchImpl(`${env.OTLP_ENDPOINT.replace(/\/+$/, '')}/v1/logs`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: env.OTLP_AUTH_HEADER }, body: JSON.stringify(buildPayload(records))
   });
-  if (!res.ok) throw new Error(`OTLP export failed: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`OTLP export failed: HTTP ${res.status} ${(await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160)}`);
   return records.length;
 }

@@ -2,17 +2,19 @@ import { bqQuery } from './google.mjs';
 
 const BILLING_TABLE_VIEW = 'telemetry.daily_cost';
 
-/** Cost KPIs from the billing views (they net credits, so the amount can be zero or slightly negative). */
+/** Daily records use the start of their UTC day as the timestamp: never in the future, stable across runs (so overlapping runs dedupe),
+ * and inside Grafana Cloud's 7 day window for old log entries (the query reaches back 5 days).
+ * Cost KPIs from the billing views (they net credits, so the amount can be zero or slightly negative). */
 export async function costKpis(env, fetchImpl = fetch, now = Date.now()) {
   const project = env.GCP_PROJECT_ID;
   const dataset = `\`${project}.${BILLING_TABLE_VIEW}\``;
   const month = new Date(now).toISOString().slice(0, 7);
   const [mtd] = await bqQuery(project, `SELECT IFNULL(SUM(net_cost),0) AS amount, ANY_VALUE(currency) AS currency FROM ${dataset} WHERE FORMAT_DATE('%Y-%m', day) = '${month}'`, fetchImpl);
-  const daily = await bqQuery(project, `SELECT CAST(day AS STRING) AS day, service, net_cost AS amount, currency FROM ${dataset} WHERE day >= DATE_SUB(CURRENT_DATE(), INTERVAL 14 DAY)`, fetchImpl);
+  const daily = await bqQuery(project, `SELECT CAST(day AS STRING) AS day, service, net_cost AS amount, currency FROM ${dataset} WHERE day >= DATE_SUB(CURRENT_DATE(), INTERVAL 5 DAY)`, fetchImpl);
   const perTask = await bqQuery(project, `SELECT CAST(day AS STRING) AS day, net_cost, tasks, cost_per_task FROM \`${project}.telemetry.cost_per_task\` ORDER BY day DESC LIMIT 1`, fetchImpl);
   const records = [];
   if (mtd) records.push({ ts: now, body: { event: 'kpi.cost_mtd', month, amount: Number(mtd.amount), currency: mtd.currency ?? 'unknown' } });
-  for (const d of daily) records.push({ ts: Date.parse(`${d.day}T12:00:00Z`), body: { event: 'kpi.daily_cost', day: d.day, service: d.service, amount: Number(d.amount), currency: d.currency } });
+  for (const d of daily) records.push({ ts: Date.parse(`${d.day}T00:00:00Z`), body: { event: 'kpi.daily_cost', day: d.day, service: d.service, amount: Number(d.amount), currency: d.currency } });
   if (perTask[0] && perTask[0].cost_per_task !== null) records.push({ ts: now, body: { event: 'kpi.cost_per_task', day: perTask[0].day, tasks: Number(perTask[0].tasks), amount_per_task: Number(perTask[0].cost_per_task) } });
   return records;
 }
