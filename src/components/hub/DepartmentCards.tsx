@@ -38,7 +38,7 @@ const SlideSide: React.FC<{ c: HubContent; active: boolean }> = ({ c, active }) 
     focus !== null && focus.kind === kind && 'i' in focus && focus.i === i;
 
   let title = 'Tap or hover to explore';
-  let body = 'Point at a step to see what happens in it, or at a role to see who you play.';
+  let body = 'Point at, tap or tab to a step to see what happens in it, or a role to see who you play.';
   if (focus?.kind === 'step') {
     title = `Step ${focus.i + 1}: ${c.flow[focus.i]}`;
     body = c.flowExplain[focus.i];
