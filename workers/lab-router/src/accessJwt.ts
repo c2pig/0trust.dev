@@ -5,6 +5,8 @@ export interface AccessJwtIdentity {
   email: string | null;
   /** Set for Access service tokens (the token's client id); absent for interactive users. */
   commonName?: string;
+  /** Session expiry from the verified token, as an ISO timestamp. */
+  expiresAt?: string;
 }
 
 interface AccessJwtHeader {
@@ -219,6 +221,9 @@ export async function verifyAccessJwt(
   const identity: AccessJwtIdentity = resolveDisplayName(payload);
   if (typeof payload.common_name === 'string' && payload.common_name.trim()) {
     identity.commonName = payload.common_name.trim();
+  }
+  if (typeof payload.exp === 'number' && Number.isFinite(payload.exp)) {
+    identity.expiresAt = new Date(payload.exp * 1000).toISOString();
   }
   return identity;
 }

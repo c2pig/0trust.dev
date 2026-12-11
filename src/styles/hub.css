@@ -997,3 +997,98 @@
     transform: none;
   }
 }
+
+/* Pass: header chip states and the sign-in disclaimer dialog */
+.hub-badge-btn {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.hub-badge-btn b {
+  padding-left: 8px;
+  border-left: 1px solid var(--hub-border);
+  font: 600 12px var(--font-sans);
+  color: var(--hub-blue-deep);
+}
+
+.hub-badge strong {
+  font-weight: 600;
+}
+
+.hub button.hub-btn.hub-btn-dark,
+.hub button.hub-btn.hub-btn-dark:hover {
+  color: #fff;
+}
+
+.hub-pass-dialog {
+  max-width: 560px;
+}
+
+.hub-pass-dialog-body {
+  padding: 26px 28px 22px;
+}
+
+.hub-pass-dialog h3 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.hub-pass-intro {
+  margin: 0 0 16px;
+  color: var(--hub-ink-2);
+}
+
+.hub-pass-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.hub-pass-dialog h3:focus {
+  outline: none;
+}
+
+.hub-pass-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid var(--hub-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.hub-pass-list b {
+  font-weight: 600;
+}
+
+.hub-pass-list span {
+  color: var(--hub-ink-2);
+}
+
+.hub-pass-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .hub-pass-dialog-body {
+    padding: 20px 16px 16px;
+  }
+
+  .hub-pass-actions {
+    flex-direction: column-reverse;
+  }
+
+  .hub-pass-actions .hub-btn {
+    width: 100%;
+  }
+
+  .hub-badge-hello {
+    display: none;
+  }
+}

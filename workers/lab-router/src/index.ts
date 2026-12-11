@@ -494,7 +494,25 @@ export default {
       return jsonResponse({
         authenticated: true,
         name: identity.name,
-        email: identity.email
+        email: identity.email,
+        expiresAt: identity.expiresAt ?? null
+      });
+    }
+
+    // Sign-in entry point for the "Get your pass" buttons. Cloudflare Access gates /api/* at the edge,
+    // so a visitor only reaches this after signing in; the router sends them back to the hub root.
+    // The target is fixed on purpose: no query parameter can turn this into an open redirect.
+    if (incomingUrl.pathname === '/api/auth/login') {
+      if (request.method !== 'GET') {
+        return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
+      }
+      const identity = await verifyAccessJwt(request, env);
+      if (!identity) {
+        return jsonResponse({ error: 'ACCESS_UNAUTHORIZED', message: 'Sign in with your pass first.' }, 401);
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { Location: '/', 'Cache-Control': 'no-store' }
       });
     }
 

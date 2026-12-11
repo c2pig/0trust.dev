@@ -1007,7 +1007,8 @@ describe('0trust-lab-router worker', () => {
       assert.deepEqual(await res1.json(), {
         authenticated: true,
         name: 'Alice Tan',
-        email: 'alice.tan@example.com'
+        email: 'alice.tan@example.com',
+        expiresAt: new Date((nowSec + 600) * 1000).toISOString()
       });
 
       const res2 = await worker.fetch(
@@ -1020,7 +1021,8 @@ describe('0trust-lab-router worker', () => {
       assert.deepEqual(await res2.json(), {
         authenticated: true,
         name: 'bob.lim',
-        email: 'bob.lim@example.com'
+        email: 'bob.lim@example.com',
+        expiresAt: new Date((nowSec + 600) * 1000).toISOString()
       });
 
       const resCookie = await worker.fetch(
@@ -1033,8 +1035,22 @@ describe('0trust-lab-router worker', () => {
       assert.deepEqual(await resCookie.json(), {
         authenticated: true,
         name: 'Alice Tan',
-        email: 'alice.tan@example.com'
+        email: 'alice.tan@example.com',
+        expiresAt: new Date((nowSec + 600) * 1000).toISOString()
       });
+
+      const loginSignedIn = await worker.fetch(
+        new Request('https://lab.0trust.dev/api/auth/login?next=https://evil.example', {
+          headers: { 'Cf-Access-Jwt-Assertion': validJwt },
+          redirect: 'manual'
+        }),
+        env
+      );
+      assert.equal(loginSignedIn.status, 302);
+      assert.equal(loginSignedIn.headers.get('Location'), '/');
+
+      const loginAnonymous = await worker.fetch(new Request('https://lab.0trust.dev/api/auth/login'), env);
+      assert.equal(loginAnonymous.status, 401);
 
       const resCustom = await worker.fetch(
         new Request('https://old-lab.0trust.dev/api/auth/me', {
@@ -1046,7 +1062,8 @@ describe('0trust-lab-router worker', () => {
       assert.deepEqual(await resCustom.json(), {
         authenticated: true,
         name: 'KBB',
-        email: 'bluecurves@gmail.com'
+        email: 'bluecurves@gmail.com',
+        expiresAt: new Date((nowSec + 600) * 1000).toISOString()
       });
 
       const methodNotAllowed = await worker.fetch(
