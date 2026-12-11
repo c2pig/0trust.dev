@@ -359,6 +359,30 @@
           "expr": "last_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | unwrap status [3h])"
         }
       ]
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "grafanacloud-traces"
+      },
+      "description": "2-hop Edge -> Cloud Run traces in Grafana Cloud Tempo.",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 8,
+      "targets": [
+        {
+          "limit": 20,
+          "query": "{ resource.service.name =~ \"0trust-.*|zerotrust-lab-.*\" }",
+          "queryType": "traceql",
+          "refId": "A"
+        }
+      ],
+      "title": "Recent Distributed Traces (Tempo: 0trust-lab-router & zerotrust-lab-*)",
+      "type": "table"
     }
   ]
 }
