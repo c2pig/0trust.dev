@@ -63,7 +63,10 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          SPEC=$(node -p "const p = require('./packages/lab-contracts/package.json'); p.name + '@' + p.version")
+          if [ -n "$(npm view "$SPEC" version 2>/dev/null)" ]; then
+            echo "::notice::$SPEC is already published, skipping"
+          elif [ "${{ inputs.dry_run }}" = "true" ]; then
             npm publish -w packages/lab-contracts --dry-run
           else
             npm publish -w packages/lab-contracts
@@ -73,7 +76,10 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          SPEC=$(node -p "const p = require('./packages/lab-shell/package.json'); p.name + '@' + p.version")
+          if [ -n "$(npm view "$SPEC" version 2>/dev/null)" ]; then
+            echo "::notice::$SPEC is already published, skipping"
+          elif [ "${{ inputs.dry_run }}" = "true" ]; then
             npm publish -w packages/lab-shell --dry-run
           else
             npm publish -w packages/lab-shell
@@ -83,7 +89,10 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          SPEC=$(node -p "const p = require('./packages/lab-runtime/package.json'); p.name + '@' + p.version")
+          if [ -n "$(npm view "$SPEC" version 2>/dev/null)" ]; then
+            echo "::notice::$SPEC is already published, skipping"
+          elif [ "${{ inputs.dry_run }}" = "true" ]; then
             npm publish -w packages/lab-runtime --dry-run
           else
             npm publish -w packages/lab-runtime
