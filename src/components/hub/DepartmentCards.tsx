@@ -37,6 +37,8 @@ const SlideSide: React.FC<{ c: HubContent; active: boolean }> = ({ c, active }) 
   const is = (kind: 'step' | 'role', i: number): boolean =>
     focus !== null && focus.kind === kind && 'i' in focus && focus.i === i;
 
+  const actingRole = focus?.kind === 'step' ? c.flowRole[focus.i] : focus?.kind === 'role' ? focus.i : -1;
+
   let title = 'Tap or hover to explore';
   let body = 'Point at, tap or tab to a step to see what happens in it, or a role to see who you play.';
   if (focus?.kind === 'step') {
@@ -86,7 +88,7 @@ const SlideSide: React.FC<{ c: HubContent; active: boolean }> = ({ c, active }) 
               key={r}
               type="button"
               className="hub-avatar"
-              data-on={is('role', i)}
+              data-on={actingRole === i}
               aria-label={`Role: ${r}`}
               aria-describedby={panelId}
               tabIndex={tab}
@@ -103,7 +105,7 @@ const SlideSide: React.FC<{ c: HubContent; active: boolean }> = ({ c, active }) 
           tabIndex={tab}
           {...on({ kind: 'roles' })}
         >
-          You play: {c.roles.join(', ')}
+          You play: {actingRole >= 0 ? c.roles[actingRole] : c.roles.join(', ')}
         </button>
       </div>
       <div className="hub-explain" id={panelId} role="status" aria-live="polite" data-idle={focus === null}>

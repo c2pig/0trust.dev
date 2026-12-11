@@ -39,3 +39,10 @@ test('every department explains each flow step and role', () => {
   const text = JSON.stringify(Object.values(HUB_CONTENT).map((c) => [c.flowExplain, c.roleExplain, c.rolesIntro]));
   assert.doesNotMatch(text, /workbench|\bWB\d\b|https?:\/\//i);
 });
+
+test('every flow step names the role that acts in it', () => {
+  for (const [id, c] of Object.entries(HUB_CONTENT)) {
+    assert.equal(c.flowRole.length, c.flow.length, `${id} flowRole`);
+    for (const r of c.flowRole) assert.ok(Number.isInteger(r) && r >= 0 && r < c.roles.length, `${id} role index`);
+  }
+});
