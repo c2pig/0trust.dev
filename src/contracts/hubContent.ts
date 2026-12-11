@@ -34,6 +34,8 @@ export interface HubContent {
   flowShort: string[];
   /** One plain sentence per entry in `flow`, same order. Shown when a step is hovered or focused. */
   flowExplain: string[];
+  /** For each flow step, the index in `roles` of the person acting in it. */
+  flowRole: number[];
   /** One plain sentence per entry in `roles`, same order. Shown after "Your role: <name>." */
   roleExplain: string[];
   /** Shown when the "You play" line itself is hovered or focused. */
@@ -103,6 +105,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 10,
     "flowShort": ["Ask", "Gateway", "Limited run"],
+    "flowRole": [0, 1, 0],
     "flowExplain": [
       "You ask the AI assistant to do a task for you, in plain words.",
       "Before anything runs, a gateway checks who is asking, what the assistant may do and whether the request looks like an attack.",
@@ -215,6 +218,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 10,
     "flowShort": ["Request", "Approve", "15 min"],
+    "flowRole": [0, 1, 0, 2],
     "flowExplain": [
       "You ask for admin rights for one specific job and say why. Nothing is granted yet.",
       "A different person has to say yes. You cannot approve your own request.",
@@ -328,6 +332,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 10,
     "flowShort": ["PR", "Gate", "Signed"],
+    "flowRole": [0, 1, 1, 1],
     "flowExplain": [
       "An engineer proposes a change to the code. Nothing ships yet.",
       "An automatic check scans the change for leaked keys and insecure settings, and blocks it if it finds any.",
@@ -445,6 +450,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 10,
     "flowShort": ["Signal", "Rule", "Response"],
+    "flowRole": [0, 1, 1],
     "flowExplain": [
       "Something happens that might matter, like a sign-in from an unmanaged laptop or an upload of customer data.",
       "A detection rule decides whether the signal is a real problem.",
@@ -557,6 +563,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 10,
     "flowShort": ["Draft", "Approve", "Verify"],
+    "flowRole": [0, 1, 0, 2],
     "flowExplain": [
       "The procurement agent prepares an order, but it cannot pay for anything on its own.",
       "A person approves the exact order. The approval works once and only for what was shown.",
