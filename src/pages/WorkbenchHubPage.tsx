@@ -4,11 +4,13 @@ import { HUB_TRACKS } from '../contracts/hubContent';
 import { ArchitectureDialog } from '../components/hub/ArchitectureDialog';
 import { TrackShelf, deptAnchorId } from '../components/hub/DepartmentCards';
 import { HubFooter, HubHeader } from '../components/hub/HubChrome';
+import { PassDialog } from '../components/hub/PassDialog';
 import '../styles/hub.css';
 
 interface AuthMeResponse {
   authenticated?: boolean;
   name?: string | null;
+  expiresAt?: string | null;
 }
 
 /** Scroll to the department named in the URL hash and flash it briefly. */
@@ -25,7 +27,9 @@ function focusDepartmentFromHash(): void {
 
 export const WorkbenchHubPage: React.FC = () => {
   const [signedIn, setSignedIn] = useState(false);
-  const [initial, setInitial] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [passOpen, setPassOpen] = useState(false);
   const [diagramId, setDiagramId] = useState<WorkbenchId | null>(null);
 
   useEffect(() => {
@@ -41,7 +45,8 @@ export const WorkbenchHubPage: React.FC = () => {
         const data = (await res.json()) as AuthMeResponse;
         if (!cancelled && data.authenticated) {
           setSignedIn(true);
-          setInitial(data.name ? data.name.slice(0, 1) : null);
+          setName(data.name ?? null);
+          setExpiresAt(data.expiresAt ?? null);
         }
       } catch {
         /* signed-out view is the safe default */
@@ -60,7 +65,13 @@ export const WorkbenchHubPage: React.FC = () => {
 
   return (
     <div className="hub">
-      <HubHeader variant="lab" signedIn={signedIn} initial={initial} />
+      <HubHeader
+        variant="lab"
+        signedIn={signedIn}
+        name={name}
+        expiresAt={expiresAt}
+        onGetPass={() => setPassOpen(true)}
+      />
       <main>
         <section className="hub-hero" aria-labelledby="hub-lab-title">
           <h1 id="hub-lab-title">Where would you like to work today?</h1>
@@ -83,6 +94,7 @@ export const WorkbenchHubPage: React.FC = () => {
         </div>
       </main>
       <HubFooter note="The pass lasts 12 hours, then expires on its own." />
+      <PassDialog open={passOpen} onClose={() => setPassOpen(false)} />
       <ArchitectureDialog workbenchId={diagramId} onClose={() => setDiagramId(null)} />
     </div>
   );
