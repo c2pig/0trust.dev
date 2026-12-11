@@ -631,11 +631,6 @@
   box-shadow: 0 0 0 1.5px var(--hub-blue), 0 2px 6px rgba(20, 20, 19, 0.08);
 }
 
-.hub-steps li:last-child b {
-  background: var(--hub-blue);
-  color: #fff;
-}
-
 .hub-slide-roles {
   display: flex;
   align-items: center;
