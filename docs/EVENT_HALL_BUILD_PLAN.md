@@ -139,7 +139,7 @@ Once all 9 labs are live behind `lab.0trust.dev` + Okta + Cloudflare Access:
 1. **Lock Down Raw `*.pages.dev` Origin URLs:**
    * Prevent bypassing `lab.0trust.dev` via direct `https://0trust-lab-*.pages.dev` URLs (either via Cloudflare Access on the `.pages.dev` hostnames or a shared header check between `0trust-lab-router` and Pages Functions, matching how Cloud Run already enforces `X-Lab-Router-Secret`).
 2. **Decide on `LEASE_GATED_LABS` (`LabLeaseGuard`):**
-   * Evaluate whether to keep the 5-minute Turnstile `LabLeaseDO` (`LEASE_GATED_LABS=all`) as an API quota guard inside each lab, or disable it (`LEASE_GATED_LABS=""`) so the 12-hour Employee Login is the single UX gate.
+   * Evaluate whether to keep the 10-minute Turnstile `LabLeaseDO` (`LEASE_GATED_LABS=all`) as an API quota guard inside each lab, or disable it (`LEASE_GATED_LABS=""`) so the 12-hour Employee Login is the single UX gate.
 3. **Architecture Diagram Sync:**
    * Update `0trust.dev/docs/ARCHITECTURE.md` and `docs/diagrams/platform_capability_zoomin.svg` (and affected lab `docs/ARCHITECTURE.md` files) in the same PR per `0trust.dev/AGENTS.md`.
    * Run `node scripts/sync-lab-shell.mjs --check` to confirm all 9 repos are in sync.

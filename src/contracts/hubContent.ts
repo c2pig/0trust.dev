@@ -101,7 +101,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "AI security",
       "Finance manager"
     ],
-    "minutes": 5,
+    "minutes": 10,
     "flowShort": ["Ask", "Gateway", "Limited run"],
     "flowExplain": [
       "You ask the AI assistant to do a task for you, in plain words.",
@@ -213,7 +213,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Manager",
       "Security analyst"
     ],
-    "minutes": 5,
+    "minutes": 10,
     "flowShort": ["Request", "Approve", "15 min"],
     "flowExplain": [
       "You ask for admin rights for one specific job and say why. Nothing is granted yet.",
@@ -326,7 +326,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Release engineer",
       "Security gatekeeper"
     ],
-    "minutes": 5,
+    "minutes": 10,
     "flowShort": ["PR", "Gate", "Signed"],
     "flowExplain": [
       "An engineer proposes a change to the code. Nothing ships yet.",
@@ -443,7 +443,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Security analyst",
       "Data owner"
     ],
-    "minutes": 5,
+    "minutes": 10,
     "flowShort": ["Signal", "Rule", "Response"],
     "flowExplain": [
       "Something happens that might matter, like a sign-in from an unmanaged laptop or an upload of customer data.",
@@ -555,7 +555,7 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
       "Approver",
       "Auditor"
     ],
-    "minutes": 5,
+    "minutes": 10,
     "flowShort": ["Draft", "Approve", "Verify"],
     "flowExplain": [
       "The procurement agent prepares an order, but it cannot pay for anything on its own.",
