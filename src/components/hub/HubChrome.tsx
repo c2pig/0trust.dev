@@ -1,32 +1,70 @@
 import React from 'react';
 import { LAB_HOSTS } from '../../contracts/hosts';
+import { firstNameFrom, initialFrom, isPassExpired, timeLeftLabel } from '../../contracts/passIdentity';
 
 export const HUB_ORIGIN = 'https://0trust.dev';
 export const LAB_ORIGIN = `https://${LAB_HOSTS.lab}`;
 export const GITHUB_URL = 'https://github.com/c2pig/0trust.dev';
 
 export interface PassBadgeProps {
-  /** First letter of the visitor's name, when signed in. */
-  initial?: string | null;
+  /** Name from the verified sign-in. Only the first name is shown, never the email. */
+  name?: string | null;
+  /** Pass expiry (ISO), used for the countdown. */
+  expiresAt?: string | null;
+  /** Opens the pass dialog when the pass has ended. */
+  onGetPass?: () => void;
 }
 
-/** Employee badge shown in the header of both sites once a visitor holds a pass. */
-export const PassBadge: React.FC<PassBadgeProps> = ({ initial }) => (
-  <span className="hub-badge" title="Your 12-hour pass is active">
-    <i aria-hidden="true">{(initial ?? 'G').slice(0, 1).toUpperCase()}</i>
-    <span>Guest employee</span>
-    <b>12-hour pass</b>
-  </span>
-);
+/** Re-render once a minute so the countdown stays honest. */
+function useNow(intervalMs = 60_000): number {
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+/** Employee badge shown in the header of the lab once a visitor holds a pass. */
+export const PassBadge: React.FC<PassBadgeProps> = ({ name, expiresAt, onGetPass }) => {
+  const now = useNow();
+  const first = firstNameFrom(name);
+  if (isPassExpired(expiresAt, now) && onGetPass) {
+    return (
+      <button type="button" className="hub-badge hub-badge-idle hub-badge-btn" onClick={onGetPass}>
+        <span>Your pass has ended</span>
+        <b>Get a new pass</b>
+      </button>
+    );
+  }
+  const left = timeLeftLabel(expiresAt, now);
+  const until = expiresAt ? new Date(expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+  return (
+    <span
+      className="hub-badge"
+      title={until ? `Guest employee at FinCore. Your pass is active until ${until}.` : 'Guest employee at FinCore. Your 12-hour pass is active.'}
+    >
+      <i aria-hidden="true">{initialFrom(name)}</i>
+      <span>
+        <span className={first ? 'hub-badge-hello' : undefined}>Welcome aboard{first ? ', ' : ''}</span>
+        {first && <strong>{first}</strong>}
+      </span>
+      <b>{left ?? '12-hour pass'}</b>
+    </span>
+  );
+};
 
 export interface HubHeaderProps {
   variant: 'home' | 'lab';
   /** Lab only: true once Cloudflare Access has verified a pass. */
   signedIn?: boolean;
-  initial?: string | null;
+  name?: string | null;
+  expiresAt?: string | null;
+  /** Opens the pass disclaimer dialog. */
+  onGetPass: () => void;
 }
 
-export const HubHeader: React.FC<HubHeaderProps> = ({ variant, signedIn, initial }) => (
+export const HubHeader: React.FC<HubHeaderProps> = ({ variant, signedIn, name, expiresAt, onGetPass }) => (
   <header className="hub-header" role="banner">
     <div className="hub-header-inner">
       <a className="hub-logo" href={variant === 'home' ? '/' : HUB_ORIGIN}>
@@ -41,9 +79,9 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ variant, signedIn, initial
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               GitHub ↗
             </a>
-            <a className="hub-btn hub-btn-sm" href={`${LAB_ORIGIN}/`}>
+            <button type="button" className="hub-btn hub-btn-dark hub-btn-sm" onClick={onGetPass}>
               Get your 12-hour pass
-            </a>
+            </button>
           </>
         ) : (
           <>
@@ -52,9 +90,12 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ variant, signedIn, initial
               GitHub ↗
             </a>
             {signedIn ? (
-              <PassBadge initial={initial} />
+              <PassBadge name={name} expiresAt={expiresAt} onGetPass={onGetPass} />
             ) : (
-              <span className="hub-badge hub-badge-idle">Free 12-hour pass on launch</span>
+              <button type="button" className="hub-badge hub-badge-idle hub-badge-btn" onClick={onGetPass}>
+                <span>Free 12-hour pass</span>
+                <b>Get yours</b>
+              </button>
             )}
           </>
         )}
