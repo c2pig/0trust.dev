@@ -124,8 +124,22 @@ jobs:
           OPA_POLICY_DIR: ${{ inputs.opa_policy_dir }}
         run: |
           mkdir -p "$HOME/.local/bin"
-          curl -fsSL -o "$HOME/.local/bin/opa" "https://github.com/open-policy-agent/opa/releases/download/${OPA_VERSION}/opa_linux_amd64_static"
-          chmod +x "$HOME/.local/bin/opa"
+          TMP_OPA=$(mktemp -d)
+          trap 'rm -rf "$TMP_OPA"' EXIT
+          curl -fsSL -o "$TMP_OPA/opa_linux_amd64_static" "https://github.com/open-policy-agent/opa/releases/download/${OPA_VERSION}/opa_linux_amd64_static"
+          case "$OPA_VERSION" in
+            v1.3.0)
+              echo "431770fbf8984ae8fb5ff0c012833d12928181a1a6d428157aa9c3114e141664  opa_linux_amd64_static" > "$TMP_OPA/opa_linux_amd64_static.sha256"
+              ;;
+            v1.23.0)
+              echo "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a  opa_linux_amd64_static" > "$TMP_OPA/opa_linux_amd64_static.sha256"
+              ;;
+            *)
+              curl -fsSL -o "$TMP_OPA/opa_linux_amd64_static.sha256" "https://github.com/open-policy-agent/opa/releases/download/${OPA_VERSION}/opa_linux_amd64_static.sha256"
+              ;;
+          esac
+          (cd "$TMP_OPA" && sha256sum -c opa_linux_amd64_static.sha256)
+          install -m 0755 "$TMP_OPA/opa_linux_amd64_static" "$HOME/.local/bin/opa"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/opa" test -v "$OPA_POLICY_DIR"
 
