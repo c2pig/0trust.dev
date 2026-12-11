@@ -998,7 +998,7 @@
   }
 }
 
-/* Pass: header chip states and the sign-in disclaimer dialog */
+/* Pass: header chip states and the compact sign-in disclaimer dialog */
 .hub-badge-btn {
   font-family: inherit;
   cursor: pointer;
@@ -1025,24 +1025,25 @@
 }
 
 .hub-pass-dialog-body {
-  padding: 26px 28px 22px;
+  padding: 22px 24px 18px;
 }
 
 .hub-pass-dialog h3 {
-  margin: 0 0 8px;
-  font-size: 22px;
+  margin: 0 0 6px;
+  font-size: 20px;
   line-height: 1.25;
 }
 
 .hub-pass-intro {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
+  font-size: 14px;
   color: var(--hub-ink-2);
 }
 
 .hub-pass-list {
   display: grid;
-  gap: 10px;
-  margin: 0 0 20px;
+  gap: 8px;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
 }
@@ -1054,11 +1055,12 @@
 .hub-pass-list li {
   display: grid;
   gap: 2px;
-  padding: 8px 14px;
+  padding: 7px 12px;
   border: 1px solid var(--hub-border);
   border-radius: 8px;
   background: #fff;
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
 }
 
 .hub-pass-list b {
@@ -1077,7 +1079,7 @@
 
 @media (max-width: 560px) {
   .hub-pass-dialog-body {
-    padding: 20px 16px 16px;
+    padding: 16px 14px 14px;
   }
 
   .hub-pass-actions {
