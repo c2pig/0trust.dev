@@ -24,7 +24,7 @@ const EXPECTATIONS: { title: string; text: string }[] = [
   },
   {
     title: 'Shared and synthetic',
-    text: 'One visitor per department at a time, up to 5 minutes. All data is made up, so please enter nothing real.'
+    text: 'One visitor per department at a time, up to 10 minutes. All data is made up, so please enter nothing real.'
   }
 ];
 

@@ -25,12 +25,12 @@ new_sqlite_classes = ["LabLeaseDO"]
 CF_ACCESS_TEAM_DOMAIN = "c2pig.cloudflareaccess.com"
 CF_ACCESS_AUD = "c13aa6cb71cf869f57a4d4419f45eec352b3cab2d5b7de901d77a3b1d8ac34ea"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGVF1oWC5CsFWn-J"
-# Comma-separated lab slugs (or "all") requiring Turnstile + 5-minute single-session lease.
+# Comma-separated lab slugs (or "all") requiring Turnstile + 10-minute single-session lease.
 # Active across all 9 standalone labs (TURNSTILE_SECRET_KEY provisioned on 0trust-lab-router).
 LEASE_GATED_LABS = "all"
 # Access service token for automated E2E tests (client id only, not a secret): a verified JWT from it skips the lease.
 E2E_SERVICE_TOKEN_CLIENT_ID = "5796cf65959479c10d49bd93d2fbe833.access"
-LEASE_DURATION_SECONDS = "300"
+LEASE_DURATION_SECONDS = "600"
 LEASE_MAX_CALLS = "25"
 LEASE_DAILY_MAX_CALLS = "200"
 OTLP_ENDPOINT = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"

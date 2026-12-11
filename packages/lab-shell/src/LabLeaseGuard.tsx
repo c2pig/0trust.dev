@@ -573,7 +573,7 @@ export function LabLeaseGuard({
           <div>
             <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>{labTitle}</h1>
             <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-              Dedicated 5-Minute Live Security Bench
+              Dedicated 10-Minute Live Security Bench
             </div>
           </div>
         </div>
@@ -632,12 +632,12 @@ export function LabLeaseGuard({
                   fontSize: '13px'
                 }}
               >
-                Your previous lab session expired. Complete the check below to start a new 5-minute session.
+                Your previous lab session expired. Complete the check below to start a new 10-minute session.
               </div>
             )}
 
             <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: 0 }}>
-              Complete the Cloudflare Turnstile check to claim exclusive access to this lab for 5 minutes.
+              Complete the Cloudflare Turnstile check to claim exclusive access to this lab for 10 minutes.
               When the time runs out, or when you end the lab, the session resets and nothing you did is kept.
             </p>
 
@@ -666,7 +666,7 @@ export function LabLeaseGuard({
               onClick={() => void handleAcquire()}
               style={{ width: '100%', justifyContent: 'center', padding: '10px 16px', fontSize: '14px' }}
             >
-              {submitting ? 'Starting Lab Session…' : 'Start 5-Minute Lab Session'}
+              {submitting ? 'Starting Lab Session…' : 'Start 10-Minute Lab Session'}
             </button>
           </>
         )}
