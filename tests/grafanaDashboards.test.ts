@@ -4,6 +4,8 @@ import { describe, it } from 'node:test';
 import { buildAlertRules, buildDashboards } from '../infra/grafana/roleDashboards.mjs';
 // @ts-expect-error plain ESM
 import { provision } from '../infra/grafana/provision-role-dashboards.mjs';
+// @ts-expect-error plain ESM
+import { provision as provisionObservability } from '../infra/grafana/provision-dashboard.mjs';
 
 const balanced = (s: string) => { let p = 0, b = 0, c = 0; for (const ch of s) { if (ch === '(') p++; if (ch === ')') p--; if (ch === '[') b++; if (ch === ']') b--; if (ch === '{') c++; if (ch === '}') c--; if (p < 0 || b < 0 || c < 0) return false; } return !p && !b && !c; };
 
@@ -75,5 +77,43 @@ describe('provisioner', () => {
     const calls: string[] = [];
     await provision({ url: 'https://g.example', token: 't', dryRun: true, log: () => {}, fetchImpl: (async (u: string, init: any) => { calls.push(init.method); return new Response('{}', { status: 404 }); }) as any });
     assert.ok(calls.every((m) => m === 'GET'));
+  });
+});
+
+describe('observability dashboard provisioner', () => {
+  const run = async (publish?: boolean) => {
+    const calls: string[] = [];
+    let uploaded: any;
+    const fetchImpl = async (u: string, init: any) => {
+      const path = u.replace('https://g.example', '');
+      calls.push(`${init.method} ${path}`);
+      if (path === '/api/datasources') {
+        return Response.json([
+          { type: 'loki', uid: 'grafanacloud-alert-state-history', name: 'grafanacloud-x-alert-state-history' },
+          { type: 'loki', uid: 'grafanacloud-logs', name: 'grafanacloud-x-logs' },
+          { type: 'tempo', uid: 'grafanacloud-traces', name: 'grafanacloud-x-traces' }
+        ]);
+      }
+      if (path === '/api/dashboards/db') uploaded = JSON.parse(init.body).dashboard;
+      if (init.method === 'GET') return new Response('{}', { status: 404 });
+      return Response.json({ uid: 'zerotrust-dev-observability' });
+    };
+    await provisionObservability({ url: 'https://g.example', token: 't', publish, fetchImpl, log: () => {} });
+    return { calls, uploaded };
+  };
+
+  it('points every log panel at the logs datasource, not alert state history', async () => {
+    const { uploaded } = await run();
+    const loki = uploaded.panels.filter((p: any) => p.datasource.type === 'loki');
+    assert.ok(loki.length > 0);
+    for (const p of loki) assert.equal(p.datasource.uid, 'grafanacloud-logs', p.title);
+  });
+  it('keeps the traces panel', async () => {
+    const { uploaded } = await run();
+    assert.ok(uploaded.panels.some((p: any) => p.title.startsWith('Recent Distributed Traces')));
+  });
+  it('makes nothing public unless asked', async () => {
+    assert.ok(!(await run()).calls.some((c) => c.includes('public-dashboards')));
+    assert.ok((await run(true)).calls.includes('POST /api/dashboards/uid/zerotrust-dev-observability/public-dashboards'));
   });
 });

@@ -1,34 +1,29 @@
 #!/usr/bin/env node
 /**
- * Provision the 0trust.dev Zero Trust Observability dashboard in Grafana Cloud
- * and enable its read-only Public Dashboard.
+ * Provision the 0trust.dev Zero Trust Observability dashboard in Grafana Cloud. The dashboard stays private unless you pass
+ * --public, which creates or enables its read-only public link (anyone with the link can read the panels, audit log stream included).
+ * The upload overwrites the dashboard: a panel added in the Grafana UI is lost unless it is also in the JSON file.
  *
  * Required environment variables:
  *   GRAFANA_URL      e.g. https://c2pig.grafana.net
- *   GRAFANA_SA_TOKEN Grafana Service Account token with dashboards:write & public-dashboards:write
+ *   GRAFANA_SA_TOKEN Grafana Service Account token with dashboards:write (plus public-dashboards:write for --public)
  */
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const grafanaUrl = (process.env.GRAFANA_URL || '').trim().replace(/\/+$/, '');
-const saToken = (process.env.GRAFANA_SA_TOKEN || '').trim();
+const dashboardPath = resolve(__dirname, 'dashboard-zero-trust-observability.json');
 
-if (!grafanaUrl || !saToken) {
-  console.error('Error: GRAFANA_URL and GRAFANA_SA_TOKEN environment variables are required.');
-  process.exit(1);
+// Grafana Cloud has several Loki datasources (alert state history, usage insights, logs) and may list the logs one last.
+function pickLogsDatasource(datasources) {
+  const loki = datasources.filter((ds) => ds?.type === 'loki');
+  return loki.find((ds) => ds.uid === 'grafanacloud-logs')
+    || loki.find((ds) => ds.name?.endsWith('-logs'))
+    || loki.find((ds) => !/alert-state-history|usage-insights/.test(`${ds.uid} ${ds.name}`));
 }
 
-const dashboardPath = resolve(__dirname, 'dashboard-zero-trust-observability.json');
-const dashboard = JSON.parse(readFileSync(dashboardPath, 'utf8'));
-
-const headers = {
-  'Content-Type': 'application/json',
-  Authorization: `Bearer ${saToken}`
-};
-
-async function resolveDatasourceUids() {
+async function resolveDatasourceUids({ grafanaUrl, headers, fetchImpl }) {
   const fallback = {
     lokiUid: 'grafanacloud-logs',
     tempoUid: 'grafanacloud-traces',
@@ -36,7 +31,7 @@ async function resolveDatasourceUids() {
   };
 
   try {
-    const res = await fetch(`${grafanaUrl}/api/datasources`, { headers });
+    const res = await fetchImpl(`${grafanaUrl}/api/datasources`, { method: 'GET', headers });
     if (!res.ok) {
       console.warn(`Could not list datasources (${res.status}); using default UIDs.`);
       return fallback;
@@ -44,7 +39,7 @@ async function resolveDatasourceUids() {
     const datasources = await res.json();
     if (!Array.isArray(datasources)) return fallback;
 
-    const lokiDs = datasources.find((ds) => ds?.type === 'loki');
+    const lokiDs = pickLogsDatasource(datasources);
     const tempoDs = datasources.find((ds) => ds?.type === 'tempo');
 
     return {
@@ -63,6 +58,9 @@ function applyDatasourceUids(dash, { lokiUid, tempoUid, tempoName }) {
     if (panel?.datasource?.type === 'loki') {
       panel.datasource.uid = lokiUid;
     }
+    if (panel?.datasource?.type === 'tempo') {
+      panel.datasource.uid = tempoUid;
+    }
     for (const link of panel?.fieldConfig?.defaults?.links || []) {
       if (link?.internal?.datasourceUid) {
         link.internal.datasourceUid = tempoUid;
@@ -72,12 +70,14 @@ function applyDatasourceUids(dash, { lokiUid, tempoUid, tempoName }) {
   }
 }
 
-async function main() {
-  const dsUids = await resolveDatasourceUids();
+export async function provision({ url: grafanaUrl, token, publish = false, fetchImpl = fetch, log = console.log }) {
+  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+  const dashboard = JSON.parse(readFileSync(dashboardPath, 'utf8'));
+  const dsUids = await resolveDatasourceUids({ grafanaUrl, headers, fetchImpl });
   applyDatasourceUids(dashboard, dsUids);
-  console.log(`Resolved datasources: loki=${dsUids.lokiUid}, tempo=${dsUids.tempoUid}`);
+  log(`Resolved datasources: loki=${dsUids.lokiUid}, tempo=${dsUids.tempoUid}`);
 
-  const upsertRes = await fetch(`${grafanaUrl}/api/dashboards/db`, {
+  const upsertRes = await fetchImpl(`${grafanaUrl}/api/dashboards/db`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -88,14 +88,17 @@ async function main() {
   });
 
   if (!upsertRes.ok) {
-    const errText = await upsertRes.text();
-    console.error(`Failed to upsert dashboard (${upsertRes.status}): ${errText}`);
-    process.exit(1);
+    throw new Error(`Failed to upsert dashboard (${upsertRes.status}): ${await upsertRes.text()}`);
   }
 
   const upsertData = await upsertRes.json();
   const uid = upsertData.uid || dashboard.uid;
-  console.log(`Dashboard provisioned: uid=${uid}, url=${grafanaUrl}${upsertData.url || ''}`);
+  log(`Dashboard provisioned: uid=${uid}, url=${grafanaUrl}${upsertData.url || ''}`);
+
+  if (!publish) {
+    log('Public link not touched (pass --public to create or enable it).');
+    return;
+  }
 
   const pubEndpoint = `${grafanaUrl}/api/dashboards/uid/${encodeURIComponent(uid)}/public-dashboards`;
   const desiredPubConfig = {
@@ -104,45 +107,49 @@ async function main() {
     annotationsEnabled: false
   };
 
-  const existingPubRes = await fetch(pubEndpoint, { method: 'GET', headers });
+  const existingPubRes = await fetchImpl(pubEndpoint, { method: 'GET', headers });
   let pubRes;
   if (existingPubRes.ok) {
     const existingPub = await existingPubRes.json();
     const patchUrl = existingPub?.uid
       ? `${pubEndpoint}/${encodeURIComponent(existingPub.uid)}`
       : pubEndpoint;
-    pubRes = await fetch(patchUrl, {
+    pubRes = await fetchImpl(patchUrl, {
       method: 'PATCH',
       headers,
       body: JSON.stringify(desiredPubConfig)
     });
   } else if (existingPubRes.status === 404) {
-    pubRes = await fetch(pubEndpoint, {
+    pubRes = await fetchImpl(pubEndpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify(desiredPubConfig)
     });
   } else {
-    const errText = await existingPubRes.text();
-    console.error(`Failed to check public dashboard (${existingPubRes.status}): ${errText}`);
-    process.exit(1);
+    throw new Error(`Failed to check public dashboard (${existingPubRes.status}): ${await existingPubRes.text()}`);
   }
 
   if (!pubRes.ok) {
-    const errText = await pubRes.text();
-    console.error(`Failed to enable public dashboard (${pubRes.status}): ${errText}`);
-    process.exit(1);
+    throw new Error(`Failed to enable public dashboard (${pubRes.status}): ${await pubRes.text()}`);
   }
 
   const pubData = await pubRes.json();
   if (pubData.accessToken) {
-    console.log(`Public Dashboard URL: ${grafanaUrl}/public-dashboards/${pubData.accessToken}`);
+    log(`Public Dashboard URL: ${grafanaUrl}/public-dashboards/${pubData.accessToken}`);
   } else {
-    console.log('Public Dashboard enabled:', JSON.stringify(pubData));
+    log(`Public Dashboard enabled: ${JSON.stringify(pubData)}`);
   }
 }
 
-main().catch((err) => {
-  console.error('Unexpected error provisioning Grafana dashboard:', err?.message || err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const url = (process.env.GRAFANA_URL || '').trim().replace(/\/+$/, '');
+  const token = (process.env.GRAFANA_SA_TOKEN || '').trim();
+  if (!url || !token) {
+    console.error('Error: GRAFANA_URL and GRAFANA_SA_TOKEN environment variables are required.');
+    process.exit(1);
+  }
+  provision({ url, token, publish: process.argv.includes('--public') }).catch((err) => {
+    console.error('Error provisioning Grafana dashboard:', err?.message || err);
+    process.exit(1);
+  });
+}
