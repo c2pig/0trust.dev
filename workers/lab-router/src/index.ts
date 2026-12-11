@@ -86,6 +86,9 @@ interface BaseLabRoute extends Omit<LabRouteTarget, 'cloudRunOrigin'> {
   cloudRunEnvKey: CloudRunOriginKey;
 }
 
+/** How long the router waits for a lab origin. Matches Cloud Run's 30 s request timeout so a cold start answers instead of showing a 504. */
+export const UPSTREAM_TIMEOUT_MS = 30_000;
+
 const BASE_LAB_ROUTES: BaseLabRoute[] = Object.values(LIVE_LAB_MANIFESTS).map((manifest) => ({
   slug: manifest.id,
   apiPrefix: manifest.apiPrefix,
@@ -635,7 +638,7 @@ export default {
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+    const timeoutId = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
     const init: RequestInit = {
       method: request.method,
       headers,
