@@ -60,7 +60,7 @@ A mission passes **only** when **both** assertions are verified live against the
 
 ## 5. Operating Cost Budget (`< $10/mo`)
 
-The strict `$0/mo` constraint is replaced by a **`< $10/mo` hard budget ceiling** (estimated **`$1.60 – $4.70/mo`** real spend), protected by `$5/mo` and `$8/mo` cloud billing alerts, Cloudflare Turnstile, and `0trust-lab-router`'s `200 calls/UTC day` `LabLeaseDO` circuit breaker. This unlocks real LLM inference (**Vertex AI `Gemini 2.5 Flash`**), real prompt-injection screening (**Google Cloud Model Armor**), hardware-backed **GCP Cloud KMS (ECDSA P-256)** signing keys, and multi-service Cloud Run IAM isolation.
+The strict `$0/mo` constraint is replaced by a **`< $10/mo` target budget** (estimated **`$1.60 – $4.70/mo`** real spend). Note that the `$10/mo` GCP billing budget only sends threshold alert notifications (it does not disable billing); actual spend limits come from Cloudflare Turnstile, `0trust-lab-router`'s `200 calls/UTC day` `LabLeaseDO` circuit breaker, Cloud Run scale-to-zero, and `max_instances` bounds. This unlocks real LLM inference (**Vertex AI `Gemini 2.5 Flash`**), real prompt-injection screening (**Google Cloud Model Armor**), hardware-backed **GCP Cloud KMS (ECDSA P-256)** signing keys, and multi-service Cloud Run IAM isolation.
 
 ---
 

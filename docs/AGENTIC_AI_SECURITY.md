@@ -75,7 +75,7 @@ The gateway enforces a deterministic 3-tier containment hierarchy evaluated befo
 
 ## 4. Incremental Phase 1.5 · Real 7-Plane Infrastructure Architecture (`< $10/mo`)
 
-To make `c2pig/0trust-agentic-ai-security` a true infrastructure-level showcase rather than a single in-process simulator, Phase 1.5 evolves the merged Phase 1 baseline into **7 real, IAM-separated planes** under a **`< $10/mo` hard budget** (estimated `$1.60 – $4.70/mo` actual spend):
+To make `c2pig/0trust-agentic-ai-security` a true infrastructure-level showcase rather than a single in-process simulator, Phase 1.5 evolves the merged Phase 1 baseline into **7 real, IAM-separated planes** under a **`< $10/mo` target budget** (estimated `$1.60 – $4.70/mo` actual spend; the `$10/mo` GCP billing budget only triggers notifications, while real spend limits come from the lease cap, Cloud Run scale-to-zero, and `max_instances`):
 
 ```mermaid
 flowchart TB
