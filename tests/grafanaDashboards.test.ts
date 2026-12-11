@@ -12,11 +12,11 @@ const balanced = (s: string) => { let p = 0, b = 0, c = 0; for (const ch of s) {
 describe('role dashboards', () => {
   const dashboards = buildDashboards() as any[];
   it('covers the roles KB chose plus the executive one-pager, with unique uids and panel ids', () => {
-    assert.deepEqual(dashboards.map((d) => d.uid), ['0trust-role-executive', '0trust-role-security', '0trust-role-engineering-sre', '0trust-role-auditor', '0trust-role-finops']);
+    assert.deepEqual(dashboards.map((d) => d.uid), ['0trust-role-executive', '0trust-role-security', '0trust-role-engineering-sre', '0trust-role-auditor', '0trust-role-finops', '0trust-role-product-ux', '0trust-role-identity-admin']);
     for (const d of dashboards) {
       const ids = d.panels.map((p: any) => p.id);
       assert.equal(new Set(ids).size, ids.length, `${d.uid} has duplicate panel ids`);
-      assert.ok(d.panels.length >= 7, `${d.uid} is thin`);
+      assert.ok(d.panels.length >= 9, `${d.uid} is thin`);
     }
   });
   it('queries are well formed and read the JSON body, never raw attribute names', () => {
@@ -44,6 +44,31 @@ describe('role dashboards', () => {
   });
 });
 
+describe('dashboard quality', () => {
+  const dashboards = buildDashboards() as any[];
+  it('every dashboard links to the other role dashboards and keeps one readable line per log event', () => {
+    for (const d of dashboards) {
+      assert.ok(d.links.some((l: any) => l.type === 'dashboards' && l.tags.includes('role')), `${d.uid} has no role links`);
+      for (const p of d.panels.filter((q: any) => q.type === 'logs')) {
+        const q = p.targets[0].expr as string;
+        assert.match(q, /line_format/, `${d.uid}/${p.title} shows raw event bodies`);
+      }
+    }
+  });
+  it('bar charts with many possible series are capped', () => {
+    const security = dashboards.find((d) => d.uid === '0trust-role-security');
+    assert.match(security.panels.find((p: any) => p.title.startsWith('Top 5 denial')).targets[0].expr, /topk\(5/);
+  });
+  it('the executive page is a one-pager of six tiles', () => {
+    const e = dashboards.find((d) => d.uid === '0trust-role-executive');
+    assert.equal(e.panels.filter((p: any) => p.type === 'stat').length, 6);
+  });
+  it('the FinOps events-per-step query avoids functions LogQL lacks', () => {
+    const f = dashboards.find((d) => d.uid === '0trust-role-finops');
+    for (const p of f.panels) for (const t of p.targets) assert.doesNotMatch(t.expr, /clamp_min/);
+  });
+});
+
 describe('alert rules', () => {
   const rules = buildAlertRules('folder') as any[];
   it('cover ledger failure, token outside CI, Turnstile spikes and a silent poller', () => {
@@ -67,9 +92,9 @@ describe('provisioner', () => {
       return new Response(JSON.stringify({ url: '/d/x' }), { status: 200 });
     };
     const urls = await provision({ url: 'https://g.example', token: 't', fetchImpl, log: () => {} });
-    assert.equal(urls.length, 5);
+    assert.equal(urls.length, 7);
     assert.ok(calls.includes('POST /api/folders'));
-    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 5);
+    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 7);
     assert.equal(calls.filter((c) => c === 'POST /api/v1/provisioning/alert-rules').length, 4);
     assert.ok(!calls.some((c) => c.includes('public-dashboards')));
   });
