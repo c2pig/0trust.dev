@@ -23,10 +23,10 @@ let nextId = 1;
 const target = (expr, extra = {}) => ({ refId: 'A', datasource: LOKI, expr, queryType: 'range', ...extra });
 const base = (type, title, x, y, w, h, description) => ({ id: nextId++, type, title, description, gridPos: { x, y, w, h } });
 
-const stat = (title, expr, x, y, { color = 'green', description, thresholds, unit = 'short', noValue = '0', w = 6 } = {}) => ({
+const stat = (title, expr, x, y, { color = 'green', description, thresholds, unit = 'short', noValue = '0', w = 6, decimals } = {}) => ({
   ...base('stat', title, x, y, w, 4, description), datasource: LOKI, targets: [target(expr, { queryType: 'instant' })],
   options: { reduceOptions: { calcs: ['lastNotNull'] }, colorMode: 'background' },
-  fieldConfig: { defaults: { unit, noValue, thresholds: { mode: 'absolute', steps: thresholds ?? [{ color, value: null }] } }, overrides: [] }
+  fieldConfig: { defaults: { unit, noValue, ...(decimals === undefined ? {} : { decimals }), thresholds: { mode: 'absolute', steps: thresholds ?? [{ color, value: null }] } }, overrides: [] }
 });
 const series = (title, expr, x, y, w = 12, description, legend = '{{reason_code}}') => ({
   ...base('timeseries', title, x, y, w, 8, description), datasource: LOKI, targets: [target(expr, { legendFormat: legend })],
@@ -91,19 +91,19 @@ export function buildDashboards() {
     series('Policy changes and kill switch', `sum by (type) (count_over_time(${ENGINE} | type=~"policy.changed|revocation.set" [$__auto]))`, 12, 4, 12, 'Change history of controls. Before and after hashes are in the ledger.', '{{type}}'),
     logs('Approval decisions (who, what, outcome)', `${ENGINE} | type=~"approval.granted|approval.rejected|approval.requested" | line_format "{{.at}} {{.type}} actor={{.actor_user}} action={{.action}} outcome={{.outcome}} ledger_seq={{.ledger_seq}} args={{.args_digest}}"`, 0, 12, 24, 'Pseudonymous actors and argument hashes only. Verify against the ledger export pack.'),
     logs('Insider actions and out-of-band changes', `${ENGINE} | type=~"insider.action|target.payment" ${ENGINE_LINE}`, 0, 21, 24, 'Actions that bypass the ledger writer. Each should appear as a finding.'),
-    series('ServiceNow records without a ledger row', `sum(count_over_time(${KPI('kpi.servicenow_unmatched')} [$__auto]))`, 0, 30, 24, 'Reconciliation of the ServiceNow instance against the signed ledger. Fed by the collector once ServiceNow reconciliation is on.', 'unmatched')
+    series('ServiceNow records without a ledger row', `max(max_over_time(${KPI('kpi.servicenow_unmatched')} | unwrap unmatched [$__auto]))`, 0, 30, 24, 'Reconciliation of the ServiceNow instance against the signed ledger. Fed by the collector once ServiceNow reconciliation is on.', 'unmatched')
   ], 'Control operation and evidence status. Evidence itself lives in the signed ledger and the retention-locked bucket.');
 
   const finops = dash('0trust-role-finops', 'FinOps: what does it cost?', ['finops'], [
-    stat('Cost this month (USD)', `last_over_time(${KPI('kpi.cost_mtd')} | unwrap usd [$__range])`, 0, 0, { unit: 'currencyUSD', noValue: 'waiting', description: 'Month to date, from the billing export through the collector.' }),
-    stat('Budget (USD)', `last_over_time(${KPI('kpi.cost_mtd')} | unwrap budget_usd [$__range])`, 6, 0, { unit: 'currencyUSD', noValue: 'waiting' }),
-    stat('Cost per task (USD)', `last_over_time(${KPI('kpi.cost_per_task')} | unwrap usd_per_task [$__range])`, 12, 0, { unit: 'currencyUSD', noValue: 'waiting', description: 'Latest day: cost divided by tasks run.' }),
-    stat('Tasks run (period)', `sum(count_over_time(${ENGINE} | type="token.exchanged" [$__range]))`, 18, 0, { description: 'Proxy: one hardened token exchange per task step.' }),
-    series('Daily cost by service (USD)', `sum by (service) (sum_over_time(${KPI('kpi.daily_cost')} | unwrap usd [1d]))`, 0, 4, 12, 'From the billing export, one record per service per day.', '{{service}}'),
+    stat('Cost this month (billing currency)', `last_over_time(${KPI('kpi.cost_mtd')} | unwrap amount [$__range])`, 0, 0, { w: 8, noValue: 'waiting', decimals: 2, description: 'Month to date, net of credits, in the billing account currency. From the billing export through the collector.' }),
+    stat('Cost per task (billing currency)', `last_over_time(${KPI('kpi.cost_per_task')} | unwrap amount_per_task [$__range])`, 8, 0, { w: 8, noValue: 'waiting', decimals: 4, description: 'Latest day: cost divided by tasks run.' }),
+    stat('Tasks run (period)', `sum(count_over_time(${ENGINE} | type="token.exchanged" [$__range]))`, 16, 0, { w: 8, description: 'Proxy: one hardened token exchange per task step.' }),
+    series('Cost by service, latest day (billing currency)', `sum by (service) (max_over_time(${KPI('kpi.daily_cost')} | unwrap amount [30m]))`, 0, 4, 12, 'From the billing export, refreshed every 15 minutes by the collector.', '{{service}}'),
     series('Ledger rows written per hour', `sum(count_over_time(${ENGINE} | ledger_written="true" [1h]))`, 12, 4, 12, 'Each row is one Cloud KMS sign (plus one per approval, token and batch).', 'ledger rows'),
     stat('Telemetry log volume (bytes)', `sum(bytes_over_time({service_name=~"0trust-.*|zerotrust-lab-.*|agent-federated-identity"} [$__range]))`, 0, 12, { description: 'Against the Grafana Cloud free tier log allowance.' }),
     stat('Events per task step', `sum(count_over_time(${ENGINE} [$__range])) / sum(count_over_time(${ENGINE} | type="token.exchanged" [$__range]))`, 6, 12, { description: 'Engine events divided by token exchanges. Shows blank if no task ran.' }),
-    series('Log volume by service', `sum by (service_name) (bytes_over_time({service_name=~"0trust-.*|zerotrust-lab-.*|agent-federated-identity"} [$__auto]))`, 0, 16, 24, undefined, '{{service_name}}')
+    series('Log volume by service', `sum by (service_name) (bytes_over_time({service_name=~"0trust-.*|zerotrust-lab-.*|agent-federated-identity"} [$__auto]))`, 0, 16, 24, undefined, '{{service_name}}'),
+    logs('Billing collector runs', `${COLLECTOR} |= "collector.run" |= "billing" | line_format "{{.event}} {{.source}} status={{.status}} count={{.count}}"`, 0, 24, 24, 'One line per 15 minute collector run. Shows when the cost feed last worked.')
   ], 'What the platform costs against the $10 monthly budget, and what drives it.');
 
   const product = dash('0trust-role-product-ux', 'Product and UX: do visitors succeed?', ['product', 'ux'], [
@@ -137,7 +137,7 @@ export function buildDashboards() {
     stat('Unsafe actions stopped', `sum(count_over_time(${ENGINE} | decision="deny" [$__range]))`, 4, 0, { w: 4, color: 'orange', thresholds: AMBER, description: 'Denied by policy, scope or separation of duties.' }),
     stat('Needs a person', `sum(count_over_time(${ENGINE} | severity="critical" [$__range]))`, 8, 0, { w: 4, color: 'red', thresholds: RED, description: 'Critical events. Many today come from lab missions that trigger them on purpose.' }),
     stat('Lab visits', `sum(count_over_time(${ROUTER} | event="lease.started" [$__range]))`, 12, 0, { w: 4, description: 'Visitors who started a lab.' }),
-    stat('Cost this month (USD)', `last_over_time(${KPI('kpi.cost_mtd')} | unwrap usd [$__range])`, 16, 0, { w: 4, unit: 'currencyUSD', noValue: 'waiting', description: 'Against the $10 monthly budget. Detail on the FinOps page.' }),
+    stat('Cost this month', `last_over_time(${KPI('kpi.cost_mtd')} | unwrap amount [$__range])`, 16, 0, { w: 4, noValue: 'waiting', decimals: 2, description: 'Billing account currency, net of credits. Detail on the FinOps page.' }),
     stat('Failed sign-ins', `sum(count_over_time(${SIGNIN} | json | outcome="failure" [$__range]))`, 20, 0, { w: 4, color: 'orange', thresholds: AMBER, noValue: 'waiting', description: 'Cloudflare Access, Okta and Entra. Detail on the Identity admin page.' }),
     series('Decisions per hour', `sum(count_over_time(${ENGINE} [1h]))`, 0, 4, 12, undefined, 'decisions'),
     series('Allowed vs denied', `sum by (decision) (count_over_time(${ENGINE} [$__auto]))`, 12, 4, 12, undefined, '{{decision}}'),
