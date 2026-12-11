@@ -175,6 +175,10 @@ describe('@c2pig/lab-runtime', () => {
       'token=***REDACTED***'
     );
     assert.equal(
+      redactSensitiveStrings('denied for visitor.name+x@gmail.com and jordan.lee@fincore.example').redacted,
+      'denied for ***EMAIL_REDACTED*** and jordan.lee@fincore.example'
+    );
+    assert.equal(
       sanitizeErrorMessage(new Error('Authorization: Bearer super_secret_token')),
       'Authorization: Bearer ***REDACTED***'
     );

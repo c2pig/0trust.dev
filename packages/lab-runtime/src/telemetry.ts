@@ -131,6 +131,9 @@ const JSON_QUOTED_SECRET_PATTERN =
 const COLON_SECRET_PATTERN =
   /(\b(?:client_secret|api_key|apikey|access_token|refresh_token|id_token|private_key|password|passwd|pwd|secret|token)\s*:\s*)(?!["']|\*\*\*REDACTED\*\*\*)([^\s,;}"']+)/gi;
 
+/** Visitor emails never belong in telemetry. Synthetic FinCore identities (*@fincore.example) are allowed to stay. */
+const EMAIL_PATTERN = /\b[A-Za-z0-9._%+-]+@(?!fincore\.example\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/gi;
+
 export function redactJwtSignatures(input: string): { redacted: string; changed: boolean } {
   let changed = false;
   const redacted = input.replace(JWT_PATTERN, (_m, prefix) => {
@@ -158,6 +161,7 @@ export function redactSensitiveStrings(input: string): { redacted: string; chang
   replaceWithFlag(QUERY_SECRET_PATTERN, '$1***REDACTED***');
   replaceWithFlag(JSON_QUOTED_SECRET_PATTERN, '$1***REDACTED***$3');
   replaceWithFlag(COLON_SECRET_PATTERN, '$1***REDACTED***');
+  replaceWithFlag(EMAIL_PATTERN, '***EMAIL_REDACTED***');
 
   return { redacted, changed };
 }
