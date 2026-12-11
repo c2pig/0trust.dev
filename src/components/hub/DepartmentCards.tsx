@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useId, useRef, useState } from 'react';
 import { WORKBENCH_CATALOG, type WorkbenchId } from '../../contracts/workbenchCatalog';
 import { HUB_CONTENT, HUB_TRACKS, type HubContent } from '../../contracts/hubContent';
 import { LAB_ORIGIN } from './HubChrome';
@@ -21,6 +21,98 @@ const Tags: React.FC<{ tags: string[] }> = ({ tags }) => (
     ))}
   </ul>
 );
+
+type Focus = { kind: 'step' | 'role'; i: number } | { kind: 'roles' } | null;
+
+/** Right side of a home slide: the flow, the roles, and a fixed-height explanation panel. */
+const SlideSide: React.FC<{ c: HubContent; active: boolean }> = ({ c, active }) => {
+  const panelId = useId();
+  const [focus, setFocus] = useState<Focus>(null);
+  const tab = active ? 0 : -1;
+  const on = (f: Focus) => ({
+    onMouseEnter: () => setFocus(f),
+    onFocus: () => setFocus(f),
+    onClick: () => setFocus(f)
+  });
+  const is = (kind: 'step' | 'role', i: number): boolean =>
+    focus !== null && focus.kind === kind && 'i' in focus && focus.i === i;
+
+  let title = 'Tap or hover to explore';
+  let body = 'Point at, tap or tab to a step to see what happens in it, or a role to see who you play.';
+  if (focus?.kind === 'step') {
+    title = `Step ${focus.i + 1}: ${c.flow[focus.i]}`;
+    body = c.flowExplain[focus.i];
+  } else if (focus?.kind === 'role') {
+    title = `Your role: ${c.roles[focus.i]}`;
+    body = c.roleExplain[focus.i];
+  } else if (focus?.kind === 'roles') {
+    title = 'You play more than one role';
+    body = c.rolesIntro;
+  }
+
+  return (
+    <div
+      className="hub-slide-side"
+      onMouseLeave={() => setFocus(null)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus(null);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setFocus(null);
+      }}
+    >
+      <span className="hub-eyebrow">How it flows</span>
+      <ol className="hub-steps">
+        {c.flow.map((f, i) => (
+          <li key={f}>
+            <button
+              type="button"
+              className="hub-step"
+              data-on={is('step', i)}
+              aria-describedby={panelId}
+              tabIndex={tab}
+              {...on({ kind: 'step', i })}
+            >
+              <b>{i + 1}</b>
+              <span>{f}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="hub-slide-roles" onMouseEnter={() => setFocus({ kind: 'roles' })}>
+        <span className="hub-avatars">
+          {c.roles.map((r, i) => (
+            <button
+              key={r}
+              type="button"
+              className="hub-avatar"
+              data-on={is('role', i)}
+              aria-label={`Role: ${r}`}
+              aria-describedby={panelId}
+              tabIndex={tab}
+              {...on({ kind: 'role', i })}
+            >
+              {r.slice(0, 1)}
+            </button>
+          ))}
+        </span>
+        <button
+          type="button"
+          className="hub-roles-line"
+          aria-describedby={panelId}
+          tabIndex={tab}
+          {...on({ kind: 'roles' })}
+        >
+          You play: {c.roles.join(', ')}
+        </button>
+      </div>
+      <div className="hub-explain" id={panelId} role="status" aria-live="polite" data-idle={focus === null}>
+        <strong>{title}</strong>
+        <p>{body}</p>
+      </div>
+    </div>
+  );
+};
 
 /** Home slide: one department, large, with its flow on the right. */
 const HomeSlide: React.FC<{ id: WorkbenchId; index: number; total: number; active: boolean }> = ({
@@ -59,25 +151,7 @@ const HomeSlide: React.FC<{ id: WorkbenchId; index: number; total: number; activ
           </span>
         </div>
       </div>
-      <div className="hub-slide-side">
-        <span className="hub-eyebrow">How it flows</span>
-        <ol className="hub-steps">
-          {c.flow.map((f, i) => (
-            <li key={f}>
-              <b>{i + 1}</b>
-              {f}
-            </li>
-          ))}
-        </ol>
-        <p className="hub-slide-roles">
-          <span className="hub-avatars" aria-hidden="true">
-            {c.roles.map((r) => (
-              <i key={r}>{r.slice(0, 1)}</i>
-            ))}
-          </span>
-          You play: {c.roles.join(', ')}
-        </p>
-      </div>
+      <SlideSide c={c} active={active} />
     </article>
   );
 };

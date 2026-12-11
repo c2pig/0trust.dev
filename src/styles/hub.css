@@ -518,12 +518,95 @@
 
 .hub-steps li {
   position: relative;
+}
+
+.hub-step,
+.hub-roles-line,
+.hub-avatar {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.hub-step {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 4px 0;
+  width: 100%;
+  padding: 4px 8px 4px 0;
+  margin-left: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--hub-ink);
   font-size: 15px;
   font-weight: 500;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.hub-step[data-on='true'] {
+  background: #fff;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--hub-blue);
+}
+
+.hub-step[data-on='true'] b {
+  background: var(--hub-blue);
+  color: #fff;
+}
+
+.hub-step:focus-visible,
+.hub-roles-line:focus-visible,
+.hub-avatar:focus-visible {
+  outline: 3px solid var(--hub-ink);
+  outline-offset: 2px;
+}
+
+.hub-roles-line {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--hub-ink-2);
+  font-size: 14px;
+  text-align: left;
+}
+
+.hub-roles-line:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.hub-explain {
+  min-height: 112px;
+  padding: 12px 14px;
+  border: 1px solid var(--hub-border-strong);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--hub-sh2);
+}
+
+.hub-explain[data-idle='true'] {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+  color: var(--hub-muted);
+}
+
+.hub-explain strong {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 14px var(--font-heading);
+  color: var(--hub-ink);
+}
+
+.hub-explain[data-idle='true'] strong {
+  color: var(--hub-ink-2);
+}
+
+.hub-explain p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 .hub-steps li:not(:last-child)::after {
@@ -565,7 +648,10 @@
   display: flex;
 }
 
-.hub-avatars i {
+.hub-avatar {
+  padding: 0;
+  appearance: none;
+  cursor: pointer;
   width: 30px;
   height: 30px;
   margin-left: -8px;
@@ -576,11 +662,17 @@
   background: #fff;
   color: var(--hub-blue-deep);
   font: 600 11.5px var(--font-sans);
-  font-style: normal;
   box-shadow: 0 0 0 1px var(--hub-blue);
 }
 
-.hub-avatars i:first-child {
+.hub-avatar[data-on='true'] {
+  background: var(--hub-blue);
+  color: #fff;
+  position: relative;
+  z-index: 1;
+}
+
+.hub-avatars .hub-avatar:first-child {
   margin-left: 0;
 }
 
@@ -987,6 +1079,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hub-step {
+    transition: none;
+  }
+
   .hub-card,
   .hub-btn {
     transition: none;

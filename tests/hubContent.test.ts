@@ -29,3 +29,13 @@ test('architecture diagrams stay generic (no hostnames, ids, keys or secrets)', 
     assert.equal(c.diagram.columns.length, 4);
   }
 });
+
+test('every department explains each flow step and role', () => {
+  for (const [id, c] of Object.entries(HUB_CONTENT)) {
+    assert.equal(c.flowExplain.length, c.flow.length, `${id} flowExplain`);
+    assert.equal(c.roleExplain.length, c.roles.length, `${id} roleExplain`);
+    assert.ok(c.rolesIntro.length > 0);
+  }
+  const text = JSON.stringify(Object.values(HUB_CONTENT).map((c) => [c.flowExplain, c.roleExplain, c.rolesIntro]));
+  assert.doesNotMatch(text, /workbench|\bWB\d\b|https?:\/\//i);
+});
