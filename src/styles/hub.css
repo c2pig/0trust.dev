@@ -998,7 +998,7 @@
   }
 }
 
-/* Pass: header chip states and the sign-in disclaimer dialog */
+/* Pass: header chip states and the compact sign-in disclaimer dialog */
 .hub-badge-btn {
   font-family: inherit;
   cursor: pointer;
