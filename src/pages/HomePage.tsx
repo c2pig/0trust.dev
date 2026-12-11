@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { HUB_CONTENT, HUB_TRACKS } from '../contracts/hubContent';
 import { DepartmentCarousel } from '../components/hub/DepartmentCards';
-import { HubFooter, HubHeader, HubStrip, LAB_ORIGIN } from '../components/hub/HubChrome';
+import { HubFooter, HubHeader, HubStrip } from '../components/hub/HubChrome';
+import { PassDialog } from '../components/hub/PassDialog';
 import '../styles/hub.css';
 
 export interface HomePageProps {
@@ -12,9 +13,11 @@ const departmentCount = HUB_TRACKS.reduce((n, t) => n + t.workbenchIds.length, 0
 const minutes = Object.values(HUB_CONTENT).map((c) => c.minutes);
 const minuteRange = Math.min(...minutes) === Math.max(...minutes) ? `${minutes[0]}` : `${Math.min(...minutes)}–${Math.max(...minutes)}`;
 
-export const HomePage: React.FC<HomePageProps> = ({ onOpenContact }) => (
+export const HomePage: React.FC<HomePageProps> = ({ onOpenContact }) => {
+  const [passOpen, setPassOpen] = useState(false);
+  return (
   <div className="hub">
-    <HubHeader variant="home" />
+    <HubHeader variant="home" onGetPass={() => setPassOpen(true)} />
     <main>
       <section className="hub-hero" aria-labelledby="hub-home-title">
         <h1 id="hub-home-title">Learn modern security by trying it.</h1>
@@ -42,14 +45,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenContact }) => (
         <span>
           <b>Free 12-hour guest pass.</b> Sign in once, try every department.
         </span>
-        <a className="hub-btn hub-btn-dark" href={`${LAB_ORIGIN}/`}>
+        <button type="button" className="hub-btn hub-btn-dark" onClick={() => setPassOpen(true)}>
           Get your pass
-        </a>
+        </button>
       </aside>
     </main>
     <HubFooter
       note="0trust.dev · Personal security architecture and hands-on scenarios"
       onOpenContact={onOpenContact}
     />
+    <PassDialog open={passOpen} onClose={() => setPassOpen(false)} />
   </div>
-);
+  );
+};
