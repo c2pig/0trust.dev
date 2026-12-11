@@ -32,6 +32,12 @@ export interface HubContent {
   flow: string[];
   /** Three-word version of the flow for compact cards. */
   flowShort: string[];
+  /** One plain sentence per entry in `flow`, same order. Shown when a step is hovered or focused. */
+  flowExplain: string[];
+  /** One plain sentence per entry in `roles`, same order. Shown after "Your role: <name>." */
+  roleExplain: string[];
+  /** Shown when the "You play" line itself is hovered or focused. */
+  rolesIntro: string;
   forEngineers: string;
   firstPick?: boolean;
   diagram: { summary: string; columns: DiagramColumn[] };
@@ -97,6 +103,17 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 5,
     "flowShort": ["Ask", "Gateway", "Limited run"],
+    "flowExplain": [
+      "You ask the AI assistant to do a task for you, in plain words.",
+      "Before anything runs, a gateway checks who is asking, what the assistant may do and whether the request looks like an attack.",
+      "The assistant uses a business tool with only the rights this one task needs, not everything you can do."
+    ],
+    "roleExplain": [
+      "You use an AI assistant for sales work. You see it act for you without ever holding your password, and you see a stolen long-lived token refused.",
+      "You watch the assistant's activity, see a poisoned support ticket get blocked, and can shut down one misbehaving session without stopping everyone.",
+      "You own the money side of the business. You see that the assistant works within limits that protect payments and records."
+    ],
+    "rolesIntro": "You switch between three people in this department to see how limits on an AI assistant look to each of them.",
     "flow": [
       "User asks",
       "AI gateway checks",
@@ -198,6 +215,18 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 5,
     "flowShort": ["Request", "Approve", "15 min"],
+    "flowExplain": [
+      "You ask for admin rights for one specific job and say why. Nothing is granted yet.",
+      "A different person has to say yes. You cannot approve your own request.",
+      "Once approved, the rights switch on for 15 minutes, and every use is checked.",
+      "The rights switch off on their own, so nobody keeps standing admin access."
+    ],
+    "roleExplain": [
+      "You are an employee who needs temporary admin rights. You make the request, and you see what happens when you try to approve it yourself.",
+      "You review the request and approve or decline it. You see what is asked, for how long and why.",
+      "You watch for sign-ins that look wrong, such as impossible travel, and can end a session at once. Emergency access needs a second person to agree."
+    ],
+    "rolesIntro": "You switch between three people in this department to see the same access request from each side.",
     "flow": [
       "Request",
       "Manager approves",
@@ -299,6 +328,17 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 5,
     "flowShort": ["PR", "Gate", "Signed"],
+    "flowExplain": [
+      "An engineer proposes a change to the code. Nothing ships yet.",
+      "An automatic check scans the change for leaked keys and insecure settings, and blocks it if it finds any.",
+      "A clean change gets a digital signature that says it passed.",
+      "The signed result is kept as evidence an auditor can check later."
+    ],
+    "roleExplain": [
+      "You are the engineer who submits changes. You send in risky ones and a clean one, and see which are stopped.",
+      "You own the rules that decide what may ship. You watch the gate block bad changes and see compliance checks fail when the live setup drifts from the rules."
+    ],
+    "rolesIntro": "You switch between two people in this department to see a release from the engineer's side and the gatekeeper's side.",
     "flow": [
       "Pull request",
       "Policy gate",
@@ -405,6 +445,17 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 5,
     "flowShort": ["Signal", "Rule", "Response"],
+    "flowExplain": [
+      "Something happens that might matter, like a sign-in from an unmanaged laptop or an upload of customer data.",
+      "A detection rule decides whether the signal is a real problem.",
+      "The system responds at once, for example by blocking, masking the sensitive part or starting a playbook, without waiting for a person."
+    ],
+    "roleExplain": [
+      "You work from home. You try an unmanaged laptop and a risky website, and see them blocked while a managed device works.",
+      "You watch the alerts and the automatic response, and see how quickly an attack is contained.",
+      "You look after customer data. You see secrets masked on upload, and see that deleting one customer's key only affects that customer."
+    ],
+    "rolesIntro": "You switch between three people in this department to see one incident from the employee, the analyst and the data owner.",
     "flow": [
       "Signal",
       "Detection rule",
@@ -506,6 +557,18 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "minutes": 5,
     "flowShort": ["Draft", "Approve", "Verify"],
+    "flowExplain": [
+      "The procurement agent prepares an order, but it cannot pay for anything on its own.",
+      "A person approves the exact order. The approval works once and only for what was shown.",
+      "The business system records the order and the payment.",
+      "An auditor checks the tamper-proof record to see who decided what."
+    ],
+    "roleExplain": [
+      "You ask the agent to buy something. You see it draft the order and get refused when it tries to pay without approval.",
+      "You are the person who says yes to a payment. You see what you approve, and an invoice that does not match the order gets held.",
+      "You check the record after the fact. You can export a tamper-proof trail and see that edits to it are detected."
+    ],
+    "rolesIntro": "You switch between three people in this department to see how an AI-prepared payment is requested, approved and audited.",
     "flow": [
       "Agent drafts",
       "Human approves",
