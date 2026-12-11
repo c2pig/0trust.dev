@@ -1,10 +1,9 @@
 name: Sign-in log poller
 
+# Superseded by the Cloud Run telemetry collector (services/collector); kept as a manual fallback.
 # Telemetry phase 1b: Cloudflare Access and Okta sign-in logs to Grafana Loki, pseudonymized (scripts/telemetry/signin-poller.mjs).
 # A source without its secrets is skipped and reported in Grafana as edge.signin_poller.run status=skipped.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions: {}

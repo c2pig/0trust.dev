@@ -189,7 +189,25 @@ flowchart LR
 
 - Router (`workers/lab-router/src/securitySignals.ts`): one OTLP log record for each Turnstile lease outcome (`pass`, `fail`, `error` with a reason), each lease denial on an API call, and each use of the E2E service-token bypass. Token values, JWTs, cookies and client IPs are never logged; the token id is the Access client id.
 - E2E bypass rule: calls with the E2E service token must carry `X-CI-Run-Id` (the Playwright configs send `GITHUB_RUN_ID`). A bypass without a numeric run id is logged as `critical` (`e2e.outside_ci=true`); a run id from a network outside `E2E_EXPECTED_ASNS` (default 8075, GitHub-hosted runners) is a `warn`. The header is a tripwire beside the Access token, not authentication.
-- Sign-in feed (`scripts/telemetry/signin-poller.mjs`, workflow `signin-log-poller.yml`, every 15 minutes): reads the Access authentication log API and the Okta System Log API (Logpush needs Enterprise), replaces emails with a salted pseudonym, drops IPs, and writes `edge.signin` records. A source without credentials is skipped and reported as `edge.signin_poller.run status=skipped`.
+- Sign-in feed: superseded by the telemetry collector below. `scripts/telemetry/signin-poller.mjs` stays as the shared normalizer (salted pseudonyms, no email, no IP) and as a manual `workflow_dispatch` fallback; its 15 minute schedule is removed.
+
+## Telemetry collector (J09 phase 3)
+
+`services/collector` is a dependency-free Node 22 service on Cloud Run (`zerotrust-collector`, private, invoked only by two service accounts). Cloud Scheduler calls `POST /collect` every 15 minutes. The service pulls Cloudflare Access, Okta and Entra sign-in logs (20 minute overlapping window, pseudonymised before anything is queued), the BigQuery billing views (`telemetry.daily_cost`, `telemetry.cost_per_task`) and a count-based ServiceNow reconciliation (a read-only `0trust_reader` user against ledger-backed `request:create` events), and publishes batches to the Pub/Sub topic `collector-events`. A push subscription (OIDC) calls `POST /process`, which exports OTLP logs to Grafana as service `0trust-collector`; failures retry, then go to `collector-events-dlq`. Every source reports a `collector.run` record (ok, skipped, failed) per run, so a failing or unconfigured source never stops the others and the silent-collector alert is real. Records: `edge.signin`, `collector.run`, `kpi.cost_mtd`, `kpi.daily_cost`, `kpi.cost_per_task`, `kpi.servicenow_unmatched`. Terraform: `managed-infrastructure/stacks/envs/prod/gcp/telemetry-collector`.
+
+```mermaid
+flowchart LR
+  SCH[Cloud Scheduler 15 min] -->|OIDC| C[Collector /collect]
+  C -->|pull| CF[Cloudflare Access log]
+  C -->|pull| OK[Okta System Log]
+  C -->|pull| EN[Entra sign-in log]
+  C -->|query| BQ[BigQuery billing views]
+  C -->|read-only| SN[ServiceNow PDI]
+  C -->|publish| PS[(Pub/Sub collector-events)]
+  PS -->|push OIDC| P[Collector /process]
+  PS -.->|after retries| DLQ[(collector-events-dlq)]
+  P -->|OTLP logs| G[Grafana Cloud]
+```
 
 ## Role dashboards and alert rules (J09 phase 2)
 
