@@ -5,7 +5,10 @@
  *
  * Required environment variables:
  *   GRAFANA_URL      e.g. https://c2pig.grafana.net
- *   GRAFANA_SA_TOKEN Grafana Service Account token with dashboards:write & public-dashboards:write
+ *   GRAFANA_SA_TOKEN Grafana Service Account token with dashboards:write (& public-dashboards:write for PUBLIC_DASHBOARD)
+ * Optional:
+ *   PUBLIC_DASHBOARD=true  also create/update the read-only Public Dashboard link (off by default: it exposes the log stream).
+ * Panels that exist only in Grafana (added in the UI) are kept; panels in the repo file win by id.
  */
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -44,7 +47,10 @@ async function resolveDatasourceUids() {
     const datasources = await res.json();
     if (!Array.isArray(datasources)) return fallback;
 
-    const lokiDs = datasources.find((ds) => ds?.type === 'loki');
+    // Grafana Cloud also exposes the alert state history as a loki datasource: never pick that one.
+    const lokiDs =
+      datasources.find((ds) => ds?.type === 'loki' && ds.uid === 'grafanacloud-logs') ||
+      datasources.find((ds) => ds?.type === 'loki' && !/alert|state-history/i.test(`${ds.uid} ${ds.name}`));
     const tempoDs = datasources.find((ds) => ds?.type === 'tempo');
 
     return {
@@ -77,6 +83,25 @@ async function main() {
   applyDatasourceUids(dashboard, dsUids);
   console.log(`Resolved datasources: loki=${dsUids.lokiUid}, tempo=${dsUids.tempoUid}`);
 
+  // Keep panels that exist only in Grafana (for example ones added in the UI) instead of deleting them on overwrite.
+  try {
+    const cur = await fetch(`${grafanaUrl}/api/dashboards/uid/${encodeURIComponent(dashboard.uid)}`, { headers });
+    if (cur.ok) {
+      const live = (await cur.json())?.dashboard?.panels || [];
+      const repoIds = new Set(dashboard.panels.map((p) => p.id));
+      const repoTitles = new Set(dashboard.panels.map((p) => p.title));
+      const extra = live.filter((p) => !repoIds.has(p.id) && !repoTitles.has(p.title));
+      if (extra.length) {
+        const maxId = Math.max(0, ...dashboard.panels.map((p) => p.id));
+        const bottom = Math.max(0, ...dashboard.panels.map((p) => (p.gridPos?.y ?? 0) + (p.gridPos?.h ?? 0)));
+        extra.forEach((p, i) => dashboard.panels.push({ ...p, id: maxId + 1 + i, gridPos: { ...p.gridPos, y: bottom } }));
+        console.log(`Kept ${extra.length} Grafana-only panel(s): ${extra.map((p) => p.title).join(', ')}`);
+      }
+    }
+  } catch (err) {
+    console.warn(`Could not read the live dashboard (${err?.message || err}); Grafana-only panels may be overwritten.`);
+  }
+
   const upsertRes = await fetch(`${grafanaUrl}/api/dashboards/db`, {
     method: 'POST',
     headers,
@@ -96,6 +121,11 @@ async function main() {
   const upsertData = await upsertRes.json();
   const uid = upsertData.uid || dashboard.uid;
   console.log(`Dashboard provisioned: uid=${uid}, url=${grafanaUrl}${upsertData.url || ''}`);
+
+  if (process.env.PUBLIC_DASHBOARD !== 'true') {
+    console.log('Public Dashboard left unchanged (set PUBLIC_DASHBOARD=true to create or update it).');
+    return;
+  }
 
   const pubEndpoint = `${grafanaUrl}/api/dashboards/uid/${encodeURIComponent(uid)}/public-dashboards`;
   const desiredPubConfig = {

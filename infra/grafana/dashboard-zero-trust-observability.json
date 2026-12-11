@@ -253,7 +253,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | unwrap latency_ms [1h])",
+          "expr": "max(max_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | unwrap latency_ms [1h]))",
           "legendFormat": "PDI ping latency"
         }
       ]
@@ -356,7 +356,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "last_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | unwrap status [3h])"
+          "expr": "max(last_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | unwrap status [3h]))"
         }
       ]
     }
