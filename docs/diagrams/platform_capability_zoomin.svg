@@ -206,6 +206,7 @@
   <text x="950" y="706" fill="#92400e" font-size="11" font-weight="700">Shell &amp; OTLP Export:</text>
   <text x="950" y="724" fill="#78350f" font-size="10.5">@c2pig/lab-shell (GitHub Pkg)</text>
   <text x="950" y="740" fill="#78350f" font-size="10.5">Grafana Cloud (Tempo + Loki)</text>
+  <text x="950" y="754" fill="#78350f" font-size="10">Collector: Okta · Access · Entra · cost</text>
   <text x="950" y="766" fill="#b45309" font-size="10.5" font-weight="700">Default on: All Labs (1–9)</text>
 
   <!-- ====================================================================== -->
