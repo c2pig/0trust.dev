@@ -11,28 +11,20 @@ export interface PassDialogProps {
 
 const EXPECTATIONS: { title: string; text: string }[] = [
   {
-    title: 'Sign in with your email',
-    text: 'We email you a one-time passcode to confirm it is you. There is no password to create.'
+    title: 'One-time passcode',
+    text: 'We email you a code to confirm it is you. No password to create.'
   },
   {
     title: 'Your email stays private',
-    text: 'It is used only to verify your pass and to remove your temporary account afterwards. Never for marketing or commercial purposes, and never shared.'
+    text: 'Used only to verify your pass and remove your temporary account. Never for marketing or commercial use, never shared.'
   },
   {
-    title: '12 hours, then it expires',
-    text: 'One pass opens every department. When it ends, your temporary account is removed automatically.'
+    title: '12 hours, then it ends',
+    text: 'One pass opens every department, then your account is removed automatically.'
   },
   {
-    title: 'Shared sandboxes',
-    text: 'Each department runs one visitor at a time, in sessions of up to 5 minutes. If it is busy, you may need to wait a moment.'
-  },
-  {
-    title: 'Everything is made up',
-    text: 'Scenarios use synthetic data. Please do not enter real personal or company information.'
-  },
-  {
-    title: 'Abuse monitoring',
-    text: 'Our own sign-in monitoring records a pseudonymous ID, not your email.'
+    title: 'Shared and synthetic',
+    text: 'One visitor per department at a time, up to 5 minutes. All data is made up, so please enter nothing real.'
   }
 ];
 
@@ -66,8 +58,7 @@ export const PassDialog: React.FC<PassDialogProps> = ({ open, onClose }) => {
       <div className="hub-pass-dialog-body">
         <h3 id="hub-pass-title" tabIndex={-1}>Before you get your pass</h3>
         <p id="hub-pass-intro" className="hub-pass-intro">
-          You will join FinCore, a fictional company, as a guest employee for 12 hours. Signing in is
-          what makes that possible. Here is what to expect.
+          You will join FinCore, a fictional company, as a guest employee. What to expect:
         </p>
         <ul className="hub-pass-list">
           {EXPECTATIONS.map((item) => (
