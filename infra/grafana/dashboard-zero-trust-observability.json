@@ -1,7 +1,12 @@
 {
   "uid": "zerotrust-dev-observability",
   "title": "0trust.dev — Zero Trust Live Observability",
-  "tags": ["0trust", "zero-trust", "opentelemetry", "security"],
+  "tags": [
+    "0trust",
+    "zero-trust",
+    "opentelemetry",
+    "security"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
@@ -22,8 +27,16 @@
       "title": "Zero Trust Allow vs. Deny (2xx vs 401/403) Across Labs",
       "description": "Real-time enforcement ratio proving Zero Trust gates actively block unauthorized requests across Cloudflare Edge and Cloud Run lab APIs.",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "datasource": { "type": "loki", "uid": "grafanacloud-logs" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
@@ -35,12 +48,34 @@
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Allowed (2xx)" },
-            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }]
+            "matcher": {
+              "id": "byName",
+              "options": "Allowed (2xx)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
           },
           {
-            "matcher": { "id": "byName", "options": "Denied (401/403)" },
-            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }]
+            "matcher": {
+              "id": "byName",
+              "options": "Denied (401/403)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
           }
         ]
       },
@@ -62,8 +97,16 @@
       "title": "Edge -> Cloud Run Latency (P50 / P95) by service.name",
       "description": "End-to-end latency distribution across Cloudflare Edge Router and Cloud Run lab backends.",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "datasource": { "type": "loki", "uid": "grafanacloud-logs" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
@@ -93,8 +136,16 @@
       "title": "Request Volume Breakdown Across All 9 Lab Services",
       "description": "Traffic distribution across 0trust-dev-edge, 0trust-lab-router, and all 9 zerotrust-lab-* Cloud Run services.",
       "type": "barchart",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-      "datasource": { "type": "loki", "uid": "grafanacloud-logs" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "short"
@@ -114,8 +165,16 @@
       "title": "Live Redacted Audit Log Stream (Loki) with Tempo trace_id Correlation",
       "description": "Strictly non-PII redacted audit logs with W3C trace_id links into Grafana Cloud Tempo.",
       "type": "logs",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-      "datasource": { "type": "loki", "uid": "grafanacloud-logs" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
       "options": {
         "showTime": true,
         "showLabels": true,
@@ -148,6 +207,158 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 5,
+      "title": "ServiceNow PDI keep-alive: latency per hourly ping (Workbench 5)",
+      "description": "Latency of the hourly read-only PDI call. Over about 5 s means the PDI was asleep (cold start).",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 8,
+            "fillOpacity": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 5000
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | unwrap latency_ms [1h])",
+          "legendFormat": "PDI ping latency"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "PDI keep-alive: ok vs failed per day (200 vs 502)",
+      "description": "502 = PDI asleep, unreachable, wake-up page or credential failure.",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | status=\"200\" [1h]))",
+          "legendFormat": "ok"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(count_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | status!=\"200\" [1h]))",
+          "legendFormat": "failed"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "PDI keep-alive: last status",
+      "type": "stat",
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 20,
+        "y": 16
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "200": {
+                  "text": "AWAKE",
+                  "color": "green"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 201,
+                "to": 999,
+                "result": {
+                  "text": "DOWN / COLD",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "last_over_time({service_name=~\"0trust-.*|zerotrust-lab-.*\"} |= \"/internal/pdi-keepalive\" | json | path=\"/internal/pdi-keepalive\" | unwrap status [3h])"
+        }
+      ]
     }
   ]
 }
