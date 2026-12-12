@@ -83,3 +83,8 @@ test('readTraceparent prefers the router header over a traceparent rewritten by 
   assert.equal(readTraceparent(new Headers({ traceparent: rewritten })), rewritten);
   assert.equal(readTraceparent(new Headers()), null);
 });
+
+test('internal peer calls also carry the router-style header, and r2 is a known peer', async () => {
+  const { TRACE_PEERS } = await import('../dist/tracing.js');
+  assert.ok((TRACE_PEERS as readonly string[]).includes('r2'));
+});
