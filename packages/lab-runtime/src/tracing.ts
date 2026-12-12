@@ -1,0 +1,126 @@
+import {
+  buildOtlpTracePayload,
+  postOtlpPayload,
+  randomHex,
+  sanitizeErrorMessage,
+  type OtlpEnv
+} from './telemetry.js';
+
+/**
+ * Outbound dependency tracing. A client span (kind 3) is emitted around each call
+ * to an external system so Tempo can draw it as a service graph edge. Only a fixed
+ * peer name, method, status and duration are recorded: never URLs, headers or bodies.
+ */
+export const TRACE_PEERS = [
+  'kms',
+  'dlp',
+  'secretmanager',
+  'gcs',
+  'servicenow',
+  'tines',
+  'vertex-ai',
+  'ai-gateway'
+] as const;
+export type TracePeer = (typeof TRACE_PEERS)[number];
+
+export interface TraceContext {
+  traceId: string;
+  /** Span id of the active server span. Client spans become its children. */
+  parentSpanId: string;
+  serviceName: string;
+  env: OtlpEnv;
+  waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+interface AlsLike<T> {
+  run<R>(store: T, fn: () => R): R;
+  getStore(): T | undefined;
+}
+
+let storage: AlsLike<TraceContext> | undefined;
+try {
+  const specifier = 'node:async_hooks';
+  const mod = (await import(/* @vite-ignore */ specifier)) as {
+    AsyncLocalStorage: new () => AlsLike<TraceContext>;
+  };
+  storage = new mod.AsyncLocalStorage();
+} catch {
+  // Runtime without AsyncLocalStorage: tracedFetch falls back to a plain fetch.
+}
+
+export function runWithTraceContext<R>(ctx: TraceContext, fn: () => R): R {
+  return storage ? storage.run(ctx, fn) : fn();
+}
+
+export function getTraceContext(): TraceContext | undefined {
+  return storage?.getStore();
+}
+
+export interface TracedFetchOptions {
+  fetchImpl?: typeof fetch;
+  /** Override the context (tests, background jobs). Defaults to the active request. */
+  context?: TraceContext;
+  /** Operation label such as "sign" or "inspect". Fixed values only. */
+  operation?: string;
+}
+
+export async function tracedFetch(
+  peer: TracePeer,
+  input: Parameters<typeof fetch>[0],
+  init?: Parameters<typeof fetch>[1],
+  options: TracedFetchOptions = {}
+): Promise<Response> {
+  const doFetch = options.fetchImpl ?? fetch;
+  const ctx = options.context ?? getTraceContext();
+  if (!ctx || !ctx.env.OTLP_ENDPOINT?.trim()) {
+    return doFetch(input, init);
+  }
+
+  const startMs = Date.now();
+  const startPerf = performance.now();
+  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  let status = 0;
+  let errorMessage: string | undefined;
+  try {
+    const res = await doFetch(input, init);
+    status = res.status;
+    return res;
+  } catch (err) {
+    status = 599;
+    errorMessage = sanitizeErrorMessage(err);
+    throw err;
+  } finally {
+    const endMs = Date.now();
+    const payload = buildOtlpTracePayload({
+      serviceName: ctx.serviceName,
+      environment: ctx.env.ENVIRONMENT,
+      scopeName: '@c2pig/lab-runtime/tracing',
+      traceId: ctx.traceId,
+      spanId: randomHex(8),
+      parentSpanId: ctx.parentSpanId,
+      method,
+      path: `/${peer}${options.operation ? `/${options.operation}` : ''}`,
+      status,
+      latencyMs: Math.max(1, Math.round(performance.now() - startPerf)),
+      sessionId: 'n/a',
+      redactionApplied: false,
+      startUnixNano: `${startMs}000000`,
+      endUnixNano: `${endMs}000000`,
+      kind: 3,
+      peerService: peer,
+      errorMessage
+    });
+    const job = postOtlpPayload(ctx.env, '/v1/traces', payload);
+    if (typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
+    else void job;
+  }
+}
+
+/** Returns a fetch-compatible function bound to a peer, for classes that accept an injected fetch. */
+export function peerFetch(
+  peer: TracePeer,
+  fetchImpl: typeof fetch = fetch,
+  operation?: string
+): typeof fetch {
+  return ((input, init) => tracedFetch(peer, input, init, { fetchImpl, operation })) as typeof fetch;
+}
