@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 // @ts-expect-error plain ESM
 import { buildAlertRules, buildDashboards } from '../infra/grafana/roleDashboards.mjs';
 // @ts-expect-error plain ESM
-import { buildWorkbenchDashboards } from '../infra/grafana/workbenchDashboards.mjs';
+import { buildAgentContentDashboard, buildWorkbenchDashboards } from '../infra/grafana/workbenchDashboards.mjs';
 // @ts-expect-error plain ESM
 import { provision } from '../infra/grafana/provision-role-dashboards.mjs';
 // @ts-expect-error plain ESM
@@ -94,9 +94,9 @@ describe('provisioner', () => {
       return new Response(JSON.stringify({ url: '/d/x' }), { status: 200 });
     };
     const urls = await provision({ url: 'https://g.example', token: 't', fetchImpl, log: () => {} });
-    assert.equal(urls.length, 12);
+    assert.equal(urls.length, 13);
     assert.ok(calls.includes('POST /api/folders'));
-    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 12);
+    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 13);
     assert.equal(calls.filter((c) => c === 'POST /api/v1/provisioning/alert-rules').length, 4);
     assert.ok(!calls.some((c) => c.includes('public-dashboards')));
   });
@@ -171,5 +171,15 @@ describe('workbench dashboards', () => {
         assert.equal(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, false, `${d.uid}: ${d.panels[i].title} overlaps ${d.panels[j].title}`);
       }
     }
+  });
+});
+
+describe('agent content dashboard', () => {
+  it('is separate from the role and workbench dashboards and reads only agent.content records', () => {
+    const d = buildAgentContentDashboard() as any;
+    assert.equal(d.uid, '0trust-agent-content');
+    assert.ok(d.tags.includes('private'));
+    for (const p of d.panels) assert.match(p.targets[0].expr, /agent\.content\/v1/);
+    assert.ok(!buildDashboards().some((x: any) => x.uid === d.uid));
   });
 });
