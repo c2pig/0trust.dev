@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildOtlpTracePayload } from '../dist/telemetry.js';
+import { runWithTraceContext, tracedFetch } from '../dist/tracing.js';
+
+test('trace payload defaults to server span and supports client kind with peer.service', () => {
+  const base = {
+    serviceName: 's', scopeName: 't', traceId: 'a'.repeat(32), spanId: 'b'.repeat(16),
+    method: 'GET', path: '/x', status: 200, latencyMs: 1, sessionId: 'x', redactionApplied: false,
+    startUnixNano: '1', endUnixNano: '2'
+  };
+  const server = buildOtlpTracePayload(base).resourceSpans[0].scopeSpans[0].spans[0] as any;
+  assert.equal(server.kind, 2);
+  const client = buildOtlpTracePayload({ ...base, kind: 3, peerService: 'kms' }).resourceSpans[0].scopeSpans[0].spans[0] as any;
+  assert.equal(client.kind, 3);
+  assert.ok(client.attributes.some((a: any) => a.key === 'peer.service' && a.value.stringValue === 'kms'));
+});
+
+test('tracedFetch is a plain fetch without a trace context', async () => {
+  const res = await tracedFetch('kms', 'https://example.test/', undefined, {
+    fetchImpl: (async () => new Response('ok')) as typeof fetch
+  });
+  assert.equal(await res.text(), 'ok');
+});
+
+test('tracedFetch emits a client span as child of the active server span', async () => {
+  const posted: any[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (_u: any, init: any) => {
+    posted.push(JSON.parse(init.body));
+    return new Response('{}');
+  }) as typeof fetch;
+  try {
+    const jobs: Promise<unknown>[] = [];
+    const ctx = {
+      traceId: 'c'.repeat(32), parentSpanId: 'd'.repeat(16), serviceName: 'zerotrust-lab-x',
+      env: { OTLP_ENDPOINT: 'https://otlp.test' }, waitUntil: (p: Promise<unknown>) => { jobs.push(p); }
+    };
+    await runWithTraceContext(ctx, () =>
+      tracedFetch('kms', 'https://kms.test/secret?token=abc', { method: 'POST' }, {
+        fetchImpl: (async () => new Response('ok', { status: 200 })) as typeof fetch, operation: 'sign'
+      })
+    );
+    await Promise.all(jobs);
+    const span = posted[0].resourceSpans[0].scopeSpans[0].spans[0];
+    assert.equal(span.kind, 3);
+    assert.equal(span.parentSpanId, 'd'.repeat(16));
+    assert.equal(span.name, 'POST /kms/sign');
+    assert.ok(!JSON.stringify(span).includes('token=abc'));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

@@ -10,6 +10,7 @@ import {
   sanitizeSessionId,
   type OtlpEnv
 } from './telemetry.js';
+import { runWithTraceContext } from './tracing.js';
 
 export type EdgeMiddlewareEnv = OtlpEnv;
 
@@ -17,7 +18,7 @@ export { redactJwtSignatures, redactSensitiveStrings, sanitizeErrorMessage };
 
 const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 const DEFAULT_SCOPE_NAME = '@c2pig/lab-runtime/middleware';
-const DEFAULT_SCOPE_VERSION = '0.2.0';
+const DEFAULT_SCOPE_VERSION = '0.3.0';
 
 export interface VerifiedUserHeaders {
   name: string | null;
@@ -152,7 +153,16 @@ export function createLabMiddleware(
 
     let response: Response;
     try {
-      response = await context.next();
+      response = await runWithTraceContext(
+        {
+          traceId: traceInfo.traceId,
+          parentSpanId: traceInfo.spanId,
+          serviceName: options.serviceName || resolveServiceName(context.env),
+          env: context.env,
+          waitUntil: context.waitUntil
+        },
+        () => context.next()
+      );
     } catch (err) {
       const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));
       const endMs = Date.now();

@@ -4,3 +4,4 @@ export * from './origin.js';
 export * from './middleware.js';
 export * from './telemetry.js';
 export * from './gcpAuth.js';
+export * from './tracing.js';
