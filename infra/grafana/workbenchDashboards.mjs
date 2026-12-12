@@ -13,9 +13,9 @@ const { LOKI, ROUTER, ROUTER_LINE, stat, series, prom, logs, traces } = kit;
 /** slug = route and router lab name; service = Cloud Run service name in Loki. */
 export const WORKBENCHES = [
   { uid: '0trust-wb-agentic-ai', n: 1, title: 'Agentic AI and MCP security gateway', slug: 'agentic-ai', service: 'zerotrust-lab-agentic-ai|zerotrust-mcp-gateway', controls: 'generic', agent: 'gateway' },
-  { uid: '0trust-wb-workforce-identity', n: 2, title: 'Workforce identity', slug: 'workforce-identity', service: 'zerotrust-lab-workforce-identity', controls: 'generic' },
-  { uid: '0trust-wb-devsecops-supply-chain', n: 3, title: 'DevSecOps and supply chain', slug: 'devsecops-supply-chain', service: 'zerotrust-lab-devsecops', controls: 'generic' },
-  { uid: '0trust-wb-sase-data-secops', n: 4, title: 'SASE, data security and SecOps', slug: 'sase-data-secops', service: 'zerotrust-lab-sase-data-secops', controls: 'generic' },
+  { uid: '0trust-wb-workforce-identity', n: 2, title: 'Workforce identity', slug: 'workforce-identity', service: 'zerotrust-lab-workforce-identity', controls: 'wb2' },
+  { uid: '0trust-wb-devsecops-supply-chain', n: 3, title: 'DevSecOps and supply chain', slug: 'devsecops-supply-chain', service: 'zerotrust-lab-devsecops', controls: 'wb3' },
+  { uid: '0trust-wb-sase-data-secops', n: 4, title: 'SASE, data security and SecOps', slug: 'sase-data-secops', service: 'zerotrust-lab-sase-data-secops', controls: 'wb4' },
   { uid: '0trust-wb-agent-federated-identity', n: 5, title: 'Agent federated identity (procure to pay)', slug: 'agent-federated-identity', service: 'zerotrust-lab-agent-p2p', controls: 'wb5', agent: 'engine' }
 ];
 
@@ -36,6 +36,33 @@ function controlsRow(w, y) {
     ];
   }
   const e = events(w);
+  const specific = {
+    wb2: [
+      ['JIT tokens minted', 'reason_code="JIT_TOKEN_MINTED"', 'Short-lived access granted just in time.'],
+      ['JIT requests waiting for approval', 'reason_code=~"JIT_REQUEST_PENDING|JIT_APPROVAL_REQUIRED"', 'Requests that need a person.'],
+      ['Sessions revoked (CAEP)', 'reason_code="CAEP_SET_ISSUED"', 'Continuous access evaluation events issued.'],
+      ['Denied actions', 'decision="deny"', 'Actions the identity controls refused.']
+    ],
+    wb3: [
+      ['GRC sign-offs', 'reason_code="SIGNED_OFF"', 'Controls signed off through the gate.'],
+      ['Evidence drift blocked', 'reason_code="EVIDENCE_DRIFT_MISMATCH"', 'Sign-off refused because evidence changed.'],
+      ['Admissions denied', 'type="admission.decided" | decision="deny"', 'Pull requests the admission policy refused.'],
+      ['Posture changes', 'type="posture.changed"', 'Cloud posture drift events.']
+    ],
+    wb4: [
+      ['Secrets caught by DLP', 'reason_code="DLP_SECRET_DETECTED"', 'Findings stopped before leaving.'],
+      ['Awaiting data protection officer', 'reason_code="PENDING_DPO"', 'Requests held for approval.'],
+      ['Denied decisions', 'decision="deny"', 'Actions refused by the data and SecOps controls.'],
+      ['Decisions', 'type=~".+"', 'All decisions from this workbench.']
+    ]
+  }[w.controls];
+  if (specific) {
+    return [
+      ...specific.map(([title, f, d], i) => stat(title, `sum(count_over_time(${e} | ${f} [$__range]))`, i * 6, y, { description: d })),
+      series('Decisions by action (top 5)', `topk(5, sum by (action) (count_over_time(${e} [$__auto])))`, 0, y + 4, 12, 'What visitors asked this workbench to do.', '{{action}}'),
+      series('Decisions by reason (top 5)', `topk(5, sum by (reason_code) (count_over_time(${e} [$__auto])))`, 12, y + 4, 12, undefined, '{{reason_code}}')
+    ];
+  }
   return [
     series('Decisions by type (top 5)', `topk(5, sum by (type) (count_over_time(${e} [$__auto])))`, 0, y, 12, 'Richer, workbench-specific panels arrive when this workbench emits more than the basic decision event.', '{{type}}'),
     series('Decisions by action (top 5)', `topk(5, sum by (action) (count_over_time(${e} [$__auto])))`, 12, y, 12, undefined, '{{action}}')

@@ -76,7 +76,7 @@ describe('dashboard quality', () => {
 describe('alert rules', () => {
   const rules = buildAlertRules('folder') as any[];
   it('cover ledger failure, token outside CI, Turnstile spikes and a silent poller', () => {
-    assert.deepEqual(rules.map((r) => r.uid), ['0trust-alert-ledger-append-failed', '0trust-alert-e2e-outside-ci', '0trust-alert-turnstile-errors', '0trust-alert-signin-poller-silent']);
+    assert.deepEqual(rules.map((r) => r.uid), ['0trust-alert-ledger-append-failed', '0trust-alert-e2e-outside-ci', '0trust-alert-turnstile-errors', '0trust-alert-signin-poller-silent', '0trust-alert-agent-loop', '0trust-alert-agent-denied-spike', '0trust-alert-agent-new-tool']);
     for (const r of rules) { assert.equal(r.condition, 'C'); assert.ok(balanced(r.data[0].model.expr)); }
   });
   it('the silent poller alert fires on zero runs and on no data', () => {
@@ -99,7 +99,7 @@ describe('provisioner', () => {
     assert.equal(urls.length, 14);
     assert.ok(calls.includes('POST /api/folders'));
     assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 14);
-    assert.equal(calls.filter((c) => c === 'POST /api/v1/provisioning/alert-rules').length, 4);
+    assert.equal(calls.filter((c) => c === 'POST /api/v1/provisioning/alert-rules').length, 7);
     assert.ok(!calls.some((c) => c.includes('public-dashboards')));
   });
   it('dry run sends nothing', async () => {
