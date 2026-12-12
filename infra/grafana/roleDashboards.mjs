@@ -23,6 +23,7 @@ const ENGINE_LINE = '| line_format "{{.at}} {{.severity}} {{.system}} {{.action}
 const ROUTER_LINE = '| line_format "{{.event}} {{.outcome}} lab={{.lab}} severity={{.severity}} reason={{.reason}}"';
 
 let nextId = 1;
+export const resetPanelIds = () => { nextId = 1; };
 const target = (expr, extra = {}) => ({ refId: 'A', datasource: LOKI, expr, queryType: 'range', ...extra });
 const base = (type, title, x, y, w, h, description) => ({ id: nextId++, type, title, description, gridPos: { x, y, w, h } });
 
@@ -48,7 +49,7 @@ const prom = (title, expr, x, y, w = 12, description, legend = '{{signal}} {{res
 
 const dash = (uid, title, tags, panels, description) => ({
   uid, title, tags: ['0trust', 'role', ...tags], description, timezone: 'browser', schemaVersion: 39, version: 1, editable: true,
-  time: { from: 'now-24h', to: 'now' }, refresh: '1m', panels, links: [{ title: 'Role dashboards', type: 'dashboards', tags: ['role'], asDropdown: false, includeVars: false, keepTime: true }], templating: { list: [] }, annotations: { list: [] }
+  time: { from: 'now-24h', to: 'now' }, refresh: '1m', panels, links: [{ title: 'Role dashboards', type: 'dashboards', tags: ['role'], asDropdown: false, includeVars: false, keepTime: true }, { title: 'Workbench dashboards', type: 'dashboards', tags: ['workbench'], asDropdown: false, includeVars: false, keepTime: true }], templating: { list: [] }, annotations: { list: [] }
 });
 
 export function buildDashboards() {
@@ -178,3 +179,6 @@ export function buildAlertRules(folderUid) {
     ? { ...r, data: [{ ...r.data[0], relativeTimeRange: { from: 2700, to: 0 } }, r.data[1], { ...r.data[2], model: { ...r.data[2].model, conditions: [{ evaluator: { type: 'lt', params: [1] } }] } }] }
     : r));
 }
+
+/** Shared building blocks for the per-workbench dashboards (workbenchDashboards.mjs). */
+export const kit = { LOKI, TEMPO, PROM, ROUTER, ROUTER_LINE, stat, series, prom, logs, traces };

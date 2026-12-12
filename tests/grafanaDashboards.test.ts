@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 // @ts-expect-error plain ESM
 import { buildAlertRules, buildDashboards } from '../infra/grafana/roleDashboards.mjs';
 // @ts-expect-error plain ESM
+import { buildWorkbenchDashboards } from '../infra/grafana/workbenchDashboards.mjs';
+// @ts-expect-error plain ESM
 import { provision } from '../infra/grafana/provision-role-dashboards.mjs';
 // @ts-expect-error plain ESM
 import { provision as provisionObservability } from '../infra/grafana/provision-dashboard.mjs';
@@ -92,9 +94,9 @@ describe('provisioner', () => {
       return new Response(JSON.stringify({ url: '/d/x' }), { status: 200 });
     };
     const urls = await provision({ url: 'https://g.example', token: 't', fetchImpl, log: () => {} });
-    assert.equal(urls.length, 7);
+    assert.equal(urls.length, 12);
     assert.ok(calls.includes('POST /api/folders'));
-    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 7);
+    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 12);
     assert.equal(calls.filter((c) => c === 'POST /api/v1/provisioning/alert-rules').length, 4);
     assert.ok(!calls.some((c) => c.includes('public-dashboards')));
   });
@@ -140,5 +142,34 @@ describe('observability dashboard provisioner', () => {
   it('makes nothing public unless asked', async () => {
     assert.ok(!(await run()).calls.some((c) => c.includes('public-dashboards')));
     assert.ok((await run(true)).calls.includes('POST /api/dashboards/uid/zerotrust-dev-observability/public-dashboards'));
+  });
+});
+
+describe('workbench dashboards', () => {
+  const dashboards = buildWorkbenchDashboards() as any[];
+  it('one dashboard per workbench with unique uids and panel ids, linked to the role dashboards', () => {
+    assert.equal(dashboards.length, 5);
+    assert.equal(new Set(dashboards.map((d) => d.uid)).size, 5);
+    for (const d of dashboards) {
+      const ids = d.panels.map((p: any) => p.id);
+      assert.equal(new Set(ids).size, ids.length, `${d.uid} has duplicate panel ids`);
+      assert.ok(d.panels.length >= 12, `${d.uid} is thin`);
+      assert.ok(d.links.some((l: any) => l.tags.includes('role')));
+      assert.ok(d.tags.includes('workbench'));
+    }
+  });
+  it('queries are balanced, name a stream or metric, and panels do not overlap', () => {
+    for (const d of dashboards) {
+      for (const p of d.panels) for (const t of p.targets) {
+        const q = t.expr ?? t.query;
+        assert.ok(typeof q === 'string' && balanced(q), `${d.uid}/${p.title}: bad query ${q}`);
+        if (p.datasource.type === 'loki') assert.match(q, /service_name/, `${d.uid}/${p.title}`);
+      }
+      const ps = d.panels.map((p: any) => p.gridPos);
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+        const a = ps[i], b = ps[j];
+        assert.equal(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, false, `${d.uid}: ${d.panels[i].title} overlaps ${d.panels[j].title}`);
+      }
+    }
   });
 });
