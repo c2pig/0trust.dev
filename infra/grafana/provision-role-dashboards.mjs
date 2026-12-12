@@ -6,6 +6,7 @@
  *   --dry-run   print what would be sent and change nothing
  */
 import { buildAlertRules, buildDashboards } from './roleDashboards.mjs';
+import { buildTopologyDashboard } from './topologyDashboard.mjs';
 import { buildAgentContentDashboard, buildWorkbenchDashboards } from './workbenchDashboards.mjs';
 
 const FOLDER_UID = '0trust-roles';
@@ -39,7 +40,7 @@ export async function provision({ url, token, dryRun = false, fetchImpl = fetch,
   log(`private folder permissions: ${locked.status < 300 ? 'admin only' : `not changed (${locked.status})`}`);
 
   const urls = [];
-  const all = [...buildDashboards().map((d) => [d, FOLDER_UID]), ...buildWorkbenchDashboards().map((d) => [d, WB_FOLDER_UID]), [buildAgentContentDashboard(), PRIVATE_FOLDER_UID]];
+  const all = [...buildDashboards().map((d) => [d, FOLDER_UID]), ...buildWorkbenchDashboards().map((d) => [d, WB_FOLDER_UID]), [buildTopologyDashboard(), WB_FOLDER_UID], [buildAgentContentDashboard(), PRIVATE_FOLDER_UID]];
   for (const [d, folderUid] of all) {
     const r = await call('POST', '/api/dashboards/db', { dashboard: d, folderUid, overwrite: true, message: 'Provision dashboard (J09)' });
     if (r.status >= 300) throw new Error(`dashboard ${d.uid} failed (${r.status}): ${JSON.stringify(r.body).slice(0, 300)}`);
