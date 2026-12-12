@@ -96,3 +96,21 @@ export function buildWorkbenchDashboards() {
     };
   });
 }
+
+/** Prompts and responses (agent.content/v1). Lives in its own folder that only admins can open: it holds text as visitors typed it. */
+export function buildAgentContentDashboard() {
+  resetPanelIds();
+  const c = '{service_name=~"zerotrust-lab-agentic-ai|zerotrust-lab-agent-p2p"} |= "agent.content/v1" | json';
+  const panels = [
+    stat('Agent conversations', `sum(count_over_time(${c} [$__range]))`, 0, 0, { description: 'One record per agent invoke with prompt, response and tool result.' }),
+    stat('Blocked conversations', `sum(count_over_time(${c} | decision="deny" [$__range]))`, 6, 0, { color: 'orange', thresholds: [{ color: 'green', value: null }, { color: 'orange', value: 1 }] }),
+    series('Conversations by action and verdict', `sum by (action, decision) (count_over_time(${c} [$__auto]))`, 12, 0, 12, undefined, '{{action}} {{decision}}'),
+    logs('Prompts and responses', `${c} | line_format "{{.at}} {{.actor_user}} [{{.decision}} {{.reason_code}}] PROMPT: {{.prompt}} || RESPONSE: {{.response}}"`, 0, 8, 24, 'Newest first, text as sent. Tokens and JWTs are stripped. Open a trace from the Tempo panel on the workbench dashboard.'),
+    logs('Blocked conversations with tool result', `${c} | decision="deny" | line_format "{{.at}} {{.action}} {{.reason_code}} PROMPT: {{.prompt}} || TOOL: {{.tool_result}}"`, 0, 17, 24)
+  ];
+  return {
+    uid: '0trust-agent-content', title: 'Agent content: prompts and responses (private)', tags: ['0trust', 'private', 'agent'],
+    description: 'Prompts, responses and tool results as sent. Admin only. Counts and codes are on the workbench dashboards.',
+    timezone: 'browser', schemaVersion: 39, version: 1, editable: true, time: { from: 'now-24h', to: 'now' }, refresh: '1m', panels, links: [], templating: { list: [] }, annotations: { list: [] }
+  };
+}
