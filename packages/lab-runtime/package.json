@@ -1,6 +1,6 @@
 {
   "name": "@c2pig/lab-runtime",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Shared Cloud Run + Hono + Firestore runtime, OTLP telemetry/redaction middleware, origin sanitization, GCP ADC auth helper, and Layer-1 testing utilities for c2pig/0trust-lab-* repositories.",
   "type": "module",
   "main": "./dist/index.js",
