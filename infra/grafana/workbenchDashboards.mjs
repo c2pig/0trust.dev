@@ -12,14 +12,14 @@ const { LOKI, ROUTER, ROUTER_LINE, stat, series, prom, logs, traces } = kit;
 
 /** slug = route and router lab name; service = Cloud Run service name in Loki. */
 export const WORKBENCHES = [
-  { uid: '0trust-wb-agentic-ai', n: 1, title: 'Agentic AI and MCP security gateway', slug: 'agentic-ai', service: 'zerotrust-lab-agentic-ai', controls: 'generic' },
+  { uid: '0trust-wb-agentic-ai', n: 1, title: 'Agentic AI and MCP security gateway', slug: 'agentic-ai', service: 'zerotrust-lab-agentic-ai|zerotrust-mcp-gateway', controls: 'generic', agent: 'gateway' },
   { uid: '0trust-wb-workforce-identity', n: 2, title: 'Workforce identity', slug: 'workforce-identity', service: 'zerotrust-lab-workforce-identity', controls: 'generic' },
   { uid: '0trust-wb-devsecops-supply-chain', n: 3, title: 'DevSecOps and supply chain', slug: 'devsecops-supply-chain', service: 'zerotrust-lab-devsecops', controls: 'generic' },
   { uid: '0trust-wb-sase-data-secops', n: 4, title: 'SASE, data security and SecOps', slug: 'sase-data-secops', service: 'zerotrust-lab-sase-data-secops', controls: 'generic' },
-  { uid: '0trust-wb-agent-federated-identity', n: 5, title: 'Agent federated identity (procure to pay)', slug: 'agent-federated-identity', service: 'zerotrust-lab-agent-p2p', controls: 'wb5' }
+  { uid: '0trust-wb-agent-federated-identity', n: 5, title: 'Agent federated identity (procure to pay)', slug: 'agent-federated-identity', service: 'zerotrust-lab-agent-p2p', controls: 'wb5', agent: 'engine' }
 ];
 
-const sel = (w) => `{service_name="${w.service}"}`;
+const sel = (w) => (w.service.includes('|') ? `{service_name=~"${w.service}"}` : `{service_name="${w.service}"}`);
 const events = (w) => `${sel(w)} |= "afi.event/v1" | json`;
 const spans = (w) => `span_name=~".*/api/${w.slug}/.*"`;
 
@@ -42,6 +42,30 @@ function controlsRow(w, y) {
   ];
 }
 
+/** Agent behaviour row (agentic workbenches): what the agent tried, on whose behalf, and what the gateway decided. Ids, names and counts only. */
+function agentRow(w, y) {
+  const gateway = w.agent === 'gateway';
+  const t = `${events(w)} | ${gateway ? 'type="tool.call"' : 'type=~"action.allowed|action.denied|action.executed|token.denied"'}`;
+  const byTool = gateway ? 'tool' : 'action';
+  const blocked = [{ color: 'green', value: null }, { color: 'orange', value: 1 }];
+  return [
+    stat('Agent actions', `sum(count_over_time(${t} [$__range]))`, 0, y, { description: gateway ? 'One event per tool call through the gateway.' : 'Allowed, denied and executed agent actions.' }),
+    stat('Blocked actions', `sum(count_over_time(${t} | decision="deny" [$__range]))`, 6, y, { color: 'orange', thresholds: blocked }),
+    gateway
+      ? stat('Loop breaker trips', `sum(count_over_time(${t} | loop_breaker="true" [$__range]))`, 12, y, { color: 'red', thresholds: [{ color: 'green', value: null }, { color: 'red', value: 1 }], description: 'Runs cut off for too many hops.' })
+      : stat('Token denials', `sum(count_over_time(${t} | type="token.denied" [$__range]))`, 12, y, { color: 'orange', thresholds: blocked, description: 'Delegated token requests refused.' }),
+    gateway
+      ? stat('Max hops in a run', `max(max_over_time(${t} | unwrap hop [$__range]))`, 18, y, { description: 'Highest hop count seen. High values mean looping.' })
+      : stat('Executed actions', `sum(count_over_time(${t} | type="action.executed" [$__range]))`, 18, y),
+    series(`Actions by ${byTool} and verdict`, `sum by (${byTool}, decision) (count_over_time(${t} [$__auto]))`, 0, y + 4, 12, 'What the agent tried and what happened.', `{{${byTool}}} {{decision}}`),
+    series('Blocked actions by reason', `sum by (reason_code) (count_over_time(${t} | decision="deny" [$__auto]))`, 12, y + 4, 12, undefined, '{{reason_code}}'),
+    ...(gateway ? [
+      series('Tool call latency p95 (ms)', `quantile_over_time(0.95, ${t} | unwrap latency_ms [$__auto]) by (tool)`, 0, y + 12, 12, 'Gateway time per tool call.', '{{tool}}'),
+      series('Calls by agent and user', `topk(8, sum by (agent_id, actor_user) (count_over_time(${t} [$__auto])))`, 12, y + 12, 12, 'Which agent acted for which synthetic user.', '{{agent_id}} {{actor_user}}')
+    ] : [])
+  ];
+}
+
 export function buildWorkbenchDashboards() {
   return WORKBENCHES.map((w) => {
     resetPanelIds();
@@ -57,8 +81,9 @@ export function buildWorkbenchDashboards() {
       series('Top 5 denial reasons', `topk(5, sum by (reason_code) (count_over_time(${e} | decision="deny" [$__auto])))`, 12, 12, 12, 'Stable reason codes, not HTTP status.'),
       series('Decisions by severity', `sum by (severity) (count_over_time(${e} [$__auto]))`, 0, 20, 24, 'Warn means denied, critical means a person must look.', '{{severity}}'),
       ...controlsRow(w, 28),
-      logs('Decision events', `${e} | line_format "{{.at}} {{.severity}} {{.system}} {{.action}} {{.decision}} {{.reason_code}}"`, 0, 40, 24, 'Newest first. One line per event. Ids and codes only.'),
-      traces('Slowest requests (router spans)', `{ resource.service.name = "0trust-lab-router" && name =~ ".*/api/${w.slug}/.*" }`, 0, 49, 24, 'Slowest first. Open a trace to follow it into the workbench.')
+      ...(w.agent ? agentRow(w, 40) : []),
+      logs('Decision events', `${e} | line_format "{{.at}} {{.severity}} {{.system}} {{.action}} {{.decision}} {{.reason_code}}"`, 0, w.agent === 'gateway' ? 60 : w.agent ? 52 : 40, 24, 'Newest first. One line per event. Ids and codes only.'),
+      traces('Slowest requests (router spans)', `{ resource.service.name = "0trust-lab-router" && name =~ ".*/api/${w.slug}/.*" }`, 0, w.agent === 'gateway' ? 69 : w.agent ? 61 : 49, 24, 'Slowest first. Open a trace to follow it into the workbench.')
     ];
     return {
       uid: w.uid, title: `Workbench ${w.n}: ${w.title}`, tags: ['0trust', 'workbench', w.slug], description: `Health, decisions and controls for ${w.slug}. Counts and codes only.`,
