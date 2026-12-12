@@ -15,12 +15,17 @@ permissions: {}
 jobs:
   reset-state:
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Harden Runner (Egress Audit)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Trigger Authenticated Edge Reset Webhook
         env:
@@ -37,9 +42,31 @@ jobs:
             -H "Authorization: Bearer ${RESET_WEBHOOK_SECRET}" \
             -H "Content-Type: application/json")
 
-          rm -f /tmp/reset_response.json
           if [ "$HTTP_STATUS" -ne 200 ]; then
+            rm -f /tmp/reset_response.json
             echo "Reset endpoint returned HTTP ${HTTP_STATUS}"
             exit 1
           fi
           echo "Weekly canonical state reset succeeded."
+
+      # Keyless Firestore write (replaces the static GCP_SERVICE_ACCOUNT_JSON on Cloudflare Pages).
+      # Skipped until the repository variable GCP_RESET_SA names sa-reset-0trust-dev.
+      - name: Authenticate to Google Cloud (keyless)
+        id: gcp-auth
+        if: ${{ vars.GCP_RESET_SA != '' }}
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_RESET_SA }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/datastore
+
+      - name: Write canonical reset documents to Firestore
+        if: ${{ vars.GCP_RESET_SA != '' }}
+        env:
+          GCP_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+        run: |
+          [ -f /tmp/reset_response.json ] || { echo "no reset response to use (webhook skipped)"; exit 0; }
+          node scripts/reset-firestore.mjs /tmp/reset_response.json
+          rm -f /tmp/reset_response.json
