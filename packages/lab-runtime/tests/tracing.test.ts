@@ -51,3 +51,27 @@ test('tracedFetch emits a client span as child of the active server span', async
     globalThis.fetch = realFetch;
   }
 });
+
+test('withModule emits a client span from the caller and a server span for the module, and attributes inner calls to it', async () => {
+  const { withModule } = await import('../dist/tracing.js');
+  const posted: any[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (_u: any, init: any) => { posted.push(JSON.parse(init.body)); return new Response('{}'); }) as typeof fetch;
+  try {
+    const jobs: Promise<unknown>[] = [];
+    const ctx = { traceId: 'e'.repeat(32), parentSpanId: 'f'.repeat(16), serviceName: 'zerotrust-lab-x', env: { OTLP_ENDPOINT: 'https://otlp.test' }, waitUntil: (p: Promise<unknown>) => { jobs.push(p); } };
+    const out = await runWithTraceContext(ctx, () => withModule('broker', async () => {
+      await tracedFetch('kms', 'https://kms.test/', undefined, { fetchImpl: (async () => new Response('ok')) as typeof fetch });
+      return 42;
+    }));
+    assert.equal(out, 42);
+    await Promise.all(jobs);
+    const spans = posted.map((p) => ({ svc: p.resourceSpans[0].resource.attributes.find((a: any) => a.key === 'service.name').value.stringValue, s: p.resourceSpans[0].scopeSpans[0].spans[0] }));
+    const client = spans.find((x) => x.s.kind === 3 && x.svc === 'zerotrust-lab-x' && x.s.name.includes('/broker'))!;
+    const server = spans.find((x) => x.s.kind === 2)!;
+    const kms = spans.find((x) => x.s.kind === 3 && x.svc === 'zerotrust-lab-x.broker')!;
+    assert.equal(server.svc, 'zerotrust-lab-x.broker');
+    assert.equal(server.s.parentSpanId, client.s.spanId);
+    assert.equal(kms.s.parentSpanId, server.s.spanId);
+  } finally { globalThis.fetch = realFetch; }
+});

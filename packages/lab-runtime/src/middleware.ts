@@ -18,7 +18,7 @@ export { redactJwtSignatures, redactSensitiveStrings, sanitizeErrorMessage };
 
 const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 const DEFAULT_SCOPE_NAME = '@c2pig/lab-runtime/middleware';
-const DEFAULT_SCOPE_VERSION = '0.3.0';
+const DEFAULT_SCOPE_VERSION = '0.4.0';
 
 export interface VerifiedUserHeaders {
   name: string | null;
