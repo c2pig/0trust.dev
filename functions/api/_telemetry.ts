@@ -78,6 +78,10 @@ export interface OtlpTraceInput {
   endUnixNano: string;
   extraAttributes?: OtlpAttribute[];
   errorMessage?: string;
+  /** OTLP span kind: 2 = server (default), 3 = client. */
+  kind?: 2 | 3;
+  /** Logical callee name for client spans (peer.service). */
+  peerService?: string;
 }
 
 export interface OtlpLogInput {
@@ -248,6 +252,7 @@ export function buildOtlpTracePayload(input: OtlpTraceInput): OtlpTracePayload {
     { key: '0trust.latency_ms', value: { intValue: input.latencyMs } },
     { key: '0trust.redaction_applied', value: { boolValue: redactionApplied } },
     ...(sanitizedError ? [{ key: 'error.message', value: { stringValue: sanitizedError } }] : []),
+    ...(input.peerService ? [{ key: 'peer.service', value: { stringValue: input.peerService } }] : []),
     ...(input.extraAttributes ?? [])
   ];
 
@@ -256,7 +261,7 @@ export function buildOtlpTracePayload(input: OtlpTraceInput): OtlpTracePayload {
     spanId: input.spanId,
     ...(parentSpanId ? { parentSpanId } : {}),
     name: `${input.method} ${safePath}`,
-    kind: 2,
+    kind: input.kind ?? 2,
     startTimeUnixNano: input.startUnixNano,
     endTimeUnixNano: input.endUnixNano,
     attributes,

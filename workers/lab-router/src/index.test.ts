@@ -362,12 +362,25 @@ describe('0trust-lab-router worker', () => {
     assert.ok(match);
     assert.equal(match[1], incomingTraceId);
     assert.notEqual(match[2], incomingSpanId);
-    assert.equal(res.headers.get('traceparent'), upstreamTraceparent);
+    // The upstream traceparent carries the router's client span id; the response keeps the server span id.
+    const serverSpanId = res.headers.get('traceparent')!.split('-')[2];
+    assert.notEqual(serverSpanId, match[2]);
 
     await Promise.all(waitUntilPromises);
-    assert.equal(otlpRequests.length, 2);
+    assert.equal(otlpRequests.length, 3);
 
-    const traceReq = otlpRequests.find((r) => r.url.endsWith('/v1/traces'));
+    const spanKind = (r: { body: any }) => r.body.resourceSpans[0].scopeSpans[0].spans[0].kind;
+    const clientReq = otlpRequests.find((r) => r.url.endsWith('/v1/traces') && spanKind(r) === 3);
+    assert.ok(clientReq);
+    const clientSpan = clientReq.body.resourceSpans[0].scopeSpans[0].spans[0];
+    assert.equal(clientSpan.spanId, match[2]);
+    assert.equal(clientSpan.parentSpanId, serverSpanId);
+    assert.equal(
+      clientSpan.attributes.find((a: any) => a.key === 'peer.service').value.stringValue,
+      'zerotrust-lab-agentic-transaction'
+    );
+
+    const traceReq = otlpRequests.find((r) => r.url.endsWith('/v1/traces') && spanKind(r) === 2);
     const logReq = otlpRequests.find((r) => r.url.endsWith('/v1/logs'));
     assert.ok(traceReq);
     assert.ok(logReq);
@@ -391,7 +404,7 @@ describe('0trust-lab-router worker', () => {
     );
     const span = resourceSpan.scopeSpans[0].spans[0];
     assert.equal(span.traceId, incomingTraceId);
-    assert.equal(span.spanId, match[2]);
+    assert.equal(span.spanId, serverSpanId);
     assert.equal(span.parentSpanId, incomingSpanId);
     assert.equal(
       span.attributes.find((a: any) => a.key === 'http.target').value.stringValue,
@@ -530,8 +543,10 @@ describe('0trust-lab-router worker', () => {
     assert.equal(body.trace_id, incomingTraceId);
 
     await Promise.all(waitUntilPromises);
-    assert.equal(otlpRequests.length, 2);
-    const traceReq = otlpRequests.find((r) => r.url.endsWith('/v1/traces'));
+    assert.equal(otlpRequests.length, 3);
+    const traceReq = otlpRequests.find(
+      (r) => r.url.endsWith('/v1/traces') && r.body.resourceSpans[0].scopeSpans[0].spans[0].kind === 2
+    );
     const logReq = otlpRequests.find((r) => r.url.endsWith('/v1/logs'));
     assert.ok(traceReq);
     assert.ok(logReq);

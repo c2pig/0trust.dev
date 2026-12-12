@@ -10,6 +10,7 @@ import {
   buildOtlpTracePayload,
   parseOrCreateTraceparent,
   postOtlpPayload,
+  randomHex,
   redactAuthHeader,
   sanitizeSessionId
 } from '../../../functions/api/_telemetry.ts';
@@ -241,6 +242,49 @@ async function exportRouterOtlpTelemetry(
     postOtlpPayload(env, '/v1/traces', tracePayload),
     postOtlpPayload(env, '/v1/logs', logPayload)
   ]);
+}
+
+/**
+ * Client span for the upstream call. Pairs with the lab's server span so Tempo
+ * draws a router -> lab edge. Records method, status and duration only.
+ */
+async function exportRouterClientSpan(
+  env: Env,
+  details: {
+    traceId: string;
+    spanId: string;
+    parentSpanId: string;
+    method: string;
+    peerService: string;
+    status: number;
+    latencyMs: number;
+    startUnixNano: string;
+    endUnixNano: string;
+    errorMessage?: string;
+  }
+): Promise<void> {
+  if (!env.OTLP_ENDPOINT) return;
+  const payload = buildOtlpTracePayload({
+    serviceName: '0trust-lab-router',
+    environment: env.ENVIRONMENT,
+    scopeName: 'workers/lab-router/src/index.ts',
+    scopeVersion: '1.0.0',
+    traceId: details.traceId,
+    spanId: details.spanId,
+    parentSpanId: details.parentSpanId,
+    method: details.method,
+    path: `/upstream/${details.peerService}`,
+    status: details.status,
+    latencyMs: details.latencyMs,
+    sessionId: 'n/a',
+    redactionApplied: false,
+    startUnixNano: details.startUnixNano,
+    endUnixNano: details.endUnixNano,
+    kind: 3,
+    peerService: details.peerService,
+    errorMessage: details.errorMessage
+  });
+  await postOtlpPayload(env, '/v1/traces', payload);
 }
 
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
@@ -640,7 +684,12 @@ export default {
     }
     headers.set('x-forwarded-host', incomingUrl.host);
     headers.set('x-forwarded-proto', 'https');
-    headers.set('traceparent', traceInfo.traceparent);
+    // Upstream client span: the lab's server span becomes its child.
+    const clientSpanId = randomHex(8);
+    const upstreamPeer = `zerotrust-lab-${resolved.route.slug}`;
+    headers.set('traceparent', `00-${traceInfo.traceId}-${clientSpanId}-01`);
+    const upstreamStartMs = Date.now();
+    const upstreamStartPerf = performance.now();
 
     headers.delete('cf-access-client-id');
     headers.delete('cf-access-client-secret');
@@ -675,6 +724,22 @@ export default {
       clearTimeout(timeoutId);
       const isTimeout = err instanceof Error && err.name === 'AbortError';
       const errorStatus = isTimeout ? 504 : 502;
+      if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
+        ctx.waitUntil(
+          exportRouterClientSpan(env, {
+            traceId: traceInfo.traceId,
+            spanId: clientSpanId,
+            parentSpanId: traceInfo.spanId,
+            method: request.method,
+            peerService: upstreamPeer,
+            status: errorStatus,
+            latencyMs: Math.max(1, Math.round(performance.now() - upstreamStartPerf)),
+            startUnixNano: `${upstreamStartMs}000000`,
+            endUnixNano: `${Date.now()}000000`,
+            errorMessage: isTimeout ? 'upstream timeout' : 'upstream fetch failed'
+          })
+        );
+      }
       const errorCode = isTimeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_FETCH_FAILED';
       const errorMessage = err instanceof Error ? err.message : 'Upstream fetch failed';
       if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
@@ -716,6 +781,22 @@ export default {
       );
     }
     clearTimeout(timeoutId);
+
+    if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
+      ctx.waitUntil(
+        exportRouterClientSpan(env, {
+          traceId: traceInfo.traceId,
+          spanId: clientSpanId,
+          parentSpanId: traceInfo.spanId,
+          method: request.method,
+          peerService: upstreamPeer,
+          status: response.status,
+          latencyMs: Math.max(1, Math.round(performance.now() - upstreamStartPerf)),
+          startUnixNano: `${upstreamStartMs}000000`,
+          endUnixNano: `${Date.now()}000000`
+        })
+      );
+    }
 
     if (env.OTLP_ENDPOINT && typeof ctx?.waitUntil === 'function') {
       const endMs = Date.now();
