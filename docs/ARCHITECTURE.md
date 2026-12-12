@@ -216,3 +216,17 @@ flowchart LR
 - **Executive one-pager (Grafana)**: `infra/grafana/roleDashboards.mjs` adds the `0trust-role-executive` dashboard (decisions, denials, critical events, signed evidence rows, activity by workbench, sign-in failures) to the role dashboards provisioned by `provision-role-dashboards.mjs`. It reads the same `afi.event/v1` log bodies; cost per task joins from the BigQuery `exec_kpis` view once billing export has data.
 
 - **Lease id header (router)**: for a lease-gated lab the router forwards `X-Lab-Lease-Id`, the random 16 hex id the lease Durable Object minted when it granted the lease (returned by `/consume`). A client-supplied `X-Lab-Lease-Id` is always stripped, and calls without a granted lease (ungated labs, the E2E service token) carry none. It is never the lease token. Workbench 5 uses it to name its per-lease evidence bucket (`afi-ev-<id>`).
+
+## Agent Platform pattern (J08)
+
+Agentic workbenches run their agent on Vertex AI Agent Runtime with its own Agent Identity. Outbound calls leave through one shared **egress Agent Gateway** (`agent-egress-gw`, `c2pig/managed-infrastructure` `stacks/envs/prod/gcp/agent-platform`), which allows an agent to reach only the destinations registered for it in **Agent Registry**. Managed infrastructure owns the gateway, its IAP authorization extension and policy, and the reconcile scripts; each workbench owns its agent, its MCP endpoint and its registry entries (`agents.json`, prefixes `wb5`, `wb1`). Delegation, approvals and the evidence ledger stay in each workbench: the platform answers "may this agent call this endpoint", the workbench answers "on whose behalf, within what limits". Workbench 5 (`/agent-api/exchange`, `/agent-api/mcp`) runs this path in enforce mode. Workbench 1 adds an optional comparison mission (`/agent-api/mcp`, `POST /api/agentic-ai/platform-run`) that shows what the platform gateway decides next to what its own MCP gateway decides. Decision events `egress.allowed`, `egress.denied` (`EGRESS_DENIED`) and `registry.resolved` use the `afi.event/v1` schema, so the workbench dashboards in Grafana show them.
+
+```mermaid
+flowchart LR
+  A5["WB5 agent (Agent Runtime)"] --> GW["agent-egress-gw (managed-infrastructure)"]
+  A1["WB1 comparison agent (Agent Runtime)"] --> GW
+  GW -.->|"registered only"| REG["Agent Registry: wb5-*, wb1-*"]
+  GW --> M5["WB5 /agent-api/*: Broker, Gateway, ledger"]
+  GW --> M1["WB1 /agent-api/mcp: OBO, schema pinning, kill switch"]
+```
+
