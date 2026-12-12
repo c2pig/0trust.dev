@@ -9,12 +9,24 @@ on:
         type: string
       pages_project_name:
         description: 'Cloudflare Pages project name (e.g., 0trust-lab-secops-soar)'
-        required: true
+        required: false
         type: string
+        default: ''
       cloud_run_service:
         description: 'GCP Cloud Run service name (e.g., zerotrust-lab-secops-soar)'
-        required: true
+        required: false
         type: string
+        default: ''
+      skip_pages:
+        description: 'Skip building/uploading/deploying Cloudflare Pages (for Cloud Run-only workflows)'
+        required: false
+        type: boolean
+        default: false
+      cloud_run_services:
+        description: 'Optional JSON array of Cloud Run targets: [{"service":"...","dockerfile":"...","image_name":"..."}]. Defaults to single cloud_run_service.'
+        required: false
+        type: string
+        default: ''
       gcp_region:
         description: 'GCP Artifact Registry & Cloud Run region'
         required: false
@@ -116,6 +128,7 @@ jobs:
           ${{ inputs.build_command }}
 
       - name: Upload static dist/ for Cloudflare Pages
+        if: (!inputs.skip_pages) && inputs.pages_project_name != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pages-dist
@@ -124,7 +137,7 @@ jobs:
 
   deploy-pages:
     name: Deploy Static SPA to Cloudflare Pages
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (!inputs.skip_pages) && inputs.pages_project_name != ''
     needs: test-and-build
     runs-on: ubuntu-latest
     permissions:
@@ -176,10 +189,14 @@ jobs:
           command: pages deploy dist --project-name=${{ inputs.pages_project_name }} --branch=main
 
   deploy-cloudrun:
-    name: Build & Deploy API to GCP Cloud Run
-    if: github.ref == 'refs/heads/main'
+    name: Build & Deploy ${{ matrix.target.service }} to GCP Cloud Run
+    if: github.ref == 'refs/heads/main' && (inputs.cloud_run_service != '' || inputs.cloud_run_services != '')
     needs: test-and-build
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.cloud_run_services != '' && inputs.cloud_run_services || format('[{{"service":"{0}","dockerfile":"{1}","image_name":"{2}"}}]', inputs.cloud_run_service, inputs.dockerfile, inputs.lab_slug)) }}
     permissions:
       contents: read
       id-token: write
@@ -226,7 +243,7 @@ jobs:
 
       - name: Build and Push Cloud Run Container Image (BuildKit secret mount)
         env:
-          IMAGE: ${{ inputs.gcp_region }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ inputs.artifact_registry_repo }}/${{ inputs.lab_slug }}:${{ github.sha }}
+          IMAGE: ${{ inputs.gcp_region }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ inputs.artifact_registry_repo }}/${{ matrix.target.image_name || matrix.target.service }}:${{ github.sha }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_PACKAGES_TOKEN || github.token }}
         run: |
           umask 077
@@ -236,7 +253,7 @@ jobs:
           EOF
           trap 'rm -f .npmrc' EXIT
           DOCKER_BUILDKIT=1 docker build \
-            -f "${{ inputs.dockerfile }}" \
+            -f "${{ matrix.target.dockerfile || inputs.dockerfile }}" \
             --secret id=npmrc,src=.npmrc \
             -t "$IMAGE" .
           rm -f .npmrc
@@ -245,6 +262,6 @@ jobs:
       - name: Deploy to GCP Cloud Run
         uses: google-github-actions/deploy-cloudrun@251330ba9a8a34bfbc1622895f42e1d53fd14522 # v2.7.6
         with:
-          service: ${{ inputs.cloud_run_service }}
+          service: ${{ matrix.target.service }}
           region: ${{ inputs.gcp_region }}
-          image: ${{ inputs.gcp_region }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ inputs.artifact_registry_repo }}/${{ inputs.lab_slug }}:${{ github.sha }}
+          image: ${{ inputs.gcp_region }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ inputs.artifact_registry_repo }}/${{ matrix.target.image_name || matrix.target.service }}:${{ github.sha }}
