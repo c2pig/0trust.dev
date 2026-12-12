@@ -45,7 +45,7 @@ jobs:
           DISPATCH_SHA: ${{ github.event.client_payload.sha }}
           DISPATCH_FILES: ${{ github.event.client_payload.changed_files }}
           DISPATCH_MANIFEST_B64: ${{ github.event.client_payload.manifest_b64 }}
-          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
+          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN || github.token }}
         run: |
           if [ -n "$DISPATCH_REPO" ]; then
             echo "Triggered for lab repo: $DISPATCH_REPO (sha: ${DISPATCH_SHA:-n/a})"
