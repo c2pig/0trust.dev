@@ -88,3 +88,9 @@ test('internal peer calls also carry the router-style header, and r2 is a known 
   const { TRACE_PEERS } = await import('../dist/tracing.js');
   assert.ok((TRACE_PEERS as readonly string[]).includes('r2'));
 });
+
+test('withModuleSync runs the function and returns its value with and without a trace context', async () => {
+  const { withModuleSync } = await import('../dist/tracing.js');
+  assert.equal(withModuleSync('m', () => 42), 42);
+  assert.throws(() => withModuleSync('m', () => { throw new Error('boom'); }), /boom/);
+});

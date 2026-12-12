@@ -139,6 +139,60 @@ export function peerFetch(
   return ((input, init) => tracedFetch(peer, input, init, { fetchImpl, operation })) as typeof fetch;
 }
 
+interface ModuleSpanInput {
+  ctx: TraceContext;
+  module: string;
+  caller: string;
+  callee: string;
+  clientSpanId: string;
+  serverSpanId: string;
+  startMs: number;
+  startPerf: number;
+  status: number;
+  errorMessage?: string;
+}
+
+function emitModuleSpans(m: ModuleSpanInput): void {
+  const { ctx } = m;
+  const endNano = `${Date.now()}000000`;
+  const startNano = `${m.startMs}000000`;
+  const latencyMs = Math.max(1, Math.round(performance.now() - m.startPerf));
+  const base = {
+    environment: ctx.env.ENVIRONMENT,
+    scopeName: '@c2pig/lab-runtime/tracing',
+    traceId: ctx.traceId,
+    method: 'CALL',
+    path: `/${m.module}`,
+    status: m.status,
+    latencyMs,
+    sessionId: 'n/a',
+    redactionApplied: false,
+    startUnixNano: startNano,
+    endUnixNano: endNano,
+    errorMessage: m.errorMessage
+  };
+  const clientPayload = buildOtlpTracePayload({
+    ...base, serviceName: m.caller, spanId: m.clientSpanId, parentSpanId: ctx.parentSpanId, kind: 3, peerService: m.callee
+  });
+  const serverPayload = buildOtlpTracePayload({
+    ...base, serviceName: m.callee, spanId: m.serverSpanId, parentSpanId: m.clientSpanId, kind: 2
+  });
+  const job = Promise.all([
+    postOtlpPayload(ctx.env, '/v1/traces', clientPayload),
+    postOtlpPayload(ctx.env, '/v1/traces', serverPayload)
+  ]);
+  if (typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
+  else void job;
+}
+
+function startModule(module: string, context?: TraceContext) {
+  const ctx = context ?? getTraceContext();
+  if (!ctx || !ctx.env.OTLP_ENDPOINT?.trim()) return null;
+  const caller = ctx.serviceName;
+  const callee = `${ctx.serviceName.split('.')[0]}.${module}`;
+  return { ctx, caller, callee, clientSpanId: randomHex(8), serverSpanId: randomHex(8), startMs: Date.now(), startPerf: performance.now() };
+}
+
 /**
  * Module-level nodes. withModule wraps a call into an internal module (broker, ledger, approval ...) with a
  * client span from the caller and a server span for the module, so Tempo draws caller -> module edges and
@@ -150,55 +204,38 @@ export async function withModule<T>(
   fn: () => Promise<T> | T,
   options: { context?: TraceContext } = {}
 ): Promise<T> {
-  const ctx = options.context ?? getTraceContext();
-  if (!ctx || !ctx.env.OTLP_ENDPOINT?.trim()) return fn();
-
-  const caller = ctx.serviceName;
-  const callee = `${ctx.serviceName.split('.')[0]}.${module}`;
-  const clientSpanId = randomHex(8);
-  const serverSpanId = randomHex(8);
-  const startMs = Date.now();
-  const startPerf = performance.now();
+  const m = startModule(module, options.context);
+  if (!m) return fn();
   let status = 200;
   let errorMessage: string | undefined;
   try {
-    return await runWithTraceContext(
-      { ...ctx, serviceName: callee, parentSpanId: serverSpanId },
-      async () => fn()
-    );
+    return await runWithTraceContext({ ...m.ctx, serviceName: m.callee, parentSpanId: m.serverSpanId }, async () => fn());
   } catch (err) {
     status = 500;
     errorMessage = sanitizeErrorMessage(err);
     throw err;
   } finally {
-    const endNano = `${Date.now()}000000`;
-    const startNano = `${startMs}000000`;
-    const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));
-    const base = {
-      environment: ctx.env.ENVIRONMENT,
-      scopeName: '@c2pig/lab-runtime/tracing',
-      traceId: ctx.traceId,
-      method: 'CALL',
-      path: `/${module}`,
-      status,
-      latencyMs,
-      sessionId: 'n/a',
-      redactionApplied: false,
-      startUnixNano: startNano,
-      endUnixNano: endNano,
-      errorMessage
-    };
-    const clientPayload = buildOtlpTracePayload({
-      ...base, serviceName: caller, spanId: clientSpanId, parentSpanId: ctx.parentSpanId, kind: 3, peerService: callee
-    });
-    const serverPayload = buildOtlpTracePayload({
-      ...base, serviceName: callee, spanId: serverSpanId, parentSpanId: clientSpanId, kind: 2
-    });
-    const job = Promise.all([
-      postOtlpPayload(ctx.env, '/v1/traces', clientPayload),
-      postOtlpPayload(ctx.env, '/v1/traces', serverPayload)
-    ]);
-    if (typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
-    else void job;
+    emitModuleSpans({ ...m, module, status, errorMessage });
+  }
+}
+
+/** Synchronous variant of withModule for plain functions (detection rules, scanners). Same spans, same rules. */
+export function withModuleSync<T>(
+  module: string,
+  fn: () => T,
+  options: { context?: TraceContext } = {}
+): T {
+  const m = startModule(module, options.context);
+  if (!m) return fn();
+  let status = 200;
+  let errorMessage: string | undefined;
+  try {
+    return runWithTraceContext({ ...m.ctx, serviceName: m.callee, parentSpanId: m.serverSpanId }, fn);
+  } catch (err) {
+    status = 500;
+    errorMessage = sanitizeErrorMessage(err);
+    throw err;
+  } finally {
+    emitModuleSpans({ ...m, module, status, errorMessage });
   }
 }
