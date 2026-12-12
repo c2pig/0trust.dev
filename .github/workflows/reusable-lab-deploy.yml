@@ -57,7 +57,8 @@ on:
         default: 'Dockerfile'
     secrets:
       CLOUDFLARE_API_TOKEN:
-        required: true
+        description: 'Optional legacy fallback. The deploy token is read from Secret Manager (cloudflare-pages-deploy-token) over OIDC.'
+        required: false
       CLOUDFLARE_ACCOUNT_ID:
         required: true
       GCP_WIF_PROVIDER:
@@ -129,6 +130,7 @@ jobs:
     permissions:
       contents: read
       deployments: write
+      id-token: write
     steps:
       - name: Harden Runner (Egress Audit)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -141,10 +143,35 @@ jobs:
           name: pages-dist
           path: dist
 
+      # The Cloudflare Pages deploy token lives once in Secret Manager and is read keylessly (WIF, main branch only).
+      # If it is missing or inactive, the legacy repo secret CLOUDFLARE_API_TOKEN is used instead.
+      - name: Authenticate to Google Cloud (WIF OIDC)
+        id: gcp-auth
+        continue-on-error: true
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SA }}
+
+      - name: Read Cloudflare Pages deploy token from Secret Manager
+        id: cf-token
+        if: steps.gcp-auth.outcome == 'success'
+        continue-on-error: true
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          TOKEN="$(gcloud secrets versions access latest --secret=cloudflare-pages-deploy-token --project="$GCP_PROJECT_ID")"
+          echo "::add-mask::$TOKEN"
+          STATUS="$(curl -fsS -H "Authorization: Bearer $TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r '.result.status')"
+          if [ "$STATUS" != "active" ]; then echo "Secret Manager token is not active ($STATUS); using the repo secret."; exit 1; fi
+          echo "CF_PAGES_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          echo "source=secret-manager" >> "$GITHUB_OUTPUT"
+
       - name: Deploy Static dist/ to Cloudflare Pages
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          apiToken: ${{ env.CF_PAGES_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ inputs.pages_project_name }} --branch=main
 

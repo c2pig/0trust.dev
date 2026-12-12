@@ -19,6 +19,14 @@ export function randomHex(byteCount: number): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Header the router sets to the client span's traceparent. Cloud Run rewrites `traceparent` itself, this one survives. */
+export const ROUTER_TRACEPARENT_HEADER = 'x-0trust-traceparent';
+
+/** The caller's trace context: the router's own header when present, otherwise the standard one. */
+export function readTraceparent(headers: Headers): string | null {
+  return headers.get(ROUTER_TRACEPARENT_HEADER) ?? headers.get('traceparent');
+}
+
 export function parseOrCreateTraceparent(incoming: string | null): ParsedTraceparent {
   const spanId = randomHex(8);
   if (incoming) {

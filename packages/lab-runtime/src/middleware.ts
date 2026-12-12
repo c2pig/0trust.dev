@@ -2,6 +2,7 @@ import {
   buildOtlpLogPayload,
   buildOtlpTracePayload,
   parseOrCreateTraceparent,
+  readTraceparent,
   postOtlpPayload,
   redactAuthHeader,
   redactJwtSignatures,
@@ -142,7 +143,7 @@ export function createLabMiddleware(
     const startPerf = performance.now();
     const url = new URL(context.request.url);
 
-    const traceInfo = parseOrCreateTraceparent(context.request.headers.get('traceparent'));
+    const traceInfo = parseOrCreateTraceparent(readTraceparent(context.request.headers));
     const sessionId = sanitizeSessionId(
       context.request.headers.get('X-Session-Id') || url.searchParams.get('session')
     );

@@ -287,6 +287,20 @@ async function exportRouterClientSpan(
   await postOtlpPayload(env, '/v1/traces', payload);
 }
 
+/**
+ * OTEL service.name of each lab's Cloud Run service, as it appears in Tempo. Defaults to zerotrust-lab-<slug>; these
+ * labs deploy under a shorter name (GCP name limits), so the router's peer.service must match or the service map
+ * shows a second, disconnected node instead of the lab's real one.
+ */
+const UPSTREAM_SERVICE_NAMES: Record<string, string> = {
+  'devsecops-supply-chain': 'zerotrust-lab-devsecops',
+  'agent-federated-identity': 'zerotrust-lab-agent-p2p'
+};
+
+export function upstreamServiceName(slug: string): string {
+  return UPSTREAM_SERVICE_NAMES[slug] ?? `zerotrust-lab-${slug}`;
+}
+
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -328,6 +342,13 @@ function isAccessEnforcementEnabled(incomingUrl: URL, env: Env): boolean {
 function isE2eServiceIdentity(identity: AccessJwtIdentity | null, env: Env): boolean {
   const e2eClientId = env.E2E_SERVICE_TOKEN_CLIENT_ID?.trim();
   return Boolean(e2eClientId && identity?.commonName && identity.commonName === e2eClientId);
+}
+
+/** Longest a browser keeps the E2E identity from the cookie bridge: the Access JWT's own expiry can only shorten it. */
+const E2E_SESSION_MAX_SECONDS = 3600;
+
+function buildE2eSessionCookie(value: string, maxAgeSeconds: number): string {
+  return `CF_Authorization=${value}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; Secure; SameSite=Lax`;
 }
 
 async function handleLeaseEndpoint(
@@ -560,6 +581,48 @@ export default {
       });
     }
 
+    // Cookie bridge for real browsers that cannot send Access service-token headers (Claude in Chrome, a Remote Control pane).
+    // An agent makes ONE POST carrying the CF-Access-Client-Id/Secret headers; Access verifies them at the edge and injects a
+    // Cf-Access-Jwt-Assertion header. If that header is a verified JWT of the E2E service token (never a user or another token),
+    // the router hands the same JWT back as the CF_Authorization cookie. Access and verifyAccessJwt already accept that cookie,
+    // so the browser stays on the E2E identity (no Turnstile, no lease screen) with no new secret or signing key. The cookie
+    // never outlives the JWT (capped at 1 hour) and nothing here is reachable by a user JWT.
+    if (incomingUrl.pathname === '/api/auth/e2e-session') {
+      if (request.method === 'DELETE') {
+        return new Response(null, {
+          status: 204,
+          headers: { 'Set-Cookie': buildE2eSessionCookie('', 0), 'Cache-Control': 'no-store' }
+        });
+      }
+      if (request.method !== 'POST') {
+        return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
+      }
+      // Only the header Access injected after checking the service-token headers counts, never a cookie the client chose.
+      const headerJwt = request.headers.get('Cf-Access-Jwt-Assertion')?.trim() ?? '';
+      const identity = headerJwt && isAccessEnforcementEnabled(incomingUrl, env) ? await verifyAccessJwt(request, env) : null;
+      if (!identity || !isE2eServiceIdentity(identity, env)) {
+        return jsonResponse(
+          { error: 'E2E_SERVICE_TOKEN_REQUIRED', message: 'Only the verified E2E Access service token can open a test session.' },
+          403
+        );
+      }
+      const expMs = identity.expiresAt ? Date.parse(identity.expiresAt) : NaN;
+      const maxAge = Math.min(E2E_SESSION_MAX_SECONDS, Math.floor((expMs - Date.now()) / 1000));
+      if (!Number.isFinite(maxAge) || maxAge <= 0) {
+        return jsonResponse({ error: 'E2E_SERVICE_TOKEN_REQUIRED', message: 'The service-token JWT has expired.' }, 403);
+      }
+      const a = assessE2eBypass(request, env);
+      exportSecurityEvent(env, ctx, { name: 'e2e.bypass', outcome: 'session_cookie_issued', severity: a.severity, path: incomingUrl.pathname, attrs: { ...a.attrs, 'e2e.surface': 'session_cookie' } });
+      return new Response(JSON.stringify({ ok: true, expiresInSeconds: maxAge }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Set-Cookie': buildE2eSessionCookie(headerJwt, maxAge)
+        }
+      });
+    }
+
     const leaseResponse = await handleLeaseEndpoint(request, incomingUrl, env, routes, ctx);
     if (leaseResponse) {
       return leaseResponse;
@@ -686,8 +749,11 @@ export default {
     headers.set('x-forwarded-proto', 'https');
     // Upstream client span: the lab's server span becomes its child.
     const clientSpanId = randomHex(8);
-    const upstreamPeer = `zerotrust-lab-${resolved.route.slug}`;
+    const upstreamPeer = upstreamServiceName(resolved.route.slug);
     headers.set('traceparent', `00-${traceInfo.traceId}-${clientSpanId}-01`);
+    // Cloud Run's front end replaces `traceparent` with its own span id, which orphans the lab's server span.
+    // This copy is left alone, and lab-runtime prefers it (see readTraceparent).
+    headers.set('x-0trust-traceparent', `00-${traceInfo.traceId}-${clientSpanId}-01`);
     const upstreamStartMs = Date.now();
     const upstreamStartPerf = performance.now();
 

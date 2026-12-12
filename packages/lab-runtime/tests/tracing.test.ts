@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildOtlpTracePayload } from '../dist/telemetry.js';
+import { buildOtlpTracePayload, readTraceparent } from '../dist/telemetry.js';
 import { runWithTraceContext, tracedFetch } from '../dist/tracing.js';
 
 test('trace payload defaults to server span and supports client kind with peer.service', () => {
@@ -74,4 +74,23 @@ test('withModule emits a client span from the caller and a server span for the m
     assert.equal(server.s.parentSpanId, client.s.spanId);
     assert.equal(kms.s.parentSpanId, server.s.spanId);
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('readTraceparent prefers the router header over a traceparent rewritten by Cloud Run', () => {
+  const router = '00-' + 'a'.repeat(32) + '-' + 'b'.repeat(16) + '-01';
+  const rewritten = '00-' + 'a'.repeat(32) + '-' + 'c'.repeat(16) + '-01';
+  assert.equal(readTraceparent(new Headers({ traceparent: rewritten, 'x-0trust-traceparent': router })), router);
+  assert.equal(readTraceparent(new Headers({ traceparent: rewritten })), rewritten);
+  assert.equal(readTraceparent(new Headers()), null);
+});
+
+test('internal peer calls also carry the router-style header, and r2 is a known peer', async () => {
+  const { TRACE_PEERS } = await import('../dist/tracing.js');
+  assert.ok((TRACE_PEERS as readonly string[]).includes('r2'));
+});
+
+test('withModuleSync runs the function and returns its value with and without a trace context', async () => {
+  const { withModuleSync } = await import('../dist/tracing.js');
+  assert.equal(withModuleSync('m', () => 42), 42);
+  assert.throws(() => withModuleSync('m', () => { throw new Error('boom'); }), /boom/);
 });

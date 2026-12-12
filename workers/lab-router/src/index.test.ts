@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { buildWorkbenchRoutes, UPSTREAM_TIMEOUT_MS, type Env } from './index.ts';
+import worker, { buildWorkbenchRoutes, upstreamServiceName, UPSTREAM_TIMEOUT_MS, type Env } from './index.ts';
 import { clearAccessJwksCache } from './accessJwt.ts';
 
 interface CapturedFetch {
@@ -1502,6 +1502,79 @@ describe('0trust-lab-router worker', () => {
       assert.equal(leaseConsumed, 2);
     });
 
+    it('cookie bridge: only a verified E2E service-token JWT can mint the CF_Authorization cookie; humans never bypass', async () => {
+      const gen = async () =>
+        (await crypto.subtle.generateKey(
+          { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+          true,
+          ['sign', 'verify']
+        )) as CryptoKeyPair;
+      const keyPair = await gen();
+      const otherPair = await gen();
+      const publicJwk = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey;
+      globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === `https://${teamDomain}/cdn-cgi/access/certs`) {
+          return new Response(JSON.stringify({ keys: [{ ...publicJwk, kid, alg: 'RS256', use: 'sig' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }) as typeof fetch;
+
+      let leaseCalls = 0;
+      const env: Env = {
+        CF_ACCESS_TEAM_DOMAIN: teamDomain,
+        CF_ACCESS_AUD: aud,
+        CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app',
+        LEASE_GATED_LABS: 'all',
+        E2E_SERVICE_TOKEN_CLIENT_ID: 'e2e-client.access',
+        LAB_LEASE: {
+          idFromName: (n: string) => n,
+          get: () => ({ fetch: async () => { leaseCalls++; return new Response('{"state":"available"}', { status: 200 }); } })
+        } as unknown as Env['LAB_LEASE']
+      };
+      const nowSec = Math.floor(Date.now() / 1000);
+      const base = { iss: `https://${teamDomain}`, aud: [aud], exp: nowSec + 600 };
+      const e2eJwt = await signTestJwt(keyPair.privateKey, { ...base, common_name: 'e2e-client.access' });
+      const otherTokenJwt = await signTestJwt(keyPair.privateKey, { ...base, common_name: 'other-client.access' });
+      const userJwt = await signTestJwt(keyPair.privateKey, { ...base, email: 'alice@example.com', name: 'Alice' });
+      const forgedJwt = await signTestJwt(otherPair.privateKey, { ...base, common_name: 'e2e-client.access' });
+      const expiredJwt = await signTestJwt(keyPair.privateKey, { ...base, exp: nowSec - 600, common_name: 'e2e-client.access' });
+      const post = (headers: Record<string, string>, method = 'POST') =>
+        worker.fetch(new Request('https://lab.0trust.dev/api/auth/e2e-session', { method, headers }), env);
+
+      const ok = await post({ 'Cf-Access-Jwt-Assertion': e2eJwt });
+      assert.equal(ok.status, 200);
+      const setCookie = ok.headers.get('Set-Cookie') ?? '';
+      assert.ok(setCookie.startsWith(`CF_Authorization=${e2eJwt};`));
+      assert.match(setCookie, /HttpOnly/);
+      assert.match(setCookie, /Secure/);
+      assert.match(setCookie, /SameSite=Lax/);
+      const maxAge = Number(/Max-Age=(\d+)/.exec(setCookie)?.[1]);
+      assert.ok(maxAge > 0 && maxAge <= 600);
+
+      for (const headers of [
+        { 'Cf-Access-Jwt-Assertion': userJwt },
+        { 'Cf-Access-Jwt-Assertion': otherTokenJwt },
+        { 'Cf-Access-Jwt-Assertion': forgedJwt },
+        { 'Cf-Access-Jwt-Assertion': expiredJwt },
+        { Cookie: `CF_Authorization=${e2eJwt}` },
+        {}
+      ] as Record<string, string>[]) {
+        const res = await post(headers);
+        assert.equal(res.status, 403);
+        assert.equal(res.headers.get('Set-Cookie'), null);
+      }
+      assert.equal((await post({ 'Cf-Access-Jwt-Assertion': e2eJwt }, 'GET')).status, 405);
+      assert.match((await post({}, 'DELETE')).headers.get('Set-Cookie') ?? '', /Max-Age=0/);
+
+      const status = (cookieJwt: string) =>
+        worker.fetch(new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/status', { headers: { Cookie: `CF_Authorization=${cookieJwt}` } }), env);
+      assert.equal(((await status(e2eJwt).then((r) => r.json())) as { enabled: boolean }).enabled, false);
+      assert.equal(leaseCalls, 0);
+      await status(userJwt);
+      assert.equal(leaseCalls, 1);
+    });
+
     it('reports E2E bypass use and Turnstile outcomes to OTLP without leaking secrets', async () => {
       const keyPair = (await crypto.subtle.generateKey(
         { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
@@ -1891,5 +1964,15 @@ describe('workbench routes derived from the hub catalog', () => {
       { slug: 'sase-data-secops', apiPrefix: '/api/sase-data-secops', pagesOrigin: 'https://0trust-sase-data-secops.pages.dev', cloudRunOrigin: 'https://sase.run.app' },
       { slug: 'agent-federated-identity', apiPrefix: '/api/agent-federated-identity', pagesOrigin: 'https://0trust-agent-federated-identity.pages.dev', cloudRunOrigin: 'https://agent-p2p.run.app' }
     ]);
+  });
+});
+
+describe('upstreamServiceName', () => {
+  it('matches the OTEL service.name each lab runs under', () => {
+    assert.equal(upstreamServiceName('agentic-ai'), 'zerotrust-lab-agentic-ai');
+    assert.equal(upstreamServiceName('workforce-identity'), 'zerotrust-lab-workforce-identity');
+    assert.equal(upstreamServiceName('sase-data-secops'), 'zerotrust-lab-sase-data-secops');
+    assert.equal(upstreamServiceName('devsecops-supply-chain'), 'zerotrust-lab-devsecops');
+    assert.equal(upstreamServiceName('agent-federated-identity'), 'zerotrust-lab-agent-p2p');
   });
 });
