@@ -11,6 +11,9 @@ const TEMPO = { type: 'tempo', uid: 'grafanacloud-traces' };
 const PROM = { type: 'prometheus', uid: 'grafanacloud-prom' };
 
 const ENGINE = '{service_name=~"zerotrust-lab-agent-p2p|agent-federated-identity"} |= "afi.event/v1" | json';
+// Decision events from every workbench (WB1-WB5 share the afi.event/v1 schema). ENGINE stays WB5 only: ledger, approval and evidence fields exist there alone.
+const ALL = '{service_name=~"zerotrust-lab-.*|agent-federated-identity"} |= "afi.event/v1" | json';
+const ALL_LINE = '| line_format "{{.at}} {{.severity}} lab={{.lab}} {{.system}} {{.action}} {{.decision}} {{.reason_code}}"';
 const ROUTER = '{service_name="0trust-lab-router"} |= "\\"event\\":" | json';
 const SIGNIN = '{service_name=~"0trust-signin-poller|0trust-collector"} |= "event_id"';
 const COLLECTOR = '{service_name="0trust-collector"}';
@@ -50,30 +53,33 @@ const dash = (uid, title, tags, panels, description) => ({
 
 export function buildDashboards() {
   nextId = 1;
-  const eng = (filter, win = '$__auto') => `topk(5, sum by (reason_code) (count_over_time(${ENGINE} | ${filter} [${win}])))`;
+  const eng = (filter, win = '$__auto') => `topk(5, sum by (reason_code) (count_over_time(${ALL} | ${filter} [${win}])))`;
   const RED = [{ color: 'green', value: null }, { color: 'red', value: 1 }];
   const AMBER = [{ color: 'green', value: null }, { color: 'orange', value: 1 }];
   const security = dash('0trust-role-security', 'Security: are we being attacked?', ['security'], [
-    stat('Critical decisions (period)', `sum(count_over_time(${ENGINE} | severity="critical" [$__range]))`, 0, 0, { color: 'red', thresholds: RED, description: 'Scope escalation, SoD violation, approval replay, tamper, evidence gap, failed ledger writes. Lab missions trigger some of these on purpose.' }),
-    stat('Denials (period)', `sum(count_over_time(${ENGINE} | decision="deny" [$__range]))`, 6, 0, { color: 'orange', thresholds: AMBER }),
+    stat('Critical decisions (period)', `sum(count_over_time(${ALL} | severity="critical" [$__range]))`, 0, 0, { color: 'red', thresholds: RED, description: 'Scope escalation, SoD violation, approval replay, tamper, evidence gap, failed ledger writes. Lab missions trigger some of these on purpose.' }),
+    stat('Denials (period)', `sum(count_over_time(${ALL} | decision="deny" [$__range]))`, 6, 0, { color: 'orange', thresholds: AMBER }),
     stat('E2E token used outside CI', `sum(count_over_time(${ROUTER} | event="e2e.bypass" | severity="critical" [$__range]))`, 12, 0, { color: 'red', thresholds: RED, description: 'Any value above 0 means the E2E service token was used without a run id. Automated test runs must send X-CI-Run-Id. Otherwise treat it as an incident and rotate the token.' }),
     stat('Ledger write failures', `sum(count_over_time(${ENGINE} | type="ledger.append_failed" [$__range]))`, 18, 0, { color: 'red', thresholds: RED, description: 'Demo fails open, so a failure means an evidence gap.' }),
+    series('Denials by workbench', `sum by (lab) (count_over_time(${ALL} | decision="deny" [$__auto]))`, 0, 46, 24, 'Which workbench is refusing the most, from the shared decision events.', '{{lab}}'),
     series('Top 5 denial reasons', eng('decision="deny"'), 0, 4, 12, 'Stable reason codes, not HTTP status. Only the five largest are drawn.'),
-    series('Decisions by system and outcome (top 5)', `topk(5, sum by (system, decision) (count_over_time(${ENGINE} [$__auto])))`, 12, 4, 12, undefined, '{{system}} {{decision}}'),
+    series('Decisions by system and outcome (top 5)', `topk(5, sum by (system, decision) (count_over_time(${ALL} [$__auto])))`, 12, 4, 12, undefined, '{{system}} {{decision}}'),
     series('Turnstile bot-check results', `sum by (outcome, reason) (count_over_time(${ROUTER} | event="turnstile.lease" [$__auto]))`, 0, 12, 12, 'Bot pressure and a broken lease flow show here.', '{{outcome}} {{reason}}'),
     series('Requests refused for no lease', `sum by (reason) (count_over_time(${ROUTER} | event="lease.denied" [$__auto]))`, 12, 12, 12, undefined, '{{reason}}'),
     series('Sign-in failures by source', `sum by (source) (count_over_time(${SIGNIN} | json | outcome="failure" [$__auto]))`, 0, 20, 12, 'Cloudflare Access, Okta and Entra. Waiting on the sign-in collector if empty. Users are pseudonyms.', '{{source}}'),
     series('Top failing users (pseudonym)', `topk(10, sum by (user) (count_over_time(${SIGNIN} | json | outcome="failure" [$__range])))`, 12, 20, 12, 'Bursts here are brute force or a broken client.', '{{user}}'),
-    logs('Critical and denied decisions', `${ENGINE} | severity=~"critical|warn" | decision="deny" or severity="critical" ${ENGINE_LINE}`, 0, 28, 24, 'Newest first. One line per event.'),
+    logs('Critical and denied decisions', `${ALL} | severity=~"critical|warn" | decision="deny" or severity="critical" ${ALL_LINE}`, 0, 28, 24, 'Newest first. One line per event.'),
     logs('Edge security events', `${ROUTER} | severity=~"critical|warn" ${ROUTER_LINE}`, 0, 37, 24)
   ], 'Identity, delegation and access path abuse.');
 
   const sre = dash('0trust-role-engineering-sre', 'Engineering and SRE: is it healthy?', ['engineering', 'sre'], [
-    stat('Decisions (period)', `sum(count_over_time(${ENGINE} [$__range]))`, 0, 0),
+    stat('Decisions (period)', `sum(count_over_time(${ALL} [$__range]))`, 0, 0),
     stat('Events not written to the ledger', `sum(count_over_time(${ENGINE} | ledger_written="false" | type!~"ledger.append_failed" [$__range]))`, 6, 0, { description: 'Includes actions while the ledger policy is off (the broken-by-default missions). A rise with the policy on is a fault.' }),
     stat('Ledger append failures', `sum(count_over_time(${ENGINE} | type="ledger.append_failed" [$__range]))`, 12, 0, { color: 'red', thresholds: RED }),
     stat('Unclassified reason codes', `sum(count_over_time(${ENGINE} | reason_code="UNCLASSIFIED" [$__range]))`, 18, 0, { color: 'orange', thresholds: AMBER, description: 'The engine produced an outcome code that is not in the taxonomy.' }),
-    series('Allow, deny and pending over time', `sum by (decision) (count_over_time(${ENGINE} [$__auto]))`, 0, 4, 12, undefined, '{{decision}}'),
+    prom('Request latency p95 by route (router spans)', 'topk(8, histogram_quantile(0.95, sum by (span_name) (rate(traces_spanmetrics_latency[$__rate_interval]))))', 0, 46, 12, 'Seconds per lab route, from the router traces. Top 8 routes.', '{{span_name}}'),
+    prom('Request errors by route (router spans)', 'topk(8, sum by (span_name) (increase(traces_spanmetrics_calls_total{status_code="STATUS_CODE_ERROR"}[$__rate_interval])))', 12, 46, 12, 'Failed spans per lab route. Includes 4xx and 5xx at the router.', '{{span_name}}'),
+    series('Allow, deny and pending over time', `sum by (decision) (count_over_time(${ALL} [$__auto]))`, 0, 4, 12, undefined, '{{decision}}'),
     series('Ledger append latency p95 (ms)', `quantile_over_time(0.95, ${ENGINE} | ledger_append_ms!="" | unwrap ledger_append_ms [$__auto])`, 12, 4, 12, 'KMS sign plus append.', 'p95'),
     prom('Exporter health (engine to Grafana)', 'sum by (signal, result) (increase(afi_otlp_export_total[$__rate_interval]))', 0, 12, 12, 'Drops and errors mean telemetry is incomplete. The count also shows on /status.'),
     series('Server errors (5xx) by service', `sum by (service_name) (count_over_time({service_name=~"0trust-.*|zerotrust-lab-.*"} | json | status=~"5.." [$__auto]))`, 12, 12, 12, '5xx per service from the per-request logs.', '{{service_name}}'),
@@ -88,6 +94,7 @@ export function buildDashboards() {
     stat('Segregation of duties denials', `sum(count_over_time(${ENGINE} | reason_code="SOD_VIOLATION" [$__range]))`, 12, 0),
     stat('Tamper or evidence gap findings (lab missions)', `sum(count_over_time(${ENGINE} | reason_code=~"LEDGER_TAMPER_DETECTED|EVIDENCE_GAP" [$__range]))`, 18, 0, { color: 'red', thresholds: RED, description: 'Raised by the auditor verify and reconcile actions. Every finding today comes from a visitor-run lab mission (insider action), not a real incident. A separate real-versus-mission field is not emitted yet.' }),
     series('Control test results (verify, sample, export, reconcile)', `sum by (action, outcome) (count_over_time(${ENGINE} | type="control.test" [$__auto]))`, 0, 4, 12, 'Chain verification and reconciliation outcomes over time.', '{{action}} {{outcome}}'),
+    series('Denials by workbench and reason (top 5)', `topk(5, sum by (lab, reason_code) (count_over_time(${ALL} | decision="deny" [$__auto])))`, 0, 38, 24, 'Controls refusing actions, across all workbenches.', '{{lab}} {{reason_code}}'),
     series('Policy changes and kill switch', `sum by (type) (count_over_time(${ENGINE} | type=~"policy.changed|revocation.set" [$__auto]))`, 12, 4, 12, 'Change history of controls. Before and after hashes are in the ledger.', '{{type}}'),
     logs('Approval decisions (who, what, outcome)', `${ENGINE} | type=~"approval.granted|approval.rejected|approval.requested" | line_format "{{.at}} {{.type}} actor={{.actor_user}} action={{.action}} outcome={{.outcome}} ledger_seq={{.ledger_seq}} args={{.args_digest}}"`, 0, 12, 24, 'Pseudonymous actors and argument hashes only. Verify against the ledger export pack.'),
     logs('Insider actions and out-of-band changes', `${ENGINE} | type=~"insider.action|target.payment" ${ENGINE_LINE}`, 0, 21, 24, 'Actions that bypass the ledger writer. Each should appear as a finding.'),
@@ -112,6 +119,7 @@ export function buildDashboards() {
     stat('Visits that ran out of time', `sum(count_over_time(${ROUTER} | event="lease.ended" | outcome="expired" [$__range]))`, 12, 0, { color: 'orange', thresholds: AMBER, description: 'Lease expired instead of being ended by the visitor. A high share means the time limit is too short or visitors leave.' }),
     stat('Requests refused for no lease', `sum(count_over_time(${ROUTER} | event="lease.denied" [$__range]))`, 18, 0, { color: 'orange', thresholds: AMBER }),
     series('Visits per workbench', `sum by (lab) (count_over_time(${ROUTER} | event="lease.started" [$__auto]))`, 0, 4, 12, undefined, '{{lab}}'),
+    series('Slowest visits, p95 by workbench (s)', `quantile_over_time(0.95, ${ROUTER} | event="lease.ended" | unwrap duration_s [$__auto]) by (lab)`, 0, 37, 24, 'The long end of visit length. Compare with the lease limit.', '{{lab}}'),
     series('Visit length by workbench (s)', `avg by (lab) (avg_over_time(${ROUTER} | event="lease.ended" | unwrap duration_s [$__auto]))`, 12, 4, 12, undefined, '{{lab}}'),
     series('Visit outcomes (released or expired)', `sum by (outcome) (count_over_time(${ROUTER} | event="lease.ended" [$__auto]))`, 0, 12, 12, undefined, '{{outcome}}'),
     series('Bot-check results', `sum by (outcome, reason) (count_over_time(${ROUTER} | event="turnstile.lease" [$__auto]))`, 12, 12, 12, 'A rise in failures means visitors are stuck at the first screen.', '{{outcome}} {{reason}}'),
@@ -133,14 +141,15 @@ export function buildDashboards() {
   ], 'Health of workforce and visitor sign-in. Pseudonymous, read from the collector.');
 
   const exec = dash('0trust-role-executive', 'Executive: is it safe, working and affordable?', ['executive'], [
-    stat('Decisions (period)', `sum(count_over_time(${ENGINE} [$__range]))`, 0, 0, { w: 4, description: 'Every authorize, approve and execute decision across the agent journeys.' }),
-    stat('Unsafe actions stopped', `sum(count_over_time(${ENGINE} | decision="deny" [$__range]))`, 4, 0, { w: 4, color: 'orange', thresholds: AMBER, description: 'Denied by policy, scope or separation of duties.' }),
-    stat('Needs a person', `sum(count_over_time(${ENGINE} | severity="critical" [$__range]))`, 8, 0, { w: 4, color: 'red', thresholds: RED, description: 'Critical events. Many today come from lab missions that trigger them on purpose.' }),
+    stat('Decisions (period)', `sum(count_over_time(${ALL} [$__range]))`, 0, 0, { w: 4, description: 'Every authorize, approve and execute decision across the agent journeys.' }),
+    stat('Unsafe actions stopped', `sum(count_over_time(${ALL} | decision="deny" [$__range]))`, 4, 0, { w: 4, color: 'orange', thresholds: AMBER, description: 'Denied by policy, scope or separation of duties.' }),
+    stat('Needs a person', `sum(count_over_time(${ALL} | severity="critical" [$__range]))`, 8, 0, { w: 4, color: 'red', thresholds: RED, description: 'Critical events. Many today come from lab missions that trigger them on purpose.' }),
     stat('Lab visits', `sum(count_over_time(${ROUTER} | event="lease.started" [$__range]))`, 12, 0, { w: 4, description: 'Visitors who started a lab.' }),
     stat('Cost this month', `last_over_time(${KPI('kpi.cost_mtd')} | unwrap amount [$__range])`, 16, 0, { w: 4, noValue: 'waiting', decimals: 2, description: 'Billing account currency, net of credits. Detail on the FinOps page.' }),
     stat('Failed sign-ins', `sum(count_over_time(${SIGNIN} | json | outcome="failure" [$__range]))`, 20, 0, { w: 4, color: 'orange', thresholds: AMBER, noValue: 'waiting', description: 'Cloudflare Access, Okta and Entra. Detail on the Identity admin page.' }),
-    series('Decisions per hour', `sum(count_over_time(${ENGINE} [1h]))`, 0, 4, 12, undefined, 'decisions'),
-    series('Allowed vs denied', `sum by (decision) (count_over_time(${ENGINE} [$__auto]))`, 12, 4, 12, undefined, '{{decision}}'),
+    series('Decisions per hour', `sum(count_over_time(${ALL} [1h]))`, 0, 4, 12, undefined, 'decisions'),
+    series('Decisions by severity', `sum by (severity) (count_over_time(${ALL} [$__auto]))`, 0, 20, 12, 'All workbenches. Warn means denied, critical means a person must look.', '{{severity}}'),
+    series('Allowed vs denied', `sum by (decision) (count_over_time(${ALL} [$__auto]))`, 12, 4, 12, undefined, '{{decision}}'),
     series('Decisions by workbench', `sum by (lab) (count_over_time({service_name=~"0trust-.*|zerotrust-lab-.*|agent-federated-identity"} |= "afi.event/v1" | json [$__auto]))`, 0, 12, 12, 'Each workbench writes the same event schema. Only workbenches that export events appear.', '{{lab}}'),
     series('Visits per workbench', `sum by (lab) (count_over_time(${ROUTER} | event="lease.started" [$__auto]))`, 12, 12, 12, undefined, '{{lab}}')
   ], 'One page for leadership. Click a role in the links above for detail.');
