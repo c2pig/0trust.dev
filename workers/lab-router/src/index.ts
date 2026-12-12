@@ -702,6 +702,9 @@ export default {
     const clientSpanId = randomHex(8);
     const upstreamPeer = upstreamServiceName(resolved.route.slug);
     headers.set('traceparent', `00-${traceInfo.traceId}-${clientSpanId}-01`);
+    // Cloud Run's front end replaces `traceparent` with its own span id, which orphans the lab's server span.
+    // This copy is left alone, and lab-runtime prefers it (see readTraceparent).
+    headers.set('x-0trust-traceparent', `00-${traceInfo.traceId}-${clientSpanId}-01`);
     const upstreamStartMs = Date.now();
     const upstreamStartPerf = performance.now();
 
