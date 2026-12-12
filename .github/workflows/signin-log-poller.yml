@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: scripts/telemetry
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node scripts/telemetry/signin-poller.mjs
