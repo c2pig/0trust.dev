@@ -2,6 +2,7 @@ import {
   buildOtlpTracePayload,
   postOtlpPayload,
   randomHex,
+  ROUTER_TRACEPARENT_HEADER,
   sanitizeErrorMessage,
   type OtlpEnv
 } from './telemetry.js';
@@ -21,7 +22,8 @@ export const TRACE_PEERS = [
   'vertex-ai',
   'ai-gateway',
   'mcp-gateway',
-  'mcp-erp'
+  'mcp-erp',
+  'r2'
 ] as const;
 const INTERNAL_PEERS: ReadonlySet<string> = new Set(['mcp-gateway', 'mcp-erp']);
 export type TracePeer = (typeof TRACE_PEERS)[number];
@@ -86,6 +88,8 @@ export async function tracedFetch(
     // Our own services: forward the client span id so the callee's server span becomes its child.
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set('traceparent', `00-${ctx.traceId}-${spanId}-01`);
+    // Cloud Run rewrites traceparent; services read this copy first (see readTraceparent).
+    headers.set(ROUTER_TRACEPARENT_HEADER, `00-${ctx.traceId}-${spanId}-01`);
     init = { ...init, headers };
   }
   const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
