@@ -75,7 +75,7 @@ flowchart TD
     end
 
     subgraph Observability ["Grafana Cloud Observability (Tempo Traces + Loki Logs · $0/mo)"]
-        Grafana["Grafana Cloud OTLP Gateway (/v1/traces + /v1/logs)"]
+        Grafana["Grafana Cloud OTLP Gateway (/v1/traces + /v1/logs) · Service topology dashboard (Tempo service graph + collector sign-in layer)"]
     end
 
     Deploy --> Pages

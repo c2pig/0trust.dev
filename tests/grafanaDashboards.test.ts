@@ -5,6 +5,8 @@ import { buildAlertRules, buildDashboards } from '../infra/grafana/roleDashboard
 // @ts-expect-error plain ESM
 import { buildAgentContentDashboard, buildWorkbenchDashboards } from '../infra/grafana/workbenchDashboards.mjs';
 // @ts-expect-error plain ESM
+import { buildTopologyDashboard } from '../infra/grafana/topologyDashboard.mjs';
+// @ts-expect-error plain ESM
 import { provision } from '../infra/grafana/provision-role-dashboards.mjs';
 // @ts-expect-error plain ESM
 import { provision as provisionObservability } from '../infra/grafana/provision-dashboard.mjs';
@@ -94,9 +96,9 @@ describe('provisioner', () => {
       return new Response(JSON.stringify({ url: '/d/x' }), { status: 200 });
     };
     const urls = await provision({ url: 'https://g.example', token: 't', fetchImpl, log: () => {} });
-    assert.equal(urls.length, 13);
+    assert.equal(urls.length, 14);
     assert.ok(calls.includes('POST /api/folders'));
-    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 13);
+    assert.equal(calls.filter((c) => c === 'POST /api/dashboards/db').length, 14);
     assert.equal(calls.filter((c) => c === 'POST /api/v1/provisioning/alert-rules').length, 4);
     assert.ok(!calls.some((c) => c.includes('public-dashboards')));
   });
@@ -181,5 +183,21 @@ describe('agent content dashboard', () => {
     assert.ok(d.tags.includes('private'));
     for (const p of d.panels) assert.match(p.targets[0].expr, /agent\.content\/v1/);
     assert.ok(!buildDashboards().some((x: any) => x.uid === d.uid));
+  });
+});
+
+describe('service topology dashboard', () => {
+  const d = buildTopologyDashboard() as any;
+  it('has a Tempo service map node graph and the identity layer, with unique panel ids and no overlap', () => {
+    assert.equal(d.uid, '0trust-service-topology');
+    assert.ok(d.panels.some((p: any) => p.type === 'nodeGraph' && p.targets[0].queryType === 'serviceMap'));
+    assert.ok(d.panels.some((p: any) => /Cloudflare Access/.test(p.title)));
+    const ids = d.panels.map((p: any) => p.id);
+    assert.equal(new Set(ids).size, ids.length);
+    const ps = d.panels.map((p: any) => p.gridPos);
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+      const a = ps[i], b = ps[j];
+      assert.equal(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, false);
+    }
   });
 });
