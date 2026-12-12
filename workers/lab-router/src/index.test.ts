@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { buildWorkbenchRoutes, UPSTREAM_TIMEOUT_MS, type Env } from './index.ts';
+import worker, { buildWorkbenchRoutes, upstreamServiceName, UPSTREAM_TIMEOUT_MS, type Env } from './index.ts';
 import { clearAccessJwksCache } from './accessJwt.ts';
 
 interface CapturedFetch {
@@ -1891,5 +1891,15 @@ describe('workbench routes derived from the hub catalog', () => {
       { slug: 'sase-data-secops', apiPrefix: '/api/sase-data-secops', pagesOrigin: 'https://0trust-sase-data-secops.pages.dev', cloudRunOrigin: 'https://sase.run.app' },
       { slug: 'agent-federated-identity', apiPrefix: '/api/agent-federated-identity', pagesOrigin: 'https://0trust-agent-federated-identity.pages.dev', cloudRunOrigin: 'https://agent-p2p.run.app' }
     ]);
+  });
+});
+
+describe('upstreamServiceName', () => {
+  it('matches the OTEL service.name each lab runs under', () => {
+    assert.equal(upstreamServiceName('agentic-ai'), 'zerotrust-lab-agentic-ai');
+    assert.equal(upstreamServiceName('workforce-identity'), 'zerotrust-lab-workforce-identity');
+    assert.equal(upstreamServiceName('sase-data-secops'), 'zerotrust-lab-sase-data-secops');
+    assert.equal(upstreamServiceName('devsecops-supply-chain'), 'zerotrust-lab-devsecops');
+    assert.equal(upstreamServiceName('agent-federated-identity'), 'zerotrust-lab-agent-p2p');
   });
 });

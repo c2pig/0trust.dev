@@ -287,6 +287,20 @@ async function exportRouterClientSpan(
   await postOtlpPayload(env, '/v1/traces', payload);
 }
 
+/**
+ * OTEL service.name of each lab's Cloud Run service, as it appears in Tempo. Defaults to zerotrust-lab-<slug>; these
+ * labs deploy under a shorter name (GCP name limits), so the router's peer.service must match or the service map
+ * shows a second, disconnected node instead of the lab's real one.
+ */
+const UPSTREAM_SERVICE_NAMES: Record<string, string> = {
+  'devsecops-supply-chain': 'zerotrust-lab-devsecops',
+  'agent-federated-identity': 'zerotrust-lab-agent-p2p'
+};
+
+export function upstreamServiceName(slug: string): string {
+  return UPSTREAM_SERVICE_NAMES[slug] ?? `zerotrust-lab-${slug}`;
+}
+
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -686,7 +700,7 @@ export default {
     headers.set('x-forwarded-proto', 'https');
     // Upstream client span: the lab's server span becomes its child.
     const clientSpanId = randomHex(8);
-    const upstreamPeer = `zerotrust-lab-${resolved.route.slug}`;
+    const upstreamPeer = upstreamServiceName(resolved.route.slug);
     headers.set('traceparent', `00-${traceInfo.traceId}-${clientSpanId}-01`);
     const upstreamStartMs = Date.now();
     const upstreamStartPerf = performance.now();
