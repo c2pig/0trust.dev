@@ -65,7 +65,7 @@ jobs:
         if: ${{ vars.GCP_RESET_SA != '' }}
         env:
           GCP_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
-          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
         run: |
           [ -f /tmp/reset_response.json ] || { echo "no reset response to use (webhook skipped)"; exit 0; }
           node scripts/reset-firestore.mjs /tmp/reset_response.json
