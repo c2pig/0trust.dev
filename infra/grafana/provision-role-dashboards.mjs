@@ -6,9 +6,12 @@
  *   --dry-run   print what would be sent and change nothing
  */
 import { buildAlertRules, buildDashboards } from './roleDashboards.mjs';
+import { buildWorkbenchDashboards } from './workbenchDashboards.mjs';
 
 const FOLDER_UID = '0trust-roles';
 const FOLDER_TITLE = '0trust roles';
+const WB_FOLDER_UID = '0trust-workbenches';
+const WB_FOLDER_TITLE = '0trust workbenches';
 
 export async function provision({ url, token, dryRun = false, fetchImpl = fetch, log = console.log }) {
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
@@ -19,15 +22,20 @@ export async function provision({ url, token, dryRun = false, fetchImpl = fetch,
     return { status: res.status, body: text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : {} };
   };
 
-  const folder = await call('GET', `/api/folders/${FOLDER_UID}`);
-  if (folder.status === 404) {
-    const made = await call('POST', '/api/folders', { uid: FOLDER_UID, title: FOLDER_TITLE });
-    if (made.status >= 300) throw new Error(`create folder failed (${made.status})`);
-  } else if (folder.status >= 300) throw new Error(`read folder failed (${folder.status}); check the token role`);
+  const ensureFolder = async (uid, title) => {
+    const folder = await call('GET', `/api/folders/${uid}`);
+    if (folder.status === 404) {
+      const made = await call('POST', '/api/folders', { uid, title });
+      if (made.status >= 300) throw new Error(`create folder failed (${made.status})`);
+    } else if (folder.status >= 300) throw new Error(`read folder failed (${folder.status}); check the token role`);
+  };
+  await ensureFolder(FOLDER_UID, FOLDER_TITLE);
+  await ensureFolder(WB_FOLDER_UID, WB_FOLDER_TITLE);
 
   const urls = [];
-  for (const d of buildDashboards()) {
-    const r = await call('POST', '/api/dashboards/db', { dashboard: d, folderUid: FOLDER_UID, overwrite: true, message: 'Provision role dashboard (J09 phase 2)' });
+  const all = [...buildDashboards().map((d) => [d, FOLDER_UID]), ...buildWorkbenchDashboards().map((d) => [d, WB_FOLDER_UID])];
+  for (const [d, folderUid] of all) {
+    const r = await call('POST', '/api/dashboards/db', { dashboard: d, folderUid, overwrite: true, message: 'Provision dashboard (J09)' });
     if (r.status >= 300) throw new Error(`dashboard ${d.uid} failed (${r.status}): ${JSON.stringify(r.body).slice(0, 300)}`);
     urls.push(`${url}${r.body.url ?? `/d/${d.uid}`}`);
     log(`dashboard ${d.uid}: ok`);
