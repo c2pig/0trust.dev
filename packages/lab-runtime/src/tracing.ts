@@ -19,8 +19,11 @@ export const TRACE_PEERS = [
   'servicenow',
   'tines',
   'vertex-ai',
-  'ai-gateway'
+  'ai-gateway',
+  'mcp-gateway',
+  'mcp-erp'
 ] as const;
+const INTERNAL_PEERS: ReadonlySet<string> = new Set(['mcp-gateway', 'mcp-erp']);
 export type TracePeer = (typeof TRACE_PEERS)[number];
 
 export interface TraceContext {
@@ -78,6 +81,13 @@ export async function tracedFetch(
 
   const startMs = Date.now();
   const startPerf = performance.now();
+  const spanId = randomHex(8);
+  if (INTERNAL_PEERS.has(peer)) {
+    // Our own services: forward the client span id so the callee's server span becomes its child.
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    headers.set('traceparent', `00-${ctx.traceId}-${spanId}-01`);
+    init = { ...init, headers };
+  }
   const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
   let status = 0;
   let errorMessage: string | undefined;
@@ -96,7 +106,7 @@ export async function tracedFetch(
       environment: ctx.env.ENVIRONMENT,
       scopeName: '@c2pig/lab-runtime/tracing',
       traceId: ctx.traceId,
-      spanId: randomHex(8),
+      spanId,
       parentSpanId: ctx.parentSpanId,
       method,
       path: `/${peer}${options.operation ? `/${options.operation}` : ''}`,
@@ -123,4 +133,68 @@ export function peerFetch(
   operation?: string
 ): typeof fetch {
   return ((input, init) => tracedFetch(peer, input, init, { fetchImpl, operation })) as typeof fetch;
+}
+
+/**
+ * Module-level nodes. withModule wraps a call into an internal module (broker, ledger, approval ...) with a
+ * client span from the caller and a server span for the module, so Tempo draws caller -> module edges and
+ * outbound calls made inside the module (tracedFetch) are attributed to it. Module names are fixed, short
+ * identifiers chosen by the lab, never request data. Without an active trace context it just runs fn.
+ */
+export async function withModule<T>(
+  module: string,
+  fn: () => Promise<T> | T,
+  options: { context?: TraceContext } = {}
+): Promise<T> {
+  const ctx = options.context ?? getTraceContext();
+  if (!ctx || !ctx.env.OTLP_ENDPOINT?.trim()) return fn();
+
+  const caller = ctx.serviceName;
+  const callee = `${ctx.serviceName.split('.')[0]}.${module}`;
+  const clientSpanId = randomHex(8);
+  const serverSpanId = randomHex(8);
+  const startMs = Date.now();
+  const startPerf = performance.now();
+  let status = 200;
+  let errorMessage: string | undefined;
+  try {
+    return await runWithTraceContext(
+      { ...ctx, serviceName: callee, parentSpanId: serverSpanId },
+      async () => fn()
+    );
+  } catch (err) {
+    status = 500;
+    errorMessage = sanitizeErrorMessage(err);
+    throw err;
+  } finally {
+    const endNano = `${Date.now()}000000`;
+    const startNano = `${startMs}000000`;
+    const latencyMs = Math.max(1, Math.round(performance.now() - startPerf));
+    const base = {
+      environment: ctx.env.ENVIRONMENT,
+      scopeName: '@c2pig/lab-runtime/tracing',
+      traceId: ctx.traceId,
+      method: 'CALL',
+      path: `/${module}`,
+      status,
+      latencyMs,
+      sessionId: 'n/a',
+      redactionApplied: false,
+      startUnixNano: startNano,
+      endUnixNano: endNano,
+      errorMessage
+    };
+    const clientPayload = buildOtlpTracePayload({
+      ...base, serviceName: caller, spanId: clientSpanId, parentSpanId: ctx.parentSpanId, kind: 3, peerService: callee
+    });
+    const serverPayload = buildOtlpTracePayload({
+      ...base, serviceName: callee, spanId: serverSpanId, parentSpanId: clientSpanId, kind: 2
+    });
+    const job = Promise.all([
+      postOtlpPayload(ctx.env, '/v1/traces', clientPayload),
+      postOtlpPayload(ctx.env, '/v1/traces', serverPayload)
+    ]);
+    if (typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
+    else void job;
+  }
 }
