@@ -6,12 +6,14 @@
  *   --dry-run   print what would be sent and change nothing
  */
 import { buildAlertRules, buildDashboards } from './roleDashboards.mjs';
-import { buildWorkbenchDashboards } from './workbenchDashboards.mjs';
+import { buildAgentContentDashboard, buildWorkbenchDashboards } from './workbenchDashboards.mjs';
 
 const FOLDER_UID = '0trust-roles';
 const FOLDER_TITLE = '0trust roles';
 const WB_FOLDER_UID = '0trust-workbenches';
 const WB_FOLDER_TITLE = '0trust workbenches';
+const PRIVATE_FOLDER_UID = '0trust-private';
+const PRIVATE_FOLDER_TITLE = '0trust private (admin only)';
 
 export async function provision({ url, token, dryRun = false, fetchImpl = fetch, log = console.log }) {
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
@@ -31,9 +33,13 @@ export async function provision({ url, token, dryRun = false, fetchImpl = fetch,
   };
   await ensureFolder(FOLDER_UID, FOLDER_TITLE);
   await ensureFolder(WB_FOLDER_UID, WB_FOLDER_TITLE);
+  await ensureFolder(PRIVATE_FOLDER_UID, PRIVATE_FOLDER_TITLE);
+  // Best effort: an empty permission list removes the default Viewer and Editor access, leaving admins only.
+  const locked = await call('POST', `/api/folders/${PRIVATE_FOLDER_UID}/permissions`, { items: [] });
+  log(`private folder permissions: ${locked.status < 300 ? 'admin only' : `not changed (${locked.status})`}`);
 
   const urls = [];
-  const all = [...buildDashboards().map((d) => [d, FOLDER_UID]), ...buildWorkbenchDashboards().map((d) => [d, WB_FOLDER_UID])];
+  const all = [...buildDashboards().map((d) => [d, FOLDER_UID]), ...buildWorkbenchDashboards().map((d) => [d, WB_FOLDER_UID]), [buildAgentContentDashboard(), PRIVATE_FOLDER_UID]];
   for (const [d, folderUid] of all) {
     const r = await call('POST', '/api/dashboards/db', { dashboard: d, folderUid, overwrite: true, message: 'Provision dashboard (J09)' });
     if (r.status >= 300) throw new Error(`dashboard ${d.uid} failed (${r.status}): ${JSON.stringify(r.body).slice(0, 300)}`);
