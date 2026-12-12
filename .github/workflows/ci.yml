@@ -70,7 +70,7 @@ jobs:
 
       - name: Validate Lab Manifests
         env:
-          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
+          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN || github.token }}
         run: node scripts/validate-lab-manifests.mjs
 
       - name: Terraform Format & Validate
