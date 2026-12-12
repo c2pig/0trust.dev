@@ -56,13 +56,6 @@ variable "gcp_project_id" {
   description = "Optional GCP project ID for Firestore Native state persistence."
 }
 
-variable "gcp_service_account_json" {
-  type        = string
-  sensitive   = true
-  default     = ""
-  description = "Optional GCP service account JSON key for Firestore REST access. Set via TF_VAR_gcp_service_account_json."
-}
-
 variable "firestore_collection" {
   type        = string
   default     = "kv_state"

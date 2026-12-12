@@ -9,8 +9,7 @@ locals {
 
   optional_secret_env = {
     for k, v in {
-      OTLP_AUTH_HEADER         = var.otlp_auth_header
-      GCP_SERVICE_ACCOUNT_JSON = var.gcp_service_account_json
+      OTLP_AUTH_HEADER = var.otlp_auth_header
     } : k => { type = "secret_text", value = v } if v != ""
   }
 

@@ -56,4 +56,5 @@ Configure these secrets in `c2pig/0trust.dev` -> **Settings -> Secrets and varia
 - `RESET_WEBHOOK_SECRET`: Shared secret matching `reset_webhook_secret` so the Sunday `00:00 UTC` cron can invoke `POST https://0trust.dev/api/admin/reset`.
 - `GCP_WIF_PROVIDER`: Full GCP Workload Identity Provider resource name for keyless OIDC authentication to `gs://0trust-dev-tfstate`.
 - `GCP_HUB_TF_DEPLOYER_SA`: Dedicated hub Terraform deployer service account email (`sa-tf-0trust-dev@...`).
-- Optional telemetry / Firestore secrets: `OTLP_ENDPOINT`, `OTLP_AUTH_HEADER`, `GCP_PROJECT_ID`, `GCP_SERVICE_ACCOUNT_JSON`.
+- Optional telemetry secrets: `OTLP_ENDPOINT`, `OTLP_AUTH_HEADER`.
+- Repository variables (not secrets) for the weekly reset's keyless Firestore write: `GCP_RESET_SA` (the `sa-reset-0trust-dev` email) and `GCP_PROJECT_ID`. No static GCP key is used anywhere in this repo.
