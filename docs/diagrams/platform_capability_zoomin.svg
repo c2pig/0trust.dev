@@ -223,10 +223,10 @@
   <text x="80" y="922" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/managed-infrastructure</text>
 
   <rect x="426" y="870" width="348" height="62" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
-  <text x="440" y="889" fill="#0f172a" font-size="12" font-weight="700">Cross-Repo Dispatch Sync</text>
-  <text x="440" y="905" fill="#64748b" font-size="10.5">sync-to-hub.yml → sync-from-lab.yml (dispatch)</text>
+  <text x="440" y="889" fill="#0f172a" font-size="12" font-weight="700">Reusable Lab Workflows</text>
+  <text x="440" y="905" fill="#64748b" font-size="10.5">reusable-lab-{ci,deploy,diagram-check,tf}.yml</text>
   <rect x="440" y="912" width="276" height="14" rx="3" fill="#e2e8f0" />
-  <text x="446" y="922" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust-lab-* → c2pig/0trust.dev</text>
+  <text x="446" y="922" fill="#334155" font-size="8.5" font-weight="600" font-family="monospace">repo: c2pig/0trust.dev → c2pig/0trust-lab-*</text>
 
   <rect x="792" y="870" width="348" height="62" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
   <text x="806" y="889" fill="#0f172a" font-size="12" font-weight="700">Manifest, Diagram &amp; Shell Gate</text>
