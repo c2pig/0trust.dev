@@ -55,11 +55,6 @@ on:
         required: false
         type: string
         default: 'Dockerfile'
-      enable_sync_to_hub:
-        description: 'Dispatch lab_contract_updated to c2pig/0trust.dev when HUB_DISPATCH_TOKEN is set'
-        required: false
-        type: boolean
-        default: true
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: true
@@ -73,8 +68,6 @@ on:
         required: true
       NPM_PACKAGES_TOKEN:
         description: 'Optional token for reading @c2pig/* GitHub Packages (defaults to github.token)'
-        required: false
-      HUB_DISPATCH_TOKEN:
         required: false
 
 permissions: {}
@@ -228,59 +221,3 @@ jobs:
           service: ${{ inputs.cloud_run_service }}
           region: ${{ inputs.gcp_region }}
           image: ${{ inputs.gcp_region }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ inputs.artifact_registry_repo }}/${{ inputs.lab_slug }}:${{ github.sha }}
-
-  sync-to-hub:
-    name: Notify c2pig/0trust.dev (repository_dispatch)
-    if: inputs.enable_sync_to_hub && github.ref == 'refs/heads/main'
-    needs: [deploy-pages, deploy-cloudrun]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Harden Runner (Egress Audit)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-
-      - name: Fire repository_dispatch to c2pig/0trust.dev
-        env:
-          HUB_DISPATCH_TOKEN: ${{ secrets.HUB_DISPATCH_TOKEN }}
-          LAB_ID: ${{ inputs.lab_slug }}
-        run: |
-          if [ -z "$HUB_DISPATCH_TOKEN" ]; then
-            echo "::warning::HUB_DISPATCH_TOKEN secret is not configured; skipping cross-repo repository_dispatch to c2pig/0trust.dev."
-            exit 0
-          fi
-          if [ ! -f lab.manifest.json ]; then
-            echo "No lab.manifest.json found; skipping hub dispatch."
-            exit 0
-          fi
-          PAYLOAD=$(node -e '
-            const fs = require("fs");
-            const manifest = JSON.parse(fs.readFileSync("lab.manifest.json", "utf8"));
-            const manifestB64 = fs.readFileSync("lab.manifest.json").toString("base64");
-            console.log(JSON.stringify({
-              event_type: "lab_contract_updated",
-              client_payload: {
-                lab: manifest.id || process.env.LAB_ID,
-                lab_id: manifest.id || process.env.LAB_ID,
-                repo: process.env.GITHUB_REPOSITORY,
-                sha: process.env.GITHUB_SHA,
-                ref: process.env.GITHUB_REF,
-                changed_files: "lab.manifest.json",
-                manifest_b64: manifestB64
-              }
-            }));
-          ')
-          curl -fsSL -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $HUB_DISPATCH_TOKEN" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/c2pig/0trust.dev/dispatches" \
-            -d "$PAYLOAD"

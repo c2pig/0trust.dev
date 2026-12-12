@@ -54,7 +54,6 @@ flowchart TD
     Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Multi-Target Typecheck, Tests, Build, Manifests, TF Fmt & Validate)"]
     Dev -->|"Merge to main"| Deploy["deploy.yml (npm test + Vite Build + Wrangler Direct Upload)"]
     RouterPR["Router / Manifest / Telemetry Changes (workers/lab-router/, labManifest.ts, _telemetry.ts)"] -->|"Push to main"| DeployRouter["deploy-router.yml (Typecheck + npm test + Wrangler Worker Deploy)"]
-    LabPush["0trust-lab-* main Push (lab.manifest.json / SVG)"] -->|"sync-to-hub.yml (repository_dispatch + manifest_b64)"| SyncHub["sync-from-lab.yml (Manifest Alignment Gate · GH_READ_TOKEN)"]
     InfraPR["Terraform Changes (infra/terraform/ · GCS backend gs://0trust-dev-tfstate, prefix hub/0trust-dev)"] -->|"PR Validate / Dispatch Plan & Apply"| TF["terraform.yml (TF 1.11.4 · Keyless WIF OIDC sa-tf-0trust-dev · environment: production · Cloudflare v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml (Sanitized Status Check)"]
     CleanupCron["Hourly Cron (0 * * * *) · managed-infrastructure"] -->|"workers/jit-access-cleanup"| CleanupWorker["0trust-jit-access-cleanup Worker<br/>Deprovisions >12h Security Pass (CF Access / Okta / Entra Graph)"]
