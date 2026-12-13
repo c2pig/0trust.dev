@@ -108,6 +108,10 @@ Exported from [`src/shell/index.ts`](src/shell/index.ts):
 | `CodeProofBlock` | [`src/components/ds/CodeProofBlock.tsx`](src/components/ds/CodeProofBlock.tsx) | Dark-surface code/JWT/JSON viewer with copy button |
 | `InspectionDrawer` | [`src/components/ds/InspectionDrawer.tsx`](src/components/ds/InspectionDrawer.tsx) | Right-docked slide-over (`Signals → Analyze → Act`) |
 | `ApprovalDecisionCard` | [`src/components/ds/ApprovalDecisionCard.tsx`](src/components/ds/ApprovalDecisionCard.tsx) | HITL / Break-Glass / CISO sign-off card |
+| `SegmentedControl` | `packages/lab-shell/src/ds/SegmentedControl.tsx` | Unified light-first segmented toggle (`Guided \| Self-drive`, layout views) |
+| `WorkbenchHeader` | `packages/lab-shell/src/ds/WorkbenchHeader.tsx` | Sticky Adaptive Lab Shell header (`[← All Labs]` + title + actions) |
+| `SelfDriveMissionStrip` | `packages/lab-shell/src/ds/SelfDriveMissionStrip.tsx` | Self-drive mission progress cards with `StatusBadge` and step checklist |
+| `LocatedStepBanner` | `packages/lab-shell/src/ds/LocatedStepBanner.tsx` | Aligned `Showing where to do` banner with `Back to Guided` action |
 
 ---
 
