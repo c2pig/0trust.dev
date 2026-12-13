@@ -5,12 +5,15 @@ import {
   onRequest as observabilityMiddleware,
   type EdgeMiddlewareEnv
 } from './middleware.js';
+import { verifyRouterAuth } from './routerToken.js';
 import { createStateStore, type StateStore } from './stateStore.js';
 
 export interface BaseCloudRunEnv extends EdgeMiddlewareEnv {
   STATE_KV?: StateStore;
   LAB_SLUG?: string;
   LAB_ROUTER_SECRET?: string;
+  ROUTER_JWKS_URL?: string;
+  ROUTER_TOKEN_ISSUER?: string;
   FIRESTORE_COLLECTION?: string;
 }
 
@@ -122,6 +125,8 @@ export function createBaseLabApp<TEnv extends BaseCloudRunEnv = BaseCloudRunEnv>
       process.env.ENVIRONMENT || (process.env.K_SERVICE ? 'production' : 'development'),
     LAB_SLUG: process.env.LAB_SLUG || options.labSlug,
     LAB_ROUTER_SECRET: process.env.LAB_ROUTER_SECRET,
+    ROUTER_JWKS_URL: process.env.ROUTER_JWKS_URL,
+    ROUTER_TOKEN_ISSUER: process.env.ROUTER_TOKEN_ISSUER,
     FIRESTORE_COLLECTION: process.env.FIRESTORE_COLLECTION || 'kv_state',
     OTEL_SERVICE_NAME: process.env.OTEL_SERVICE_NAME,
     OTLP_ENDPOINT: process.env.OTLP_ENDPOINT,
@@ -155,17 +160,24 @@ export function createBaseLabApp<TEnv extends BaseCloudRunEnv = BaseCloudRunEnv>
     return c.json({ ok: true, lab: labSlug }, 200);
   });
 
-  // Fail-closed constant-time X-Lab-Router-Secret validation on all /api/* routes
+  // Fail-closed router authentication on all /api/* routes (accepts signed X-Lab-Router-Token or legacy X-Lab-Router-Secret during transition)
   app.use('/api/*', async (c, next) => {
     const expectedSecret = baseEnv.LAB_ROUTER_SECRET;
     const mustEnforce =
       Boolean(process.env.K_SERVICE) ||
       baseEnv.ENVIRONMENT !== 'development' ||
-      Boolean(expectedSecret);
+      Boolean(expectedSecret) ||
+      Boolean(baseEnv.ROUTER_JWKS_URL);
 
     if (mustEnforce) {
-      const providedSecret = c.req.header('x-lab-router-secret');
-      if (!verifyRouterSecret(providedSecret, expectedSecret)) {
+      const auth = await verifyRouterAuth({
+        headers: c.req.raw.headers,
+        labSlug,
+        expectedSecret,
+        jwksUrl: baseEnv.ROUTER_JWKS_URL,
+        expectedIssuer: baseEnv.ROUTER_TOKEN_ISSUER
+      });
+      if (!auth.ok) {
         return c.json({ error: 'FORBIDDEN_DIRECT_ORIGIN' }, 403);
       }
     }
