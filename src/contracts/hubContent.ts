@@ -6,16 +6,9 @@
  */
 import type { WorkbenchId } from './workbenchCatalog';
 
-export interface DiagramNode {
-  name: string;
-  detail: string;
-  /** External service (drawn with a dashed border). */
-  external?: boolean;
-}
-
-export interface DiagramColumn {
-  label: string;
-  nodes: DiagramNode[];
+export interface HubDiagram {
+  summary: string;
+  alt: string;
 }
 
 export interface HubContent {
@@ -42,7 +35,7 @@ export interface HubContent {
   rolesIntro: string;
   forEngineers: string;
   firstPick?: boolean;
-  diagram: { summary: string; columns: DiagramColumn[] };
+  diagram: HubDiagram;
 }
 
 export interface HubTrack {
@@ -125,75 +118,8 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "forEngineers": "Scoped on-behalf-of tokens, tool schema pinning, three-level kill switch. Gateway: Cloudflare AI Gateway, Model Armor.",
     "diagram": {
-      "summary": "The assistant calls tools only through the gateway, which checks policy and a signed token before the ERP tool runs.",
-      "columns": [
-        {
-          "label": "Browser and edge",
-          "nodes": [
-            {
-              "name": "Task screen and security view",
-              "detail": "Web app"
-            },
-            {
-              "name": "Cloudflare Access",
-              "detail": "Sign-in and pass"
-            },
-            {
-              "name": "Router",
-              "detail": "Checks the pass, adds identity"
-            }
-          ]
-        },
-        {
-          "label": "Application",
-          "nodes": [
-            {
-              "name": "AI gateway",
-              "detail": "Screens prompts"
-            },
-            {
-              "name": "Tool gateway",
-              "detail": "Policy check"
-            },
-            {
-              "name": "ERP tool server",
-              "detail": "Locked to the gateway"
-            }
-          ]
-        },
-        {
-          "label": "Cloud services",
-          "nodes": [
-            {
-              "name": "Vertex AI Gemini",
-              "detail": "Model and prompt screening",
-              "external": true
-            },
-            {
-              "name": "Cloud KMS",
-              "detail": "Signs delegation tokens"
-            },
-            {
-              "name": "Firestore",
-              "detail": "Sessions, tool registry"
-            }
-          ]
-        },
-        {
-          "label": "Records",
-          "nodes": [
-            {
-              "name": "Session events",
-              "detail": "Signed revocations"
-            },
-            {
-              "name": "Grafana Cloud",
-              "detail": "Traces",
-              "external": true
-            }
-          ]
-        }
-      ]
+      "summary": "The assistant reaches ERP tools only through an IAM-locked MCP gateway enforcing OBO tokens, schema pinning, and a 3-level kill switch.",
+      "alt": "Mid-level architecture diagram for AI with guardrails showing Browser and Edge, AI and Egress Boundary, Application Core on Cloud Run, and Keys, State and Telemetry."
     }
   },
   "workforce-identity": {
@@ -240,75 +166,8 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "forEngineers": "SCIM lifecycle, OPA separation-of-duties rule, KMS-signed grants, session revocation signals, WebAuthn two-person unlock.",
     "diagram": {
-      "summary": "A broker grants access for 15 minutes, and every protected call checks the session is still valid.",
-      "columns": [
-        {
-          "label": "Browser and edge",
-          "nodes": [
-            {
-              "name": "ERP, SRE and identity screens",
-              "detail": "Web app"
-            },
-            {
-              "name": "Cloudflare Access",
-              "detail": "Sign-in and pass"
-            },
-            {
-              "name": "Router",
-              "detail": "Checks the pass, adds identity"
-            }
-          ]
-        },
-        {
-          "label": "Application",
-          "nodes": [
-            {
-              "name": "Directory and rules",
-              "detail": "Separation of duties"
-            },
-            {
-              "name": "Access broker",
-              "detail": "15-minute grants"
-            },
-            {
-              "name": "Finance ERP",
-              "detail": "Locked to the broker"
-            }
-          ]
-        },
-        {
-          "label": "Cloud services",
-          "nodes": [
-            {
-              "name": "Cloud KMS",
-              "detail": "Signs tokens and revocations"
-            },
-            {
-              "name": "Cloudflare R2",
-              "detail": "Backups that cannot be altered",
-              "external": true
-            },
-            {
-              "name": "Firestore",
-              "detail": "Sessions, two-person state"
-            }
-          ]
-        },
-        {
-          "label": "Records",
-          "nodes": [
-            {
-              "name": "Audit log",
-              "detail": "Approvals, revocations"
-            },
-            {
-              "name": "Grafana Cloud",
-              "detail": "Traces",
-              "external": true
-            }
-          ]
-        }
-      ]
+      "summary": "Replaces standing admin rights with SoD-checked 15-minute KMS grants, instant CAEP revocation, immutable R2 backups, and 2-of-2 FIDO2 break-glass.",
+      "alt": "Mid-level architecture diagram for Just-in-time admin access showing Browser and Edge, Identity and PAM Core, Protected Targets including FinCore ERP and R2 WORM, and Keys, State and Telemetry."
     }
   },
   "devsecops-supply-chain": {
@@ -353,79 +212,8 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "forEngineers": "OPA/Rego compiled to WASM, SBOM and secret scanning, Cloud KMS attestation, ISO 27001 and NIST mapping.",
     "diagram": {
-      "summary": "Pull requests are scanned and judged by a policy gate. A separate collector compares live cloud settings with the baseline.",
-      "columns": [
-        {
-          "label": "Browser and edge",
-          "nodes": [
-            {
-              "name": "Pull request and cloud screens",
-              "detail": "Web app"
-            },
-            {
-              "name": "Cloudflare Access",
-              "detail": "Sign-in and pass"
-            },
-            {
-              "name": "Router",
-              "detail": "Checks the pass, adds identity"
-            }
-          ]
-        },
-        {
-          "label": "Application",
-          "nodes": [
-            {
-              "name": "Scanner pipeline",
-              "detail": "Sample findings"
-            },
-            {
-              "name": "Admission gate",
-              "detail": "Policy compiled to WASM"
-            },
-            {
-              "name": "Compliance gate",
-              "detail": "Compares live settings"
-            }
-          ]
-        },
-        {
-          "label": "Cloud services",
-          "nodes": [
-            {
-              "name": "Cloud KMS",
-              "detail": "Signs approvals"
-            },
-            {
-              "name": "Sigstore Rekor",
-              "detail": "Optional public log",
-              "external": true
-            },
-            {
-              "name": "Firestore",
-              "detail": "Decisions, history"
-            }
-          ]
-        },
-        {
-          "label": "Records",
-          "nodes": [
-            {
-              "name": "Signed approvals",
-              "detail": ""
-            },
-            {
-              "name": "Evidence digest",
-              "detail": "Control mapping"
-            },
-            {
-              "name": "Grafana Cloud",
-              "detail": "Traces",
-              "external": true
-            }
-          ]
-        }
-      ]
+      "summary": "Pull requests are scanned and judged by an OPA/Rego WASM gate before KMS attestation; a live posture collector enforces a fail-closed 409 evidence gate.",
+      "alt": "Mid-level architecture diagram for Secure releases showing Browser and Edge, CI Admission, Attestation and GRC on Cloud Run, and Keys, Logs and Records."
     }
   },
   "sase-data-secops": {
@@ -470,75 +258,8 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "forEngineers": "Cloud DLP, per-tenant keys, Sigma rules, Tines playbook with signed callback.",
     "diagram": {
-      "summary": "Device and DNS rules guard a private origin. Data is inspected and encrypted per customer, and alerts start an automated playbook.",
-      "columns": [
-        {
-          "label": "Browser and edge",
-          "nodes": [
-            {
-              "name": "Employee desktop, data portal, SOC console",
-              "detail": "Web app"
-            },
-            {
-              "name": "Cloudflare Access",
-              "detail": "Sign-in and pass"
-            },
-            {
-              "name": "Router",
-              "detail": "Checks the pass, adds identity"
-            }
-          ]
-        },
-        {
-          "label": "Application",
-          "nodes": [
-            {
-              "name": "Device and DNS gate",
-              "detail": "Blocks risky devices and sites"
-            },
-            {
-              "name": "Private origin",
-              "detail": "No public access"
-            },
-            {
-              "name": "Detection engine",
-              "detail": "Rules on live signals"
-            }
-          ]
-        },
-        {
-          "label": "Cloud services",
-          "nodes": [
-            {
-              "name": "Cloud DLP",
-              "detail": "Finds and masks data"
-            },
-            {
-              "name": "Cloud KMS",
-              "detail": "One key per customer"
-            },
-            {
-              "name": "Tines",
-              "detail": "Automated playbook",
-              "external": true
-            }
-          ]
-        },
-        {
-          "label": "Records",
-          "nodes": [
-            {
-              "name": "Incident log",
-              "detail": "Append-only"
-            },
-            {
-              "name": "Grafana Cloud",
-              "detail": "Traces",
-              "external": true
-            }
-          ]
-        }
-      ]
+      "summary": "Device posture and DNS sinkholing guard a zero-ingress origin; Cloud DLP masks PII before per-tenant BYOK wrapping, while Sigma drives Tines SOAR.",
+      "alt": "Mid-level architecture diagram for Protect data and respond fast showing Browser and Edge, SASE and Detection, Data and BYOK Vault on GCP, and Keys, SOAR and Telemetry."
     }
   },
   "agent-federated-identity": {
@@ -586,80 +307,8 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     "forEngineers": "Delegated identity exchange, five-minute tokens, approval bound to exact arguments, signed hash-chained ledger. ServiceNow and an ERP clone.",
     "firstPick": true,
     "diagram": {
-      "summary": "The agent runs on Google Agent Engine. Every action goes through a token broker, a policy gateway and, for risky steps, a human approval.",
-      "columns": [
-        {
-          "label": "Browser and edge",
-          "nodes": [
-            {
-              "name": "Procurement desk and agent control plane",
-              "detail": "Web app"
-            },
-            {
-              "name": "Cloudflare Access",
-              "detail": "Sign-in and pass"
-            },
-            {
-              "name": "Router",
-              "detail": "Checks the pass, adds identity"
-            }
-          ]
-        },
-        {
-          "label": "Application",
-          "nodes": [
-            {
-              "name": "Agent runtime",
-              "detail": "Vertex AI Agent Engine",
-              "external": true
-            },
-            {
-              "name": "Token broker and gateway",
-              "detail": "Limits, audience, revocation"
-            },
-            {
-              "name": "Approval service",
-              "detail": "Human sign-off, single use"
-            }
-          ]
-        },
-        {
-          "label": "Targets and services",
-          "nodes": [
-            {
-              "name": "ServiceNow",
-              "detail": "Workflow",
-              "external": true
-            },
-            {
-              "name": "ERP clone",
-              "detail": "Source of truth"
-            },
-            {
-              "name": "Cloud KMS",
-              "detail": "Three signing keys"
-            }
-          ]
-        },
-        {
-          "label": "Records",
-          "nodes": [
-            {
-              "name": "Signed ledger",
-              "detail": "Hash-chained"
-            },
-            {
-              "name": "Evidence export",
-              "detail": "ISO 27001, SOX"
-            },
-            {
-              "name": "Grafana Cloud",
-              "detail": "Traces",
-              "external": true
-            }
-          ]
-        }
-      ]
+      "summary": "An attested procurement agent federates into ServiceNow and Oracle ERP via 5-minute audience-bound tokens, args-bound approvals, and a KMS-signed ledger.",
+      "alt": "Mid-level architecture diagram for Auditable procurement agents showing Browser and Edge, Agent Boundary on Vertex AI, Application Core on Cloud Run, and Targets, Keys and Records."
     }
   },
   "ai-secops": {
@@ -702,76 +351,8 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
     ],
     "forEngineers": "Read-only skill templates, citation validator, untrusted-data framing, single-use KMS approvals, asymmetric workflow signatures, and hash-chained ledger.",
     "diagram": {
-      "summary": "The chat desk talks to a read-only skill server behind an egress gateway. Containment runs only after a human approves exact arguments.",
-      "columns": [
-        {
-          "label": "Browser and edge",
-          "nodes": [
-            {
-              "name": "Analyst chat desk and control plane",
-              "detail": "Web app"
-            },
-            {
-              "name": "Cloudflare Access",
-              "detail": "Sign-in and pass"
-            },
-            {
-              "name": "Router",
-              "detail": "Checks pass, traces call"
-            }
-          ]
-        },
-        {
-          "label": "Application",
-          "nodes": [
-            {
-              "name": "Agent runtime",
-              "detail": "Read and propose only",
-              "external": true
-            },
-            {
-              "name": "Skill server and guards",
-              "detail": "Citations and injection scan"
-            },
-            {
-              "name": "Approval service",
-              "detail": "Single-use human sign-off"
-            }
-          ]
-        },
-        {
-          "label": "Automation and keys",
-          "nodes": [
-            {
-              "name": "Workflow orchestration",
-              "detail": "Asymmetric signed runs",
-              "external": true
-            },
-            {
-              "name": "Cloud KMS",
-              "detail": "Signing keys"
-            }
-          ]
-        },
-        {
-          "label": "Records",
-          "nodes": [
-            {
-              "name": "Signed ledger",
-              "detail": "Hash-chained"
-            },
-            {
-              "name": "Immutable evidence",
-              "detail": "Merkle sealed"
-            },
-            {
-              "name": "Grafana Cloud",
-              "detail": "Service map and traces",
-              "external": true
-            }
-          ]
-        }
-      ]
+      "summary": "The chat desk queries a read-only skill server behind an egress gateway; containment runs only after args-bound human sign-off.",
+      "alt": "Mid-level architecture diagram for Chat-first AI SecOps analyst showing Browser and Edge, Agent Boundary on Vertex AI, Application Core on Cloud Run, and Keys, SOAR and Records."
     }
   }
 };

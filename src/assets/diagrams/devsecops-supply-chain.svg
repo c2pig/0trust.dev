@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620" role="img" aria-label="Secure releases Mid-Level Architecture">
+  <defs>
+    <style>
+      .title { font: 700 21px/1.2 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1c1917; letter-spacing: -0.015em; }
+      .subtitle { font: 400 13px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #57534e; }
+      .badge-text { font: 600 10.5px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0.05em; fill: #0f766e; }
+      .zone-label { font: 700 10.5px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0.09em; fill: #78716c; }
+      .card-title { font: 600 13px/1.25 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1c1917; }
+      .card-sub { font: 400 11px/1.35 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #57534e; }
+      .mono-tag { font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; fill: #44403c; }
+      .pill-text { font: 600 10px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #292524; }
+      .pill-amber { font: 600 10px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #92400e; }
+      .pill-muted { font: 600 10px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #57534e; }
+      .invariant-label { font: 700 10px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0.06em; fill: #991b1b; }
+      .invariant-text { font: 500 11px/1.3 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #44403c; }
+      .legend { font: 400 11px/1.3 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #57534e; }
+    </style>
+
+    <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="0.8" fill="#e7e5e4"/>
+    </pattern>
+
+    <filter id="card-shadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1c1917" flood-opacity="0.06"/>
+    </filter>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#44403c"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#b45309"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#78716c"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1280" height="620" rx="16" fill="#faf9f5" stroke="#e7e5e4" stroke-width="1.2"/>
+  <rect width="1280" height="620" rx="16" fill="url(#dot-grid)" opacity="0.65"/>
+
+  <!-- Top Header Bar -->
+  <text x="32" y="42" class="title">Secure releases · architecture</text>
+  <text x="32" y="64" class="subtitle">Pull requests are scanned and judged by an OPA/Rego WASM gate before KMS attestation; a live posture collector enforces a fail-closed 409 evidence gate.</text>
+
+  <!-- Top-Right Architecture Scope Pill -->
+  <rect x="1032" y="24" width="216" height="28" rx="14" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.2"/>
+  <circle cx="1048" cy="38" r="4" fill="#0f766e"/>
+  <text x="1060" y="42" class="badge-text">ZERO-TRUST BOUNDARY VIEW</text>
+
+  <line x1="32" y1="80" x2="1248" y2="80" stroke="#e7e5e4" stroke-width="1"/>
+
+  <!-- ==================== ZONE 1: BROWSER & EDGE ==================== -->
+  <rect x="28" y="96" width="236" height="452" rx="14" fill="#f5f4ee" stroke="#e7e5e4" stroke-width="1.2"/>
+  <text x="44" y="118" class="zone-label">BROWSER &amp; EDGE (CLOUDFLARE)</text>
+
+  <!-- Card 1.1: Engineering & Audit -->
+  <rect x="44" y="134" width="204" height="92" rx="10" fill="#ffffff" stroke="#292524" stroke-width="1.4" filter="url(#card-shadow)"/>
+  <rect x="50" y="146" width="3.5" height="68" rx="1.75" fill="#292524"/>
+  <circle cx="70" cy="153" r="4.5" fill="none" stroke="#292524" stroke-width="1.4"/>
+  <path d="M 63 164 C 63 160 77 160 77 164" fill="none" stroke="#292524" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="86" y="159" class="card-title">Engineering &amp; Audit</text>
+  <text x="63" y="182" class="card-sub">Jordan Lee · Release Engineer</text>
+  <text x="63" y="198" class="card-sub">Sora Takahashi · AppSec</text>
+  <text x="63" y="214" class="card-sub">Rohan &amp; Claire · Cloud &amp; Auditor</text>
+
+  <!-- Card 1.2: Access & Lab Router -->
+  <rect x="44" y="252" width="204" height="92" rx="10" fill="#ffffff" stroke="#292524" stroke-width="1.4" filter="url(#card-shadow)"/>
+  <rect x="50" y="264" width="3.5" height="68" rx="1.75" fill="#292524"/>
+  <path d="M 70 264 L 77 267 V 273 C 77 277.5 70 280 70 280 C 70 280 63 277.5 63 273 V 267 Z" fill="none" stroke="#292524" stroke-width="1.4" stroke-linejoin="round"/>
+  <text x="86" y="276" class="card-title">Access &amp; Lab Router</text>
+  <text x="63" y="298" class="card-sub">Identity pass + Turnstile lease</text>
+  <text x="63" y="314" class="card-sub">Mints short-lived ES256 router JWT</text>
+  <text x="63" y="330" class="card-sub">Propagates traceparent spans</text>
+
+  <!-- Card 1.3: PR & Posture Console -->
+  <rect x="44" y="370" width="204" height="106" rx="10" fill="#ffffff" stroke="#292524" stroke-width="1.4" filter="url(#card-shadow)"/>
+  <rect x="50" y="382" width="3.5" height="82" rx="1.75" fill="#292524"/>
+  <rect x="63" y="383" width="14" height="11" rx="2.5" fill="none" stroke="#292524" stroke-width="1.4"/>
+  <line x1="66" y1="388" x2="74" y2="388" stroke="#292524" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="86" y="393" class="card-title">PR &amp; Posture Console</text>
+  <text x="63" y="415" class="card-sub">Submit PRs &amp; toggle Rego rules</text>
+  <text x="63" y="431" class="card-sub">Mutate posture &amp; sign off GRC</text>
+  <text x="63" y="447" class="card-sub">Optional Rekor anchor view</text>
+  <text x="63" y="463" class="mono-tag">Pages SPA · 1h session TTL</text>
+
+  <!-- ==================== ZONE 2: CI ADMISSION ==================== -->
+  <rect x="344" y="96" width="248" height="240" rx="14" fill="#f5f4ee" stroke="#d6d3d1" stroke-width="1.3"/>
+  <text x="360" y="118" class="zone-label">CI ADMISSION (CLOUD RUN)</text>
+
+  <!-- Card 2.1: Scanner Pipeline -->
+  <rect x="358" y="134" width="220" height="82" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="364" y="146" width="3.5" height="58" rx="1.75" fill="#1e3a5f"/>
+  <circle cx="380" cy="154" r="5" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <line x1="384" y1="158" x2="387.5" y2="161.5" stroke="#1e3a5f" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="394" y="159" class="card-title">Scanner Pipeline</text>
+  <text x="375" y="182" class="card-sub">Syft SBOM &amp; CycloneDX AI-BOM</text>
+  <text x="375" y="198" class="card-sub">Gitleaks keys &amp; Checkov IaC</text>
+
+  <!-- Card 2.2: OPA/Rego WASM Gate -->
+  <rect x="358" y="238" width="220" height="82" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="364" y="250" width="3.5" height="58" rx="1.75" fill="#1e3a5f"/>
+  <rect x="375" y="258" width="11" height="9" rx="1.5" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <path d="M 377.5 258 V 255 A 3 3 0 0 1 383.5 255 V 258" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <text x="394" y="263" class="card-title">OPA/Rego WASM Gate</text>
+  <text x="375" y="286" class="card-sub">Evaluates admission.wasm live</text>
+  <text x="375" y="302" class="card-sub">Blocks @v2, AKIA &amp; CKV_AWS_20</text>
+
+  <!-- Security Invariants Callout under Zone 2 -->
+  <rect x="344" y="458" width="248" height="90" rx="10" fill="#fef2f2" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="360" y="479" class="invariant-label">SECURITY INVARIANTS</text>
+  <text x="360" y="499" class="invariant-text">• Unpinned @v2 &amp; AKIA blocked (403)</text>
+  <text x="360" y="517" class="invariant-text">• Drift fails sign-off closed (409)</text>
+  <text x="360" y="535" class="invariant-text">• Synthetic identity only in Rekor</text>
+
+  <!-- ==================== ZONE 3: ATTESTATION & GRC ==================== -->
+  <rect x="674" y="96" width="256" height="452" rx="14" fill="#f5f4ee" stroke="#d6d3d1" stroke-width="1.3"/>
+  <text x="690" y="118" class="zone-label">ATTESTATION &amp; GRC (CLOUD RUN)</text>
+
+  <!-- Card 3.1: Cosign Attestation -->
+  <rect x="688" y="134" width="228" height="82" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="694" y="146" width="3.5" height="58" rx="1.75" fill="#1e3a5f"/>
+  <circle cx="710.5" cy="153.5" r="5.5" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <path d="M 708 153.5 L 710 155.5 L 713.5 151.5" fill="none" stroke="#1e3a5f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="724" y="159" class="card-title">Cosign Attestation</text>
+  <text x="705" y="182" class="card-sub">Builds canonical SHA-256 digest</text>
+  <text x="705" y="198" class="card-sub">Mints ES256 release attestation</text>
+
+  <!-- Card 3.2: Live Posture Collector -->
+  <rect x="688" y="238" width="228" height="82" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="694" y="250" width="3.5" height="58" rx="1.75" fill="#1e3a5f"/>
+  <rect x="705" y="252" width="12" height="10" rx="2" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <line x1="708" y1="257" x2="714" y2="257" stroke="#1e3a5f" stroke-width="1.3" stroke-linecap="round"/>
+  <text x="724" y="262" class="card-title">Live Posture Collector</text>
+  <text x="705" y="285" class="card-sub">Expected vs observed cloud diff</text>
+  <text x="705" y="301" class="card-sub">Tracks R2 WORM, MFA &amp; PII state</text>
+
+  <!-- Card 3.3: Clause & Digest Mapper -->
+  <rect x="688" y="342" width="228" height="86" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="694" y="354" width="3.5" height="62" rx="1.75" fill="#1e3a5f"/>
+  <line x1="704" y1="358" x2="717" y2="358" stroke="#1e3a5f" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="708" cy="358" r="2" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.3"/>
+  <line x1="704" y1="365" x2="717" y2="365" stroke="#1e3a5f" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="713" cy="365" r="2" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.3"/>
+  <text x="724" y="366" class="card-title">Clause &amp; Digest Mapper</text>
+  <text x="705" y="389" class="card-sub">BNM RMiT · ISO 27001 · NIST CSF</text>
+  <text x="705" y="405" class="card-sub">Computes SHA-256 evidence</text>
+  <text x="705" y="421" class="mono-tag">Re-collected on remediation</text>
+
+  <!-- Card 3.4: Fail-Closed 409 Gate -->
+  <rect x="688" y="450" width="228" height="82" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="694" y="462" width="3.5" height="58" rx="1.75" fill="#1e3a5f"/>
+  <rect x="705" y="469" width="11" height="9" rx="1.5" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <path d="M 707.5 469 V 466 A 3 3 0 0 1 713.5 466 V 469" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <text x="724" y="474" class="card-title">Fail-Closed 409 Gate</text>
+  <text x="705" y="497" class="card-sub">Blocks drift (409) until restored</text>
+  <text x="705" y="513" class="card-sub">Signs off clean posture (200 OK)</text>
+
+  <!-- ==================== ZONE 4: KEYS, LOGS & RECORDS ==================== -->
+  <rect x="1032" y="96" width="220" height="452" rx="14" fill="#f5f4ee" stroke="#e7e5e4" stroke-width="1.2"/>
+  <text x="1048" y="118" class="zone-label">KEYS, LOGS &amp; RECORDS</text>
+
+  <!-- Card 4.1: Cloud KMS -->
+  <rect x="1046" y="134" width="192" height="82" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="1052" y="146" width="3.5" height="58" rx="1.75" fill="#b45309"/>
+  <circle cx="1068" cy="154" r="3.5" fill="none" stroke="#b45309" stroke-width="1.4"/>
+  <path d="M 1071.5 154 H 1079 V 157.5 M 1076 154 V 156.5" fill="none" stroke="#b45309" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="1086" y="159" class="card-title">Cloud KMS (ES256)</text>
+  <text x="1064" y="182" class="card-sub">Cosign-style PR attestations</text>
+  <text x="1064" y="198" class="card-sub">Signed GRC control sign-offs</text>
+
+  <!-- Card 4.2: Sigstore Rekor -->
+  <rect x="1046" y="238" width="192" height="82" rx="10" fill="#ffffff" stroke="#57534e" stroke-width="1.4" stroke-dasharray="5 3" filter="url(#card-shadow)"/>
+  <circle cx="1068" cy="257" r="5" fill="none" stroke="#57534e" stroke-width="1.4"/>
+  <path d="M 1065.5 257 L 1067.5 259 L 1071 255" fill="none" stroke="#57534e" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1081" y="262" class="card-title">Sigstore Rekor</text>
+  <text x="1060" y="285" class="card-sub">Optional hashedrekord log</text>
+  <text x="1060" y="301" class="card-sub">4s timeout, never blocks CI</text>
+
+  <!-- Card 4.3: Firestore Native -->
+  <rect x="1046" y="342" width="192" height="86" rx="10" fill="#ffffff" stroke="#292524" stroke-width="1.4" filter="url(#card-shadow)"/>
+  <rect x="1052" y="354" width="3.5" height="62" rx="1.75" fill="#292524"/>
+  <rect x="1064" y="355" width="13" height="11" rx="2" fill="none" stroke="#292524" stroke-width="1.3"/>
+  <line x1="1064" y1="359.5" x2="1077" y2="359.5" stroke="#292524" stroke-width="1.2"/>
+  <text x="1084" y="366" class="card-title">Firestore Native</text>
+  <text x="1064" y="389" class="card-sub">Policies, posture &amp; evidence</text>
+  <text x="1064" y="405" class="card-sub">Signed approvals (1h TTL)</text>
+  <text x="1064" y="421" class="mono-tag">Session-isolated state</text>
+
+  <!-- Card 4.4: Grafana Cloud -->
+  <rect x="1046" y="450" width="192" height="82" rx="10" fill="#ffffff" stroke="#57534e" stroke-width="1.4" stroke-dasharray="5 3" filter="url(#card-shadow)"/>
+  <path d="M 1060 470 H 1064 L 1066.5 464 L 1069.5 475 L 1072 470 H 1075" fill="none" stroke="#57534e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1081" y="474" class="card-title">Grafana Cloud</text>
+  <text x="1060" y="497" class="card-sub">Tempo Service Map &amp; spans</text>
+  <text x="1060" y="513" class="card-sub">Admission &amp; drift OTLP logs</text>
+
+  <!-- ==================== CONNECTORS & PILLS (ZERO CROSSINGS) ==================== -->
+  <!-- 1. User -> Access -> SPA -->
+  <path d="M 146 226 L 146 248" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 146 344 L 146 366" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 2. SPA -> Scanner Pipeline (Gutter 1->2: x=264..344) -->
+  <path d="M 248 380 L 294 380 Q 304 380 304 370 L 304 185 Q 304 175 314 175 L 354 175" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="266" y="268" width="76" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="304" y="281.5" text-anchor="middle" class="pill-text">Submit PR</text>
+
+  <!-- 3. SPA -> Posture Collector (under Zone 2 at y=396 -> 279 in gutter 2->3) -->
+  <path d="M 248 396 L 624 396 Q 634 396 634 386 L 634 289 Q 634 279 644 279 L 684 279" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="408" y="386" width="120" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="468" y="399.5" text-anchor="middle" class="pill-text">Posture &amp; Sign-off</text>
+
+  <!-- 4. Scanner -> OPA/Rego WASM -->
+  <path d="M 468 216 L 468 234" fill="none" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 5. OPA/Rego -> Cosign Attestation (Gutter 2->3: x=592..674) -->
+  <path d="M 578 279 L 618 279 Q 628 279 628 269 L 628 185 Q 628 175 638 175 L 684 175" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="592" y="216" width="72" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="628" y="229.5" text-anchor="middle" class="pill-text">Admitted</text>
+
+  <!-- 6. Posture Collector -> Clause Mapper -> 409 Gate -->
+  <path d="M 802 320 L 802 338" fill="none" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M 802 428 L 802 446" fill="none" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 7. Cosign -> Cloud KMS (Monotonic Y: 162) -->
+  <path d="M 916 162 L 1042 162" fill="none" stroke="#b45309" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <rect x="936" y="152" width="88" height="20" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.1"/>
+  <text x="980" y="165.5" text-anchor="middle" class="pill-amber">ES256 Sign</text>
+
+  <!-- 8. Cosign -> Sigstore Rekor (Monotonic Y: 196 -> 279) -->
+  <path d="M 916 196 L 970 196 Q 980 196 980 206 L 980 269 Q 980 279 990 279 L 1042 279" fill="none" stroke="#78716c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-muted)"/>
+  <rect x="936" y="228" width="88" height="20" rx="10" fill="#faf9f5" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="980" y="241.5" text-anchor="middle" class="pill-muted">Optional Log</text>
+
+  <!-- 9. Clause Mapper -> Firestore (Monotonic Y: 385) -->
+  <path d="M 916 385 L 1042 385" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="934" y="375" width="92" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="980" y="388.5" text-anchor="middle" class="pill-text">State &amp; Digest</text>
+
+  <!-- 10. 409 Gate -> Grafana Cloud (Monotonic Y: 491) -->
+  <path d="M 916 491 L 1042 491" fill="none" stroke="#78716c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-muted)"/>
+  <rect x="945" y="481" width="70" height="20" rx="10" fill="#faf9f5" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="980" y="494.5" text-anchor="middle" class="pill-muted">OTLP</text>
+
+  <!-- ==================== FOOTER LEGEND ==================== -->
+  <line x1="28" y1="572" x2="1252" y2="572" stroke="#e7e5e4" stroke-width="1"/>
+
+  <rect x="32" y="586" width="16" height="12" rx="3" fill="#ffffff" stroke="#292524" stroke-width="1.4"/>
+  <text x="56" y="596" class="legend">Solid border: built for this workbench</text>
+
+  <rect x="292" y="586" width="16" height="12" rx="3" fill="#ffffff" stroke="#57534e" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <text x="316" y="596" class="legend">Dashed border: shared / external service</text>
+
+  <line x1="582" y1="592" x2="612" y2="592" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="620" y="596" class="legend">Signed control &amp; policy flow</text>
+
+  <line x1="826" y1="592" x2="856" y2="592" stroke="#78716c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-muted)"/>
+  <text x="864" y="596" class="legend">Optional log / OTLP telemetry</text>
+
+  <rect x="1096" y="586" width="12" height="12" rx="2" fill="#fef2f2" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="1116" y="596" class="legend">Fail-closed invariants</text>
+</svg>

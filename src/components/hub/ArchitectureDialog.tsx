@@ -1,60 +1,77 @@
 import React, { useEffect, useRef } from 'react';
 import type { WorkbenchId } from '../../contracts/workbenchCatalog';
 import { HUB_CONTENT } from '../../contracts/hubContent';
+import agenticAiSvg from '../../assets/diagrams/agentic-ai.svg';
+import workforceIdentitySvg from '../../assets/diagrams/workforce-identity.svg';
+import devsecopsSupplyChainSvg from '../../assets/diagrams/devsecops-supply-chain.svg';
+import saseDataSecopsSvg from '../../assets/diagrams/sase-data-secops.svg';
+import agentFederatedIdentitySvg from '../../assets/diagrams/agent-federated-identity.svg';
+import aiSecopsSvg from '../../assets/diagrams/ai-secops.svg';
+
+const DIAGRAM_SVGS: Record<WorkbenchId, string> = {
+  'agentic-ai': agenticAiSvg,
+  'workforce-identity': workforceIdentitySvg,
+  'devsecops-supply-chain': devsecopsSupplyChainSvg,
+  'sase-data-secops': saseDataSecopsSvg,
+  'agent-federated-identity': agentFederatedIdentitySvg,
+  'ai-secops': aiSecopsSvg
+};
 
 export interface ArchitectureDialogProps {
   workbenchId: WorkbenchId | null;
   onClose: () => void;
 }
 
-/** Four-column architecture popup. Dashed boxes are external services. */
+/** Mid-level container & trust-boundary architecture popup. */
 export const ArchitectureDialog: React.FC<ArchitectureDialogProps> = ({ workbenchId, onClose }) => {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dlg = ref.current;
     if (!dlg) return;
-    if (workbenchId && !dlg.open) dlg.showModal();
+    if (workbenchId && !dlg.open) {
+      dlg.showModal();
+      dlg.scrollTop = 0;
+    }
     if (!workbenchId && dlg.open) dlg.close();
   }, [workbenchId]);
 
   const content = workbenchId ? HUB_CONTENT[workbenchId] : null;
+  const diagramSrc = workbenchId ? DIAGRAM_SVGS[workbenchId] : null;
 
   return (
     <dialog
       ref={ref}
-      className="hub-dialog"
+      className="hub-dialog hub-arch-dialog"
       aria-labelledby="hub-dialog-title"
+      aria-describedby="hub-dialog-summary"
       onClose={onClose}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
     >
-      {content && (
+      {content && diagramSrc && (
         <>
-          <div className="hub-dialog-head">
-            <h3 id="hub-dialog-title">{content.title} · architecture</h3>
+          <div className="hub-dialog-bar">
+            <h3 id="hub-dialog-title" className="hub-sr-only">
+              {content.title} · architecture
+            </h3>
+            <p id="hub-dialog-summary" className="hub-sr-only">
+              {content.diagram.summary}
+            </p>
             <button type="button" className="hub-btn hub-btn-sm" onClick={onClose}>
               Close
             </button>
           </div>
-          <p className="hub-dialog-sum">{content.diagram.summary}</p>
-          <div className="hub-dialog-grid">
-            {content.diagram.columns.map((col) => (
-              <div key={col.label} className="hub-dialog-col">
-                <h5>{col.label}</h5>
-                {col.nodes.map((n) => (
-                  <div key={n.name} className={`hub-node${n.external ? ' is-external' : ''}`}>
-                    <b>{n.name}</b>
-                    <span>{n.detail}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
+          <div className="hub-dialog-svg-wrap">
+            <img
+              className="hub-dialog-svg"
+              src={diagramSrc}
+              alt={content.diagram.alt}
+              width={1280}
+              height={620}
+            />
           </div>
-          <p className="hub-dialog-note">
-            Solid border: built for this department. Dashed border: external service.
-          </p>
         </>
       )}
     </dialog>

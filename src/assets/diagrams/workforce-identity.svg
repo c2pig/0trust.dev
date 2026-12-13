@@ -1,0 +1,239 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620" role="img" aria-label="Just-in-time admin access Mid-Level Architecture">
+  <defs>
+    <style>
+      .title { font: 700 21px/1.2 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1c1917; letter-spacing: -0.015em; }
+      .subtitle { font: 400 13px/1.4 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #57534e; }
+      .badge-text { font: 600 10.5px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0.05em; fill: #0f766e; }
+      .zone-label { font: 700 10.5px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0.09em; fill: #78716c; }
+      .card-title { font: 600 13px/1.25 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1c1917; }
+      .card-sub { font: 400 11px/1.35 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #57534e; }
+      .mono-tag { font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; fill: #44403c; }
+      .pill-text { font: 600 10px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #292524; }
+      .pill-amber { font: 600 10px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #92400e; }
+      .pill-muted { font: 600 10px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #57534e; }
+      .invariant-label { font: 700 10px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0.06em; fill: #991b1b; }
+      .invariant-text { font: 500 11px/1.3 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #44403c; }
+      .legend { font: 400 11px/1.3 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #57534e; }
+    </style>
+
+    <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="0.8" fill="#e7e5e4"/>
+    </pattern>
+
+    <filter id="card-shadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1c1917" flood-opacity="0.06"/>
+    </filter>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#44403c"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#b45309"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#78716c"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1280" height="620" rx="16" fill="#faf9f5" stroke="#e7e5e4" stroke-width="1.2"/>
+  <rect width="1280" height="620" rx="16" fill="url(#dot-grid)" opacity="0.65"/>
+
+  <!-- Top Header Bar -->
+  <text x="32" y="42" class="title">Just-in-time admin access · architecture</text>
+  <text x="32" y="64" class="subtitle">Replaces standing admin rights with SoD-checked 15-minute KMS grants, instant CAEP revocation, immutable R2 backups, and 2-of-2 FIDO2 break-glass.</text>
+
+  <!-- Top-Right Architecture Scope Pill -->
+  <rect x="1032" y="24" width="216" height="28" rx="14" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.2"/>
+  <circle cx="1048" cy="38" r="4" fill="#0f766e"/>
+  <text x="1060" y="42" class="badge-text">ZERO-TRUST BOUNDARY VIEW</text>
+
+  <line x1="32" y1="80" x2="1248" y2="80" stroke="#e7e5e4" stroke-width="1"/>
+
+  <!-- ==================== ZONE 1: BROWSER & EDGE ==================== -->
+  <rect x="28" y="96" width="248" height="452" rx="14" fill="#f5f4ee" stroke="#e7e5e4" stroke-width="1.2"/>
+  <text x="44" y="118" class="zone-label">BROWSER &amp; EDGE (CLOUDFLARE)</text>
+
+  <!-- Card 1.1: Workforce & Quorum -->
+  <rect x="44" y="134" width="216" height="92" rx="10" fill="#ffffff" stroke="#292524" stroke-width="1.4" filter="url(#card-shadow)"/>
+  <rect x="50" y="146" width="3.5" height="68" rx="1.75" fill="#292524"/>
+  <circle cx="70" cy="153" r="4.5" fill="none" stroke="#292524" stroke-width="1.4"/>
+  <path d="M 63 164 C 63 160 77 160 77 164" fill="none" stroke="#292524" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="86" y="159" class="card-title">Workforce &amp; Quorum</text>
+  <text x="63" y="182" class="card-sub">Maya Lin · Finance Ops requester</text>
+  <text x="63" y="198" class="card-sub">Marcus Chen · Manager approver</text>
+  <text x="63" y="214" class="card-sub">Priya Nair + SRE/CISO · Security</text>
+
+  <!-- Card 1.2: Access & Lab Router -->
+  <rect x="44" y="252" width="216" height="92" rx="10" fill="#ffffff" stroke="#292524" stroke-width="1.4" filter="url(#card-shadow)"/>
+  <rect x="50" y="264" width="3.5" height="68" rx="1.75" fill="#292524"/>
+  <path d="M 70 264 L 77 267 V 273 C 77 277.5 70 280 70 280 C 70 280 63 277.5 63 273 V 267 Z" fill="none" stroke="#292524" stroke-width="1.4" stroke-linejoin="round"/>
+  <text x="86" y="276" class="card-title">Access &amp; Lab Router</text>
+  <text x="63" y="298" class="card-sub">Identity pass + Turnstile lease</text>
+  <text x="63" y="314" class="card-sub">Mints short-lived ES256 router JWT</text>
+  <text x="63" y="330" class="card-sub">Forwards RP ID via x-forwarded-host</text>
+
+  <!-- Card 1.3: Identity & SRE Console -->
+  <rect x="44" y="370" width="216" height="106" rx="10" fill="#ffffff" stroke="#292524" stroke-width="1.4" filter="url(#card-shadow)"/>
+  <rect x="50" y="382" width="3.5" height="82" rx="1.75" fill="#292524"/>
+  <rect x="63" y="383" width="14" height="11" rx="2.5" fill="none" stroke="#292524" stroke-width="1.4"/>
+  <line x1="66" y1="388" x2="74" y2="388" stroke="#292524" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="86" y="393" class="card-title">Identity &amp; SRE Console</text>
+  <text x="63" y="415" class="card-sub">JIT request &amp; approval workspace</text>
+  <text x="63" y="431" class="card-sub">WebAuthn passkey ceremony UI</text>
+  <text x="63" y="447" class="card-sub">CAEP logout &amp; R2 WORM probe</text>
+  <text x="63" y="463" class="mono-tag">Pages SPA · Guided &amp; Self-drive</text>
+
+  <!-- ==================== ZONE 2: IDENTITY & PAM CORE ==================== -->
+  <rect x="358" y="96" width="270" height="338" rx="14" fill="#f5f4ee" stroke="#d6d3d1" stroke-width="1.3"/>
+  <text x="374" y="118" class="zone-label">IDENTITY &amp; PAM CORE (CLOUD RUN)</text>
+
+  <!-- Card 2.1: SCIM & OPA/Rego SoD -->
+  <rect x="372" y="134" width="242" height="84" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="378" y="146" width="3.5" height="60" rx="1.75" fill="#1e3a5f"/>
+  <rect x="389" y="154" width="11" height="9" rx="1.5" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <path d="M 391.5 154 V 151 A 3 3 0 0 1 397.5 151 V 154" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <text x="408" y="159" class="card-title">SCIM 2.0 &amp; OPA SoD</text>
+  <text x="389" y="182" class="card-sub">JML lifecycle &amp; SOD-FIN-001</text>
+  <text x="389" y="198" class="card-sub">Blocks standing admin &amp; self-approval</text>
+
+  <!-- Card 2.2: 15m JIT PAM Broker -->
+  <rect x="372" y="238" width="242" height="84" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="378" y="250" width="3.5" height="60" rx="1.75" fill="#1e3a5f"/>
+  <circle cx="394" cy="257" r="5.5" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <path d="M 394 254 V 257.5 L 396.5 259" fill="none" stroke="#1e3a5f" stroke-width="1.3" stroke-linecap="round"/>
+  <text x="408" y="262" class="card-title">15m JIT PAM Broker</text>
+  <text x="389" y="285" class="card-sub">Issues 900s ES256 JIT elevation</text>
+  <text x="389" y="301" class="card-sub">Fires CAEP session-revoked SETs</text>
+
+  <!-- Card 2.3: 2-of-2 FIDO2 Verifier -->
+  <rect x="372" y="340" width="242" height="80" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="378" y="352" width="3.5" height="56" rx="1.75" fill="#1e3a5f"/>
+  <circle cx="394.5" cy="359.5" r="5.5" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <path d="M 392 359.5 L 394 361.5 L 397.5 357.5" fill="none" stroke="#1e3a5f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="408" y="364" class="card-title">2-of-2 FIDO2 Verifier</text>
+  <text x="389" y="387" class="card-sub">Co-signs SRE + CISO passkeys</text>
+  <text x="389" y="403" class="card-sub">Unlocks warm-standby failover</text>
+
+  <!-- Security Invariants Callout under Zone 2 -->
+  <rect x="358" y="458" width="270" height="90" rx="10" fill="#fef2f2" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="374" y="479" class="invariant-label">SECURITY INVARIANTS</text>
+  <text x="374" y="499" class="invariant-text">• Self-approval blocked (403 SOD-FIN-001)</text>
+  <text x="374" y="517" class="invariant-text">• CAEP SET kills DE replay (spares SG)</text>
+  <text x="374" y="535" class="invariant-text">• Unilateral break-glass denied (403)</text>
+
+  <!-- ==================== ZONE 3: PROTECTED TARGETS ==================== -->
+  <rect x="708" y="96" width="244" height="294" rx="14" fill="#f5f4ee" stroke="#e7e5e4" stroke-width="1.2"/>
+  <text x="724" y="118" class="zone-label">PROTECTED TARGETS</text>
+
+  <!-- Card 3.1: FinCore Treasury ERP -->
+  <rect x="722" y="134" width="216" height="96" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="728" y="146" width="3.5" height="72" rx="1.75" fill="#1e3a5f"/>
+  <rect x="739" y="153" width="12" height="10" rx="2" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+  <line x1="742" y1="158" x2="748" y2="158" stroke="#1e3a5f" stroke-width="1.3" stroke-linecap="round"/>
+  <text x="758" y="159" class="card-title">FinCore Treasury ERP</text>
+  <text x="739" y="182" class="card-sub">IAM-locked to PAM broker only</text>
+  <text x="739" y="198" class="card-sub">Verifies JIT JWT via KMS JWKS</text>
+  <text x="739" y="214" class="mono-tag">Checks geo &amp; CAEP revocation</text>
+
+  <!-- Card 3.2: Cloudflare R2 WORM -->
+  <rect x="722" y="264" width="216" height="106" rx="10" fill="#ffffff" stroke="#57534e" stroke-width="1.4" stroke-dasharray="5 3" filter="url(#card-shadow)"/>
+  <rect x="739" y="281" width="11" height="9" rx="1.5" fill="none" stroke="#57534e" stroke-width="1.4"/>
+  <path d="M 741.5 281 V 278 A 3 3 0 0 1 747.5 278 V 281" fill="none" stroke="#57534e" stroke-width="1.4"/>
+  <text x="758" y="288" class="card-title">Cloudflare R2 WORM</text>
+  <text x="739" y="311" class="card-sub">COMPLIANCE Object Lock bucket</text>
+  <text x="739" y="327" class="card-sub">Rejects delete probes (403)</text>
+  <text x="739" y="343" class="mono-tag">Golden snapshot RPO: 0 min</text>
+
+  <!-- ==================== ZONE 4: KEYS, STATE & TELEMETRY ==================== -->
+  <rect x="1032" y="96" width="220" height="452" rx="14" fill="#f5f4ee" stroke="#e7e5e4" stroke-width="1.2"/>
+  <text x="1048" y="118" class="zone-label">KEYS, STATE &amp; TELEMETRY</text>
+
+  <!-- Card 4.1: Cloud KMS -->
+  <rect x="1046" y="134" width="192" height="96" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="1052" y="146" width="3.5" height="72" rx="1.75" fill="#b45309"/>
+  <circle cx="1068" cy="154" r="3.5" fill="none" stroke="#b45309" stroke-width="1.4"/>
+  <path d="M 1071.5 154 H 1079 V 157.5 M 1076 154 V 156.5" fill="none" stroke="#b45309" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="1086" y="159" class="card-title">Cloud KMS (ES256)</text>
+  <text x="1064" y="182" class="card-sub">Signs 15m JIT elevation JWTs</text>
+  <text x="1064" y="198" class="card-sub">Signs CAEP revoke SETs</text>
+  <text x="1064" y="214" class="mono-tag">Public JWKS verification</text>
+
+  <!-- Card 4.2: Firestore State -->
+  <rect x="1046" y="264" width="192" height="96" rx="10" fill="#ffffff" stroke="#292524" stroke-width="1.4" filter="url(#card-shadow)"/>
+  <rect x="1052" y="276" width="3.5" height="72" rx="1.75" fill="#292524"/>
+  <rect x="1064" y="277" width="13" height="11" rx="2" fill="none" stroke="#292524" stroke-width="1.3"/>
+  <line x1="1064" y1="281.5" x2="1077" y2="281.5" stroke="#292524" stroke-width="1.2"/>
+  <text x="1084" y="288" class="card-title">Firestore Native</text>
+  <text x="1064" y="311" class="card-sub">JIT requests &amp; audit events</text>
+  <text x="1064" y="327" class="card-sub">2-of-2 WebAuthn challenge state</text>
+  <text x="1064" y="343" class="mono-tag">1h session TTL</text>
+
+  <!-- Card 4.3: Grafana Cloud -->
+  <rect x="1046" y="394" width="192" height="92" rx="10" fill="#ffffff" stroke="#57534e" stroke-width="1.4" stroke-dasharray="5 3" filter="url(#card-shadow)"/>
+  <path d="M 1060 414 H 1064 L 1066.5 408 L 1069.5 419 L 1072 414 H 1075" fill="none" stroke="#57534e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1081" y="418" class="card-title">Grafana Cloud</text>
+  <text x="1060" y="441" class="card-sub">Tempo Service Map &amp; spans</text>
+  <text x="1060" y="457" class="card-sub">JIT, CAEP &amp; FIDO2 telemetry</text>
+
+  <!-- ==================== CONNECTORS & PILLS (ZERO CROSSINGS) ==================== -->
+  <!-- 1. User -> Access -> SPA -->
+  <path d="M 152 226 L 152 248" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 152 344 L 152 366" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 2. SPA -> SCIM & SoD (y=380 -> 176 in gutter 1->2) -->
+  <path d="M 260 380 L 306 380 Q 316 380 316 370 L 316 186 Q 316 176 326 176 L 368 176" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="274" y="268" width="84" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="316" y="281.5" text-anchor="middle" class="pill-text">JIT &amp; SoD</text>
+
+  <!-- 3. SPA -> FIDO2 Verifier (y=402 -> 380) -->
+  <path d="M 260 402 L 368 402" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="276" y="392" width="80" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="316" y="405.5" text-anchor="middle" class="pill-text">FIDO2 Co-Sign</text>
+
+  <!-- 4. SCIM/SoD -> 15m JIT Broker (vertical inside Zone 2) -->
+  <path d="M 493 218 L 493 234" fill="none" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 5. 15m JIT Broker -> FinCore ERP (y=260 -> 182 in gutter 2->3) -->
+  <path d="M 614 260 L 658 260 Q 668 260 668 250 L 668 192 Q 668 182 678 182 L 718 182" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="628" y="212" width="80" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="668" y="225.5" text-anchor="middle" class="pill-text">15m JIT JWT</text>
+
+  <!-- 6. Core -> R2 WORM Delete Probe (y=316) -->
+  <path d="M 614 316 L 718 316" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="626" y="306" width="84" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="668" y="319.5" text-anchor="middle" class="pill-text">Delete Probe</text>
+
+  <!-- 7. FinCore ERP -> Cloud KMS (Monotonic Y: 182) -->
+  <path d="M 938 182 L 1042 182" fill="none" stroke="#b45309" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <rect x="948" y="172" width="88" height="20" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.1"/>
+  <text x="992" y="185.5" text-anchor="middle" class="pill-amber">ES256 JWKS</text>
+
+  <!-- 8. Core / Targets -> Firestore (Monotonic Y: 392 -> 312? Wait: route from Zone 2/3 below R2 at y=392 -> 312) -->
+  <path d="M 628 408 L 982 408 Q 992 408 992 398 L 992 322 Q 992 312 1002 312 L 1042 312" fill="none" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="780" y="398" width="96" height="20" rx="10" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="828" y="411.5" text-anchor="middle" class="pill-text">State &amp; Audit</text>
+
+  <!-- 9. Core -> Grafana Cloud (Monotonic Y: 446 -> 446) -->
+  <path d="M 628 446 L 1042 446" fill="none" stroke="#78716c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-muted)"/>
+  <rect x="795" y="436" width="70" height="20" rx="10" fill="#faf9f5" stroke="#d6d3d1" stroke-width="1.1"/>
+  <text x="830" y="449.5" text-anchor="middle" class="pill-muted">OTLP</text>
+
+  <!-- ==================== FOOTER LEGEND ==================== -->
+  <line x1="28" y1="572" x2="1252" y2="572" stroke="#e7e5e4" stroke-width="1"/>
+
+  <rect x="32" y="586" width="16" height="12" rx="3" fill="#ffffff" stroke="#292524" stroke-width="1.4"/>
+  <text x="56" y="596" class="legend">Solid border: built for this workbench</text>
+
+  <rect x="292" y="586" width="16" height="12" rx="3" fill="#ffffff" stroke="#57534e" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <text x="316" y="596" class="legend">Dashed border: shared / external service</text>
+
+  <line x1="582" y1="592" x2="612" y2="592" stroke="#44403c" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="620" y="596" class="legend">Signed control &amp; policy flow</text>
+
+  <line x1="826" y1="592" x2="856" y2="592" stroke="#78716c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-muted)"/>
+  <text x="864" y="596" class="legend">OTLP traces &amp; telemetry</text>
+
+  <rect x="1096" y="586" width="12" height="12" rx="2" fill="#fef2f2" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="1116" y="596" class="legend">Fail-closed invariants</text>
+</svg>
