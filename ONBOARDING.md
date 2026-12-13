@@ -130,6 +130,7 @@ lab repo                ci.yml / deploy.yml / diagram-check.yml = thin callers o
 1. Infra: add the entry to `workbenches.json`, merge, apply foundation and edge-access.
 2. Lab repo: copy the three workflow callers from an existing workbench, set repo secrets, apply `infra/terraform`, merge to deploy.
 3. Hub: add the catalog entry (with `status: 'coming-next'` until verified) and an empty `CLOUD_RUN_ORIGIN_<ID>`; the router derives `/api/<id>` and `https://<repo>.pages.dev` from the entry. Set the origin after the first Cloud Run deploy, then flip the status to `live`.
+4. **Adding a Cloud Run service to an existing workbench**: apply `infra/terraform` **before** merging a pipeline (`deploy.yml`) change that adds the service, or the CI deploy fails with `PERMISSION_DENIED` (`run.services.get`) because the service and its `roles/run.developer` binding do not exist yet.
 
 ---
 
