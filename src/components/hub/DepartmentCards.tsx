@@ -199,7 +199,7 @@ export const DepartmentCarousel: React.FC<{ ids: WorkbenchId[] }> = ({ ids }) =>
       <div className="hub-glance-head">
         <div>
           <h2 id="hub-glance-title">The company at a glance</h2>
-          <p>Five departments. Slide through, then open one in the lab.</p>
+          <p>{ids.length} departments. Slide through, then open one in the lab.</p>
         </div>
         <div className="hub-arrows">
           <button type="button" aria-label="Previous department" disabled={cur === 0} onClick={() => go(cur - 1)}>
