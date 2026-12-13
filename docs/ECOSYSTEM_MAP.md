@@ -20,6 +20,7 @@ Each Model 1 lab repository owns its full vertical slice: Seat UI (`@c2pig/lab-s
 | **`c2pig/0trust-lab-grc-compliance`** | `https://lab.0trust.dev/grc-compliance` | **D** (2-Seat Drift ↔ Auditor) | `lab8:grc:` | [`docs/labs/grc-compliance.md`](labs/grc-compliance.md) · `0trust-lab-grc-compliance/docs/ARCHITECTURE.md` |
 | **`c2pig/0trust-lab-resilience-tabletop`** | `https://lab.0trust.dev/resilience-tabletop` | **B** (2-Seat War Room) | `lab9:resilience:` | [`docs/labs/resilience-tabletop.md`](labs/resilience-tabletop.md) · `0trust-lab-resilience-tabletop/docs/ARCHITECTURE.md` |
 | **`c2pig/0trust-lab-template`** *(Template)* | `is_template: true` | **Starter** (2-Seat) | `lab-template:state:` | [`ONBOARDING.md`](../ONBOARDING.md) · `0trust-lab-template/docs/ARCHITECTURE.md` |
+| **`c2pig/0trust-ai-secops`** *(Workbench 6)* | `https://lab.0trust.dev/ai-secops` | **A + B + C** (Chat Desk + Guards) | `lab:ai-secops:` | `0trust-ai-secops/docs/ARCHITECTURE.md` |
 
 ---
 
