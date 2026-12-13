@@ -159,6 +159,7 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBackHome }
   const [activeSeat, setActiveSeat] = useState<'ops' | 'sec' | 'ciso'>('sec');
   const [selectedSignal, setSelectedSignal] = useState<DemoSignalRow | null>(null);
   const [approvalState, setApprovalState] = useState<'warn' | 'allowed' | 'blocked'>('warn');
+  const [demoMode, setDemoMode] = useState<'guided' | 'self-drive'>('self-drive');
 
   return (
     <main className="page-container">
@@ -320,6 +321,19 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBackHome }
               <button type="button" className="btn btn-danger">
                 Revoke Session
               </button>
+              <div className="ds-segmented" role="group" aria-label="Lab mode preview">
+                {(['guided', 'self-drive'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={demoMode === m}
+                    className={`ds-segmented-btn ${demoMode === m ? 'is-active' : ''}`}
+                    onClick={() => setDemoMode(m)}
+                  >
+                    {m === 'guided' ? 'Guided' : 'Self-drive'}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </SurfaceCard>

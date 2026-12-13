@@ -45,14 +45,25 @@ export {
   ApprovalDecisionCard,
   CodeProofBlock,
   InspectionDrawer,
+  LocatedStepBanner,
+  SegmentedControl,
+  SelfDriveMissionStrip,
   StatusBadge,
-  SurfaceCard
+  SurfaceCard,
+  WorkbenchHeader
 } from './ds/index.js';
 export type {
   ApprovalDecisionCardProps,
   CodeProofBlockProps,
   InspectionDrawerProps,
+  LocatedStepBannerProps,
+  SegmentedControlProps,
+  SegmentedOption,
+  SelfDriveMission,
+  SelfDriveMissionStep,
+  SelfDriveMissionStripProps,
   StatusBadgeProps,
   StatusBadgeTone,
-  SurfaceCardProps
+  SurfaceCardProps,
+  WorkbenchHeaderProps
 } from './ds/index.js';

@@ -12,9 +12,13 @@ import {
   InspectionDrawer,
   LabBriefModal,
   LabLeaseGuard,
+  LocatedStepBanner,
   RoleSwitcherBar,
+  SegmentedControl,
+  SelfDriveMissionStrip,
   StatusBadge,
   SurfaceCard,
+  WorkbenchHeader,
   XRayTelemetryDrawer,
   fetchVerifiedUser
 } from '../dist/index.js';
@@ -209,5 +213,44 @@ describe('@c2pig/lab-shell', () => {
     assert.ok(dsHtml.includes('Card Title'));
     assert.ok(dsHtml.includes('ALLOWED'));
     assert.ok(dsHtml.includes('Checking lab bench availability'));
+
+    const wbHtml = renderToStaticMarkup(
+      React.createElement(
+        'div',
+        { className: 'wb-shell' },
+        React.createElement(WorkbenchHeader, {
+          title: 'SecOps · AI Analyst Agent',
+          actions: React.createElement(SegmentedControl, {
+            ariaLabel: 'Lab mode',
+            value: 'self-drive',
+            onChange: () => {},
+            options: [
+              { id: 'guided', label: 'Guided' },
+              { id: 'self-drive', label: 'Self-drive' }
+            ]
+          })
+        }),
+        React.createElement(SelfDriveMissionStrip, {
+          missions: [
+            {
+              id: 'm1',
+              name: 'M1 · Triage',
+              title: 'Triage mission',
+              steps: [{ id: 's1', label: 'Replay burst', who: 'Sam', where: 'Analyst Desk' }]
+            }
+          ],
+          earned: new Set(['s1'])
+        }),
+        React.createElement(LocatedStepBanner, {
+          from: 'Replay credential stuffing burst',
+          onBack: () => {}
+        })
+      )
+    );
+    assert.ok(wbHtml.includes('All Labs'));
+    assert.ok(wbHtml.includes('Self-drive'));
+    assert.ok(wbHtml.includes('Verified'));
+    assert.ok(wbHtml.includes('Showing where to do:'));
+    assert.ok(wbHtml.includes('Back to Guided'));
   });
 });
