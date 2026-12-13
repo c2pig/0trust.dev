@@ -11,6 +11,7 @@ import { createStateStore, type StateStore } from './stateStore.js';
 export interface BaseCloudRunEnv extends EdgeMiddlewareEnv {
   STATE_KV?: StateStore;
   LAB_SLUG?: string;
+  ROUTER_TOKEN_AUDIENCE?: string;
   LAB_ROUTER_SECRET?: string;
   ROUTER_JWKS_URL?: string;
   ROUTER_TOKEN_ISSUER?: string;
@@ -124,6 +125,7 @@ export function createBaseLabApp<TEnv extends BaseCloudRunEnv = BaseCloudRunEnv>
     ENVIRONMENT:
       process.env.ENVIRONMENT || (process.env.K_SERVICE ? 'production' : 'development'),
     LAB_SLUG: process.env.LAB_SLUG || options.labSlug,
+    ROUTER_TOKEN_AUDIENCE: process.env.ROUTER_TOKEN_AUDIENCE,
     LAB_ROUTER_SECRET: process.env.LAB_ROUTER_SECRET,
     ROUTER_JWKS_URL: process.env.ROUTER_JWKS_URL,
     ROUTER_TOKEN_ISSUER: process.env.ROUTER_TOKEN_ISSUER,
@@ -172,7 +174,7 @@ export function createBaseLabApp<TEnv extends BaseCloudRunEnv = BaseCloudRunEnv>
     if (mustEnforce) {
       const auth = await verifyRouterAuth({
         headers: c.req.raw.headers,
-        labSlug,
+        labSlug: baseEnv.ROUTER_TOKEN_AUDIENCE || options.labSlug,
         expectedSecret,
         jwksUrl: baseEnv.ROUTER_JWKS_URL,
         expectedIssuer: baseEnv.ROUTER_TOKEN_ISSUER
