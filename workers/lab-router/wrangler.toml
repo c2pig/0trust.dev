@@ -49,5 +49,5 @@ CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN = "https://zerotrust-lab-devsecops-cgiul
 CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS = "https://zerotrust-lab-sase-data-secops-cgiulaam4q-uc.a.run.app"
 # Left empty until the first Cloud Run deploy of 0trust-agent-federated-identity; Pages Functions fallback serves /api/agent-federated-identity/* meanwhile.
 CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY = "https://zerotrust-lab-agent-p2p-cgiulaam4q-uc.a.run.app"
-# Left empty until the first Cloud Run deploy of 0trust-ai-secops; Pages Functions fallback serves /api/ai-secops/* meanwhile.
-CLOUD_RUN_ORIGIN_AI_SECOPS = ""
+# Routes /api/ai-secops/* to the deployed Cloud Run service (zerotrust-lab-ai-secops).
+CLOUD_RUN_ORIGIN_AI_SECOPS = "https://zerotrust-lab-ai-secops-cgiulaam4q-uc.a.run.app"
