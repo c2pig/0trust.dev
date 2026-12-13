@@ -190,7 +190,7 @@ flowchart LR
 
 - Router (`workers/lab-router/src/securitySignals.ts`): one OTLP log record for each Turnstile lease outcome (`pass`, `fail`, `error` with a reason), each lease denial on an API call, and each use of the E2E service-token bypass. Token values, JWTs, cookies and client IPs are never logged; the token id is the Access client id.
 - E2E bypass rule: calls with the E2E service token must carry `X-CI-Run-Id` (the Playwright configs send `GITHUB_RUN_ID`). A bypass without a numeric run id is logged as `critical` (`e2e.outside_ci=true`); a run id from a network outside `E2E_EXPECTED_ASNS` (default 8075, GitHub-hosted runners) is a `warn`. The header is a tripwire beside the Access token, not authentication.
-- Sign-in feed: superseded by the telemetry collector below. `scripts/telemetry/signin-poller.mjs` stays as the shared normalizer (salted pseudonyms, no email, no IP) and as a manual `workflow_dispatch` fallback; its 15 minute schedule is removed.
+- Sign-in feed: superseded by the telemetry collector in `c2pig/managed-infrastructure` (`services/collector/`, which bundles its own copy of `signin-poller.mjs`); the legacy `signin-log-poller.yml` fallback in `0trust.dev` has been retired.
 
 ## Telemetry collector (J09 phase 3)
 
