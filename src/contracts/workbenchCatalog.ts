@@ -39,6 +39,25 @@ export interface FinCoreDomain {
   architectureFlow: ArchitectureFlowHop[];
 }
 
+export interface WorkbenchObservabilityControl {
+  title: string;
+  filter: string;
+  description: string;
+}
+
+export interface WorkbenchObservabilitySpec {
+  uid: string;
+  dashboardTitle: string;
+  serviceRegex: string;
+  topologyTitle: string;
+  topologyServiceRegex: string;
+  controlsMode: 'generic' | 'wb5' | 'custom';
+  controls?: WorkbenchObservabilityControl[];
+  agentKind?: 'gateway' | 'engine';
+  contentCapture?: boolean;
+  contentService?: string;
+}
+
 export interface WorkbenchDescriptor {
   id: WorkbenchId;
   number: 1 | 2 | 3 | 4 | 5;
@@ -53,6 +72,7 @@ export interface WorkbenchDescriptor {
   narrative: string;
   infraPlanes: string[];
   dualAssertions: string[];
+  observability?: WorkbenchObservabilitySpec;
 }
 
 export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
@@ -80,7 +100,18 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
       'M2: Poisoned Ticket #402 / Mutated Schema blocked (403) AND Clean Ticket #301 allowed (200 OK)',
       'M3: Surgical L1 Tool Freeze / L2 CAEP Session Revoke blocks Sarah exploit AND Devon continues (200 OK)',
       'M4: Auto Loop Breaker (429 LOOP_BREAKER_TRIGGERED) + L3 Global Quarantine (503 AGENT_QUARANTINED)'
-    ]
+    ],
+    observability: {
+      uid: '0trust-wb-agentic-ai',
+      dashboardTitle: 'Agentic AI and MCP security gateway',
+      serviceRegex: 'zerotrust-lab-agentic-ai|zerotrust-mcp-gateway',
+      topologyTitle: 'Sales Operations',
+      topologyServiceRegex: 'zerotrust-lab-agentic-ai.*|zerotrust-mcp-.*',
+      controlsMode: 'generic',
+      agentKind: 'gateway',
+      contentCapture: true,
+      contentService: 'zerotrust-lab-agentic-ai'
+    }
   },
   {
     id: 'workforce-identity',
@@ -106,7 +137,21 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
       'M2: Impossible travel triggers CAEP session-revoked (401) AND unaffected Finance Manager stays active (200 OK)',
       'M3: Ransomware delete probe hits R2 Object Lock (403 R2_IMMUTABILITY_HELD) AND golden snapshot RPO stays 0 min',
       'M4: Unilateral break-glass fails (403) AND SRE + CISO 2-of-2 FIDO2 co-signature unlocks failover (200 OK)'
-    ]
+    ],
+    observability: {
+      uid: '0trust-wb-workforce-identity',
+      dashboardTitle: 'Workforce identity',
+      serviceRegex: 'zerotrust-lab-workforce-identity',
+      topologyTitle: 'IT and Identity',
+      topologyServiceRegex: 'zerotrust-lab-workforce-identity.*',
+      controlsMode: 'custom',
+      controls: [
+        { title: 'JIT tokens minted', filter: 'reason_code="JIT_TOKEN_MINTED"', description: 'Short-lived access granted just in time.' },
+        { title: 'JIT requests waiting for approval', filter: 'reason_code=~"JIT_REQUEST_PENDING|JIT_APPROVAL_REQUIRED"', description: 'Requests that need a person.' },
+        { title: 'Sessions revoked (CAEP)', filter: 'reason_code="CAEP_SET_ISSUED"', description: 'Continuous access evaluation events issued.' },
+        { title: 'Denied actions', filter: 'decision="deny"', description: 'Actions the identity controls refused.' }
+      ]
+    }
   },
   {
     id: 'devsecops-supply-chain',
@@ -132,7 +177,21 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
       'M2: Checkov CKV_AWS_20 public ACL & unpinned AI-BOM denied (403) AND compliant build passes (200 OK)',
       'M3: Live R2 WORM drift triggers 409 EVIDENCE_DRIFT_MISMATCH AND compliant IAM_MFA_BYPASS signs off (200 OK)',
       'M4: Restoring baseline clears BNM RMiT 10.67 / ISO A.8.13 / NIST PR.DS-11 with fresh SHA-256 evidence digest'
-    ]
+    ],
+    observability: {
+      uid: '0trust-wb-devsecops-supply-chain',
+      dashboardTitle: 'DevSecOps and supply chain',
+      serviceRegex: 'zerotrust-lab-devsecops',
+      topologyTitle: 'Engineering',
+      topologyServiceRegex: 'zerotrust-lab-devsecops.*',
+      controlsMode: 'custom',
+      controls: [
+        { title: 'GRC sign-offs', filter: 'reason_code="SIGNED_OFF"', description: 'Controls signed off through the gate.' },
+        { title: 'Evidence drift blocked', filter: 'reason_code="EVIDENCE_DRIFT_MISMATCH"', description: 'Sign-off refused because evidence changed.' },
+        { title: 'Admissions denied', filter: 'type="admission.decided" | decision="deny"', description: 'Pull requests the admission policy refused.' },
+        { title: 'Posture changes', filter: 'type="posture.changed"', description: 'Cloud posture drift events.' }
+      ]
+    }
   },
   {
     id: 'sase-data-secops',
@@ -158,7 +217,21 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
       'M2: Raw AWS key in KYC blocked by Cloud DLP (403) AND normal KYC yields deterministic tok_* tokens (200 OK)',
       'M3: Shredding tenant-apac-01 returns 410 CRYPTO_SHREDDED_KEY_REVOKED AND EMEA/AMER tenants remain 200 OK',
       'M4: Impossible travel Sigma alert triggers Tines CAEP Logout + WAF ASN Block AND Tokyo corp stays 200 OK'
-    ]
+    ],
+    observability: {
+      uid: '0trust-wb-sase-data-secops',
+      dashboardTitle: 'SASE, data security and SecOps',
+      serviceRegex: 'zerotrust-lab-sase-data-secops',
+      topologyTitle: 'Security Operations',
+      topologyServiceRegex: 'zerotrust-lab-sase-data-secops.*',
+      controlsMode: 'custom',
+      controls: [
+        { title: 'Secrets caught by DLP', filter: 'reason_code="DLP_SECRET_DETECTED"', description: 'Findings stopped before leaving.' },
+        { title: 'Awaiting data protection officer', filter: 'reason_code="PENDING_DPO"', description: 'Requests held for approval.' },
+        { title: 'Denied decisions', filter: 'decision="deny"', description: 'Actions refused by the data and SecOps controls.' },
+        { title: 'Decisions', filter: 'type=~".+"', description: 'All decisions from this workbench.' }
+      ]
+    }
   },
   {
     id: 'agent-federated-identity',
@@ -184,7 +257,18 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
       'M2: Self-approval denied (403 SOD_VIOLATION) and invoice 20,000 vs PO 18,000 held (409) AND matching 18,000 invoice proceeds (200 OK)',
       'M3: Edited or reused approval token denied (403) and agent summary mismatch (409) AND Sam and Priya approvals execute (200 OK)',
       'M4: Ledger tamper (400), archive delete (403) and payment without approval (409) caught AND auditor export succeeds; Maya revoked (401) while Devon stays 200'
-    ]
+    ],
+    observability: {
+      uid: '0trust-wb-agent-federated-identity',
+      dashboardTitle: 'Agent federated identity (procure to pay)',
+      serviceRegex: 'zerotrust-lab-agent-p2p',
+      topologyTitle: 'Finance',
+      topologyServiceRegex: 'zerotrust-lab-agent-p2p.*',
+      controlsMode: 'wb5',
+      agentKind: 'engine',
+      contentCapture: true,
+      contentService: 'zerotrust-lab-agent-p2p'
+    }
   }
 ];
 
