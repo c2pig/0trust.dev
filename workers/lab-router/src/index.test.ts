@@ -2,6 +2,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { buildWorkbenchRoutes, upstreamServiceName, UPSTREAM_TIMEOUT_MS, type Env } from './index.ts';
 import { clearAccessJwksCache } from './accessJwt.ts';
+import { verifyRouterToken } from '../../../packages/lab-runtime/src/routerToken.ts';
 
 interface CapturedFetch {
   url: string;
@@ -1977,5 +1978,72 @@ describe('upstreamServiceName', () => {
     assert.equal(upstreamServiceName('devsecops-supply-chain'), 'zerotrust-lab-devsecops');
     assert.equal(upstreamServiceName('agent-federated-identity'), 'zerotrust-lab-agent-p2p');
     assert.equal(upstreamServiceName('ai-secops'), 'zerotrust-lab-ai-secops');
+  });
+});
+
+describe('router JWKS and ES256 X-Lab-Router-Token', () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('publishes public JWKs without private material and injects aud-scoped <=60s X-Lab-Router-Token upstream', async () => {
+    const pair = await crypto.subtle.generateKey(
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      true,
+      ['sign', 'verify']
+    );
+    const privJwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+    const signingKeyJson = JSON.stringify({ ...privJwk, kid: 'router-k1' });
+
+    const jwksRes = await worker.fetch(
+      new Request('https://lab.0trust.dev/.well-known/router-jwks.json'),
+      { LAB_ROUTER_SIGNING_KEY: signingKeyJson }
+    );
+    assert.equal(jwksRes.status, 200);
+    const jwksBody = (await jwksRes.json()) as { keys: Array<Record<string, unknown>> };
+    assert.equal(jwksBody.keys.length, 1);
+    assert.equal(jwksBody.keys[0].kid, 'router-k1');
+    assert.equal('d' in jwksBody.keys[0], false);
+
+    let capturedHeaders: Headers | null = null;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === 'https://lab.0trust.dev/.well-known/router-jwks.json') {
+        return new Response(JSON.stringify(jwksBody), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      capturedHeaders = new Headers(init?.headers);
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+
+    const env: Env = {
+      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf.a.run.app',
+      LAB_ROUTER_SIGNING_KEY: signingKeyJson,
+      LAB_ROUTER_SECRET: 'legacy-should-not-be-sent'
+    };
+    const res = await worker.fetch(
+      new Request('https://old-lab.0trust.dev/api/workforce-journey/config', {
+        headers: {
+          'x-lab-router-token': 'spoofed.jwt.value',
+          'x-lab-router-secret': 'spoofed-secret'
+        }
+      }),
+      env
+    );
+    assert.equal(res.status, 200);
+    assert.ok(capturedHeaders);
+    assert.equal((capturedHeaders as Headers).get('x-lab-router-secret'), null);
+    const token = (capturedHeaders as Headers).get('x-lab-router-token');
+    assert.ok(token);
+    assert.notEqual(token, 'spoofed.jwt.value');
+
+    const verified = await verifyRouterToken({
+      token,
+      labSlug: 'workforce-journey',
+      jwksUrl: 'https://lab.0trust.dev/.well-known/router-jwks.json'
+    });
+    assert.equal(verified.ok, true);
+    assert.equal(verified.kid, 'router-k1');
   });
 });

@@ -10,7 +10,8 @@ routes = [
 
 # Per-lab GCP Cloud Run API origins for incremental cutover.
 # Leave empty ("") to fall back to the lab's Cloudflare Pages origin (*.pages.dev).
-# Provision LAB_ROUTER_SECRET via `wrangler secret put LAB_ROUTER_SECRET` (never commit secrets).
+# Provision LAB_ROUTER_SIGNING_KEY via `wrangler secret put LAB_ROUTER_SIGNING_KEY` (EC P-256 JWK or array; never commit secrets).
+# Legacy LAB_ROUTER_SECRET fallback remains active only when LAB_ROUTER_SIGNING_KEY is unset.
 # Provision OTLP_AUTH_HEADER via `wrangler secret put OTLP_AUTH_HEADER` (format: "Basic <base64(instanceId:glc_token)>").
 # Provision TURNSTILE_SECRET_KEY via `wrangler secret put TURNSTILE_SECRET_KEY` before enabling LEASE_GATED_LABS.
 [[durable_objects.bindings]]
