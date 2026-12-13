@@ -67,7 +67,8 @@ export const HUB_TRACKS: HubTrack[] = [
     "blurb": "Letting AI act for people, within limits.",
     "workbenchIds": [
       "agentic-ai",
-      "agent-federated-identity"
+      "agent-federated-identity",
+      "ai-secops"
     ]
   },
   {
@@ -654,6 +655,118 @@ export const HUB_CONTENT: Record<WorkbenchId, HubContent> = {
             {
               "name": "Grafana Cloud",
               "detail": "Traces",
+              "external": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ai-secops": {
+    "department": "Security Operations AI",
+    "title": "Chat-first AI SecOps analyst",
+    "tags": [
+      "Cited triage",
+      "Injection defense",
+      "Human approval",
+      "Auditable chain"
+    ],
+    "summary": "An AI analyst can speed up incident triage, but attackers poison logs and LLMs hallucinate. Citations, read-only skills and human-signed playbooks keep response safe.",
+    "goal": "Let an AI SecOps specialist investigate alerts in chat while humans approve every containment run.",
+    "steps": [
+      "Replay an attack and ask what happened. Uncited claims are withheld.",
+      "Approve a containment plan as the on-call lead while read-only roles are refused.",
+      "Feed poisoned log headers and verify the agent never alters alert rules."
+    ],
+    "roles": [
+      "On-call lead",
+      "Auditor"
+    ],
+    "minutes": 10,
+    "flowShort": ["Triage", "Approve", "Audit"],
+    "flowRole": [0, 0, 1],
+    "flowExplain": [
+      "You replay recorded telemetry and chat with the specialist, which answers only from cited events.",
+      "You approve an exact containment plan so the orchestration workflow runs with a signed assertion.",
+      "An auditor checks the hash-chained trail linking alert, case, approval and workflow run."
+    ],
+    "roleExplain": [
+      "You investigate alerts in chat, inspect event citations, and sign off on reversible containment actions.",
+      "You hold read-only audit access. You cannot approve containment, and you verify the signed chain end to end."
+    ],
+    "rolesIntro": "You switch between the on-call security lead and an auditor to see AI triage, human sign-off and chain verification.",
+    "flow": [
+      "Agent triages",
+      "Lead approves",
+      "Auditor verifies"
+    ],
+    "forEngineers": "Read-only skill templates, citation validator, untrusted-data framing, single-use KMS approvals, asymmetric workflow signatures, and hash-chained ledger.",
+    "diagram": {
+      "summary": "The chat desk talks to a read-only skill server behind an egress gateway. Containment runs only after a human approves exact arguments.",
+      "columns": [
+        {
+          "label": "Browser and edge",
+          "nodes": [
+            {
+              "name": "Analyst chat desk and control plane",
+              "detail": "Web app"
+            },
+            {
+              "name": "Cloudflare Access",
+              "detail": "Sign-in and pass"
+            },
+            {
+              "name": "Router",
+              "detail": "Checks pass, traces call"
+            }
+          ]
+        },
+        {
+          "label": "Application",
+          "nodes": [
+            {
+              "name": "Agent runtime",
+              "detail": "Read and propose only",
+              "external": true
+            },
+            {
+              "name": "Skill server and guards",
+              "detail": "Citations and injection scan"
+            },
+            {
+              "name": "Approval service",
+              "detail": "Single-use human sign-off"
+            }
+          ]
+        },
+        {
+          "label": "Automation and keys",
+          "nodes": [
+            {
+              "name": "Workflow orchestration",
+              "detail": "Asymmetric signed runs",
+              "external": true
+            },
+            {
+              "name": "Cloud KMS",
+              "detail": "Signing keys"
+            }
+          ]
+        },
+        {
+          "label": "Records",
+          "nodes": [
+            {
+              "name": "Signed ledger",
+              "detail": "Hash-chained"
+            },
+            {
+              "name": "Immutable evidence",
+              "detail": "Merkle sealed"
+            },
+            {
+              "name": "Grafana Cloud",
+              "detail": "Service map and traces",
               "external": true
             }
           ]

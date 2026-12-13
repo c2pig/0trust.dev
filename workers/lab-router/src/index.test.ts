@@ -1917,7 +1917,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(legacyOnNewHost.status, 404);
       const body = (await legacyOnNewHost.json()) as { error: string; available_labs: string[] };
       assert.equal(body.error, 'LAB_ROUTE_NOT_FOUND');
-      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity', '/devsecops-supply-chain', '/sase-data-secops', '/agent-federated-identity']);
+      assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity', '/devsecops-supply-chain', '/sase-data-secops', '/agent-federated-identity', '/ai-secops']);
 
       captured = null;
       const newLabOnLegacyHost = await worker.fetch(
@@ -1955,14 +1955,16 @@ describe('workbench routes derived from the hub catalog', () => {
       CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: '',
       CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN: 'https://devsecops.run.app',
       CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase.run.app',
-      CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: 'https://agent-p2p.run.app'
+      CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: 'https://agent-p2p.run.app',
+      CLOUD_RUN_ORIGIN_AI_SECOPS: 'https://ai-secops.run.app'
     };
     assert.deepEqual(buildWorkbenchRoutes(env), [
       { slug: 'agentic-ai', apiPrefix: '/api/agentic-ai', pagesOrigin: 'https://0trust-agentic-ai-security.pages.dev', cloudRunOrigin: 'https://agentic-ai.run.app' },
       { slug: 'workforce-identity', apiPrefix: '/api/workforce-identity', pagesOrigin: 'https://0trust-workforce-identity.pages.dev', cloudRunOrigin: undefined },
       { slug: 'devsecops-supply-chain', apiPrefix: '/api/devsecops-supply-chain', pagesOrigin: 'https://0trust-devsecops-supply-chain.pages.dev', cloudRunOrigin: 'https://devsecops.run.app' },
       { slug: 'sase-data-secops', apiPrefix: '/api/sase-data-secops', pagesOrigin: 'https://0trust-sase-data-secops.pages.dev', cloudRunOrigin: 'https://sase.run.app' },
-      { slug: 'agent-federated-identity', apiPrefix: '/api/agent-federated-identity', pagesOrigin: 'https://0trust-agent-federated-identity.pages.dev', cloudRunOrigin: 'https://agent-p2p.run.app' }
+      { slug: 'agent-federated-identity', apiPrefix: '/api/agent-federated-identity', pagesOrigin: 'https://0trust-agent-federated-identity.pages.dev', cloudRunOrigin: 'https://agent-p2p.run.app' },
+      { slug: 'ai-secops', apiPrefix: '/api/ai-secops', pagesOrigin: 'https://0trust-ai-secops.pages.dev', cloudRunOrigin: 'https://ai-secops.run.app' }
     ]);
   });
 });
@@ -1974,5 +1976,6 @@ describe('upstreamServiceName', () => {
     assert.equal(upstreamServiceName('sase-data-secops'), 'zerotrust-lab-sase-data-secops');
     assert.equal(upstreamServiceName('devsecops-supply-chain'), 'zerotrust-lab-devsecops');
     assert.equal(upstreamServiceName('agent-federated-identity'), 'zerotrust-lab-agent-p2p');
+    assert.equal(upstreamServiceName('ai-secops'), 'zerotrust-lab-ai-secops');
   });
 });

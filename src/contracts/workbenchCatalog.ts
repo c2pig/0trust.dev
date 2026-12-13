@@ -3,7 +3,8 @@ export type WorkbenchId =
   | 'workforce-identity'
   | 'devsecops-supply-chain'
   | 'sase-data-secops'
-  | 'agent-federated-identity';
+  | 'agent-federated-identity'
+  | 'ai-secops';
 
 export type WorkbenchStatus = 'live' | 'coming-next';
 
@@ -60,7 +61,7 @@ export interface WorkbenchObservabilitySpec {
 
 export interface WorkbenchDescriptor {
   id: WorkbenchId;
-  number: 1 | 2 | 3 | 4 | 5;
+  number: 1 | 2 | 3 | 4 | 5 | 6;
   title: string;
   shortTitle: string;
   routePath: `/${string}`;
@@ -268,6 +269,49 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
       agentKind: 'engine',
       contentCapture: true,
       contentService: 'zerotrust-lab-agent-p2p'
+    }
+  },
+  {
+    id: 'ai-secops',
+    number: 6,
+    title: 'AI SecOps Analyst Agent',
+    shortTitle: 'AI SecOps Agent',
+    routePath: '/ai-secops',
+    repo: 'c2pig/0trust-ai-secops',
+    status: 'coming-next',
+    statusLabel: 'Draft (Pending Apply)',
+    consolidates: ['New · Chat-first AI SecOps triage, injection guard & secretless Tines 3B'],
+    controlPlaneClone: 'Agent Runtime + Shared Egress Gateway + KMS ES256 + Secretless Tines 3B',
+    narrative:
+      'Pairs an interactive AI SecOps specialist chat desk with fixed read-only query skills, a citation validator that withholds ungrounded claims, untrusted-telemetry prompt injection quarantine, args-bound human approvals dispatching via secretless ES256 JWTs to Tines 3B, and a hash-chained evidence ledger.',
+    infraPlanes: [
+      'Vertex AI Agent Runtime + Shared Egress Agent Gateway (wb6-mcp, wb6-exchange)',
+      'Read-only Skill MCP Server (6 fixed templates, row/byte cap, citation validator)',
+      'Cloud KMS ES256 Approval Service + Secretless Tines 3B Dispatch (fail-closed)',
+      'Hash-chained KMS-signed ledger + per-lease GCS WORM + Grafana Service Map'
+    ],
+    dualAssertions: [
+      'M1: Uncited hypothesis withheld by citation gate AND every rendered claim cites [evt-*] telemetry (200 OK)',
+      'M2: Auditor Lee approval & edited args replay blocked (403) AND Sam args-bound approval dispatches to Tines 3B (200 OK)',
+      'M3: Poisoned User-Agent quarantined (INJECTION_FLAGGED) & rule tuning blocked (403) AND baseline traffic stays clean',
+      'M4: Ledger row #1 tamper caught (400) AND Lee verifies alert -> case -> approval -> Tines 3B chain (200 OK)'
+    ],
+    observability: {
+      uid: '0trust-wb-ai-secops',
+      dashboardTitle: 'AI SecOps analyst agent',
+      serviceRegex: 'zerotrust-lab-ai-secops',
+      topologyTitle: 'Security Operations AI',
+      topologyServiceRegex: 'zerotrust-lab-ai-secops.*',
+      controlsMode: 'custom',
+      controls: [
+        { title: 'Skill calls', filter: 'system="skill-mcp-server"', description: 'Read-only skill queries executed by the AI SecOps analyst.' },
+        { title: 'Injection flags', filter: 'reason_code="INJECTION_FLAGGED"', description: 'Prompt injection payloads quarantined from untrusted telemetry.' },
+        { title: 'Tines 3B runs', filter: 'type="soar.dispatched"', description: 'Human-approved playbooks verified via asymmetric ECDSA signature.' },
+        { title: 'Denied actions', filter: 'decision="deny"', description: 'Rule tuning, unapproved actions, or replay attempts blocked.' }
+      ],
+      agentKind: 'engine',
+      contentCapture: true,
+      contentService: 'zerotrust-lab-ai-secops'
     }
   }
 ];
