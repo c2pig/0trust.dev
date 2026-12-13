@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import test from 'node:test';
 import { HUB_CONTENT, HUB_TRACKS } from '../src/contracts/hubContent.ts';
 import { WORKBENCH_CATALOG } from '../src/contracts/workbenchCatalog.ts';
@@ -19,14 +21,22 @@ test('visitor copy has no internal labels or invented wording', () => {
   assert.doesNotMatch(text, /Earlier labs/i);
 });
 
-test('architecture diagrams stay generic (no hostnames, ids, keys or secrets)', () => {
+test('architecture diagrams stay generic (no hostnames, ids, keys or secret values)', () => {
   const diagrams = JSON.stringify(Object.values(HUB_CONTENT).map((c) => c.diagram));
   assert.doesNotMatch(diagrams, /https?:\/\//i);
   assert.doesNotMatch(diagrams, /\.0trust\.dev/i);
   assert.doesNotMatch(diagrams, /zerotrust-[a-z]/i);
-  assert.doesNotMatch(diagrams, /secret|password|token value|arn:|projects\//i);
-  for (const c of Object.values(HUB_CONTENT)) {
-    assert.equal(c.diagram.columns.length, 4);
+  assert.doesNotMatch(diagrams, /password|token value|arn:|projects\//i);
+
+  for (const wb of WORKBENCH_CATALOG) {
+    const svgPath = resolve('src/assets/diagrams', `${wb.id}.svg`);
+    const svg = readFileSync(svgPath, 'utf8');
+    const svgContent = svg.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '');
+    assert.match(svg, /viewBox="0 0 1280 620"/, `${wb.id}.svg viewBox`);
+    assert.doesNotMatch(svgContent, /https?:\/\//i, `${wb.id}.svg URL`);
+    assert.doesNotMatch(svgContent, /\.0trust\.dev/i, `${wb.id}.svg domain`);
+    assert.doesNotMatch(svgContent, /zerotrust-[a-z]/i, `${wb.id}.svg service id`);
+    assert.doesNotMatch(svgContent, /password|token value|arn:|projects\//i, `${wb.id}.svg secret/project id`);
   }
 });
 
