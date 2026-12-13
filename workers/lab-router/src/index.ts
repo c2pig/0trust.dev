@@ -28,6 +28,10 @@ import {
 import { verifyTurnstileToken } from './turnstile.ts';
 import { type AccessJwtIdentity, verifyAccessJwt } from './accessJwt.ts';
 import { assessE2eBypass, exportSecurityEvent, turnstileOutcome } from './securitySignals.ts';
+import {
+  parseRouterSigningKeys,
+  signRouterToken
+} from '../../../packages/lab-runtime/src/routerToken.ts';
 
 export { LabLeaseDO };
 
@@ -44,6 +48,8 @@ export interface Env {
   CF_ACCESS_SERVICE_TOKEN_ID?: string;
   CF_ACCESS_SERVICE_TOKEN_SECRET?: string;
   LAB_ROUTER_SECRET?: string;
+  LAB_ROUTER_SIGNING_KEY?: string;
+  ROUTER_TOKEN_ISSUER?: string;
   OTLP_ENDPOINT?: string;
   OTLP_AUTH_HEADER?: string;
   // Comma separated ASNs the E2E token is expected to come from (default 8075, GitHub-hosted runners on Azure).
@@ -542,6 +548,21 @@ export default {
       });
     }
 
+    if (incomingUrl.pathname === '/.well-known/router-jwks.json') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
+      }
+      const rawKey = env.LAB_ROUTER_SIGNING_KEY?.trim();
+      const keys = rawKey ? parseRouterSigningKeys(rawKey).publicJwks : [];
+      return new Response(request.method === 'HEAD' ? null : JSON.stringify({ keys }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=300'
+        }
+      });
+    }
+
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
     const routes =
       routeSetForHost(incomingUrl.hostname) === 'workbench'
@@ -712,6 +733,7 @@ export default {
     const headers = new Headers(request.headers);
     headers.set('host', resolved.url.host);
     headers.delete('x-lab-router-secret');
+    headers.delete('x-lab-router-token');
     headers.delete('X-Lab-Lease-Id'); // never trust a client value; set below only for a granted lease
     if (grantedLeaseId) headers.set('X-Lab-Lease-Id', grantedLeaseId);
     headers.delete('X-Campus-User-Name');
@@ -759,9 +781,18 @@ export default {
 
     headers.delete('cf-access-client-id');
     headers.delete('cf-access-client-secret');
-    if (resolved.isCloudRun && env.LAB_ROUTER_SECRET) {
+    if (env.LAB_ROUTER_SIGNING_KEY?.trim()) {
+      const routerToken = await signRouterToken({
+        signingKeyRaw: env.LAB_ROUTER_SIGNING_KEY,
+        aud: resolved.route.slug,
+        iss: env.ROUTER_TOKEN_ISSUER,
+        ttlSeconds: 60
+      });
+      headers.set('x-lab-router-token', routerToken);
+    } else if (resolved.isCloudRun && env.LAB_ROUTER_SECRET) {
       headers.set('x-lab-router-secret', env.LAB_ROUTER_SECRET);
-    } else if (
+    }
+    if (
       !resolved.isCloudRun &&
       env.CF_ACCESS_SERVICE_TOKEN_ID &&
       env.CF_ACCESS_SERVICE_TOKEN_SECRET
