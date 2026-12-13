@@ -278,8 +278,8 @@ export const WORKBENCH_CATALOG: WorkbenchDescriptor[] = [
     shortTitle: 'AI SecOps Agent',
     routePath: '/ai-secops',
     repo: 'c2pig/0trust-ai-secops',
-    status: 'coming-next',
-    statusLabel: 'Draft (Pending Apply)',
+    status: 'live',
+    statusLabel: 'Live & Launchable',
     consolidates: ['New · Chat-first AI SecOps triage, injection guard & secretless Tines 3B'],
     controlPlaneClone: 'Agent Runtime + Shared Egress Gateway + KMS ES256 + Secretless Tines 3B',
     narrative:
