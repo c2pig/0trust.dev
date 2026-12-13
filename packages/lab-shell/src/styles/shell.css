@@ -1097,14 +1097,16 @@ pre,
   gap: 10px;
   flex-wrap: wrap;
   min-width: 0;
-  flex: 1 1 auto;
+  max-width: 100%;
+  flex: 1 1 200px;
 }
 
 .xray-drawer-header-right {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .xray-status-pill {
@@ -1283,12 +1285,21 @@ pre,
   .role-seat-btn {
     padding: 8px 8px;
     gap: 4px;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .role-seat-top {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .role-seat-identity {
+    min-width: 0;
+    width: 100%;
   }
 
   .role-seat-avatar {
@@ -2246,6 +2257,11 @@ pre,
   .wb-container {
     padding-left: 14px;
     padding-right: 14px;
+  }
+
+  .ds-segmented {
+    flex-wrap: wrap;
+    max-width: 100%;
   }
 
   .wb-mission-strip {
