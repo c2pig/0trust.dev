@@ -4,12 +4,11 @@ compatibility_date = "2024-11-01"
 workers_dev = false
 
 routes = [
-  { pattern = "lab.0trust.dev/*", zone_name = "0trust.dev" },
-  { pattern = "old-lab.0trust.dev/*", zone_name = "0trust.dev" }
+  { pattern = "lab.0trust.dev/*", zone_name = "0trust.dev" }
 ]
 
-# Per-lab GCP Cloud Run API origins for incremental cutover.
-# Leave empty ("") to fall back to the lab's Cloudflare Pages origin (*.pages.dev).
+# Per-workbench GCP Cloud Run API origins.
+# Leave empty ("") to fall back to the workbench's Cloudflare Pages origin (*.pages.dev).
 # Provision LAB_ROUTER_SIGNING_KEY via `wrangler secret put LAB_ROUTER_SIGNING_KEY` (EC P-256 JWK or array; never commit secrets).
 # Legacy LAB_ROUTER_SECRET fallback remains active only when LAB_ROUTER_SIGNING_KEY is unset.
 # Provision OTLP_AUTH_HEADER via `wrangler secret put OTLP_AUTH_HEADER` (format: "Basic <base64(instanceId:glc_token)>").
@@ -26,8 +25,8 @@ new_sqlite_classes = ["LabLeaseDO"]
 CF_ACCESS_TEAM_DOMAIN = "c2pig.cloudflareaccess.com"
 CF_ACCESS_AUD = "c13aa6cb71cf869f57a4d4419f45eec352b3cab2d5b7de901d77a3b1d8ac34ea"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGVF1oWC5CsFWn-J"
-# Comma-separated lab slugs (or "all") requiring Turnstile + 10-minute single-session lease.
-# Active across all 9 standalone labs (TURNSTILE_SECRET_KEY provisioned on 0trust-lab-router).
+# Comma-separated workbench slugs (or "all") requiring Turnstile + 10-minute single-session lease.
+# Active across all workbenches (TURNSTILE_SECRET_KEY provisioned on 0trust-lab-router).
 LEASE_GATED_LABS = "all"
 # Access service token for automated E2E tests (client id only, not a secret): a verified JWT from it skips the lease.
 E2E_SERVICE_TOKEN_CLIENT_ID = "5796cf65959479c10d49bd93d2fbe833.access"
@@ -35,15 +34,6 @@ LEASE_DURATION_SECONDS = "600"
 LEASE_MAX_CALLS = "25"
 LEASE_DAILY_MAX_CALLS = "200"
 OTLP_ENDPOINT = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"
-CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY = "https://zerotrust-lab-workforce-journey-cgiulaam4q-uc.a.run.app"
-CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION = "https://zerotrust-lab-agentic-transaction-cgiulaam4q-uc.a.run.app"
-CLOUD_RUN_ORIGIN_DATA_BYOK = "https://zerotrust-lab-data-byok-cgiulaam4q-uc.a.run.app"
-CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP = "https://zerotrust-lab-resilience-tabletop-cgiulaam4q-uc.a.run.app"
-CLOUD_RUN_ORIGIN_SECOPS_RESILIENCE = "https://zerotrust-lab-secops-resilience-cgiulaam4q-uc.a.run.app"
-CLOUD_RUN_ORIGIN_DEVSECOPS_GATEKEEPER = "https://zerotrust-lab-devsecops-gatekeeper-cgiulaam4q-uc.a.run.app"
-CLOUD_RUN_ORIGIN_SASE_TUNNEL = "https://zerotrust-lab-sase-tunnel-cgiulaam4q-uc.a.run.app"
-CLOUD_RUN_ORIGIN_SECOPS_SOAR = "https://zerotrust-lab-secops-soar-cgiulaam4q-uc.a.run.app"
-CLOUD_RUN_ORIGIN_GRC_COMPLIANCE = "https://zerotrust-lab-grc-compliance-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_AGENTIC_AI = "https://zerotrust-lab-agentic-ai-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY = "https://zerotrust-lab-workforce-identity-cgiulaam4q-uc.a.run.app"
 CLOUD_RUN_ORIGIN_DEVSECOPS_SUPPLY_CHAIN = "https://zerotrust-lab-devsecops-cgiulaam4q-uc.a.run.app"

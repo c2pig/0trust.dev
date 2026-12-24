@@ -3,8 +3,7 @@
  * CI guard for the lab host migration.
  *
  * - `new-lab` and `new.0trust.dev` must not appear anywhere (those hosts were deleted).
- * - `old-lab` may appear only in the allow-listed files below: the host registry, the router route and its
- *   tests, the DNS record, the legacy lab manifests, and docs.
+ * - `old-lab` was retired with the legacy labs; it may remain only in docs and the published @c2pig packages.
  *
  * Usage: node scripts/check-stray-hosts.mjs
  */
@@ -19,16 +18,9 @@ const SELF = new Set(['scripts/check-stray-hosts.mjs', '.github/workflows/reusab
 
 const OLD_LAB_ALLOWED = [
   /^scripts\/check-stray-hosts\.mjs$/,
-  /^src\/contracts\/hosts\.ts$/,
-  /^src\/contracts\/labManifest\.ts$/,
   /^packages\/lab-contracts\/(src|tests)\//,
   /^packages\/lab-runtime\/src\/origin\.ts$/,
-  /^workers\/lab-router\/wrangler\.toml$/,
-  /^workers\/lab-router\/src\/index\.test\.ts$/,
-  /^tests\/routeUtils\.test\.ts$/,
-  /^infra\/terraform\/main\.tf$/,
-  /^docs\//,
-  /^CLAUDE\.md$/
+  /^docs\//
 ];
 
 const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })

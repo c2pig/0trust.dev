@@ -55,7 +55,7 @@ const TYPOGRAPHY_TOKENS: TypographySpec[] = [
   { token: '--text-lg', size: '17.5px', previous: '16px', weight: 700, usage: 'Drawer titles, brand mark', sample: 'Inspection Drawer' },
   { token: '--text-md', size: '16.5px', previous: '15px', weight: 700, usage: 'Card titles, hero lead', sample: 'SurfaceCard Header' },
   { token: '--text-base', size: '15.5px', previous: '14px', weight: 400, usage: 'Body default, table cells', sample: 'Default workbench body copy at +10% scale.' },
-  { token: '--text-sm', size: '13.5px', previous: '12.5px', weight: 500, usage: 'Nav links, buttons, code proofs', sample: 'GET /api/workforce-journey/config · 200 OK', mono: true },
+  { token: '--text-sm', size: '13.5px', previous: '12.5px', weight: 500, usage: 'Nav links, buttons, code proofs', sample: 'GET /api/workforce-identity/config · 200 OK', mono: true },
   { token: '--text-xs', size: '12.5px', previous: '11.5px', weight: 600, usage: 'StatusBadge, table headers, timestamps', sample: '2026-12-03T22:40:00Z · 14ms', mono: true },
   { token: '--text-2xs', size: '11.5px', previous: '10.5px', weight: 600, usage: 'Code language tags, compact pills', sample: 'JSON · TABULAR', mono: true }
 ];
@@ -123,7 +123,7 @@ const DEMO_SIGNALS: DemoSignalRow[] = [
       {
         decision: 'HOLD',
         reason: 'cosign_bundle_pending_rekor_inclusion',
-        repo: 'c2pig/0trust-lab-devsecops-gatekeeper'
+        repo: 'c2pig/0trust-devsecops-supply-chain'
       },
       null,
       2

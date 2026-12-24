@@ -1,22 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectRouteFromLocation, INTERNAL_ROUTES } from '../src/routeUtils.ts';
+import { detectRouteFromLocation } from '../src/routeUtils.ts';
 
-describe('routeUtils (Wave 3 canonical routes)', () => {
-  it('registers home, labs, design-system, and workbench-hub as internal routes', () => {
-    assert.equal(INTERNAL_ROUTES.has('home'), true);
-    assert.equal(INTERNAL_ROUTES.has('labs'), true);
-    assert.equal(INTERNAL_ROUTES.has('design-system'), true);
-    assert.equal(INTERNAL_ROUTES.has('workbench-hub'), true);
-  });
-
-  it('routes old-lab.0trust.dev/ to labs', () => {
-    assert.equal(
-      detectRouteFromLocation({ hostname: 'old-lab.0trust.dev', pathname: '/', search: '', hash: '' }),
-      'labs'
-    );
-  });
-
+describe('routeUtils', () => {
   it('routes lab.0trust.dev/ to the workbench hub', () => {
     assert.equal(
       detectRouteFromLocation({
@@ -49,33 +35,13 @@ describe('routeUtils (Wave 3 canonical routes)', () => {
     }
   });
 
-  it('resolves standalone lab slugs, design-system, and home', () => {
-    assert.equal(
-      detectRouteFromLocation({
-        hostname: '0trust.dev',
-        pathname: '/workforce-journey',
-        search: '',
-        hash: ''
-      }),
-      'workforce-journey'
-    );
-    assert.equal(
-      detectRouteFromLocation({
-        hostname: '0trust.dev',
-        pathname: '/design-system',
-        search: '',
-        hash: ''
-      }),
-      'design-system'
-    );
-    assert.equal(
-      detectRouteFromLocation({
-        hostname: '0trust.dev',
-        pathname: '/',
-        search: '',
-        hash: ''
-      }),
-      'home'
-    );
+  it('resolves design-system and home, and sends retired lab paths home', () => {
+    for (const [pathname, route] of [
+      ['/design-system', 'design-system'],
+      ['/', 'home'],
+      ['/workforce-journey', 'home']
+    ]) {
+      assert.equal(detectRouteFromLocation({ hostname: '0trust.dev', pathname, search: '', hash: '' }), route);
+    }
   });
 });

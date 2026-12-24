@@ -32,7 +32,7 @@ flowchart LR
 
 1. **No Spec, No Code**: The `engineer` must not start modifying `src/`, `functions/`, or `infra/` until both the `product-owner` Sprint Spec and `security-architect` Contract Spec are complete.
 2. **Least Privilege**: Only `engineer` has write and shell execution permissions. `product-owner`, `security-architect`, and `reviewer` are strictly read-only.
-3. **Diagram Sync Gate**: Any PR touching `src/`, `functions/`, `infra/`, or `.github/workflows/` **must** update `docs/ARCHITECTURE.md` (and `docs/labs/*.md` / `README.md` as applicable) per [`AGENTS.md`](../AGENTS.md) and [`.github/workflows/diagram-check.yml`](../.github/workflows/diagram-check.yml).
+3. **Diagram Sync Gate**: Any PR touching `src/`, `functions/`, `infra/`, or `.github/workflows/` **must** update `docs/ARCHITECTURE.md` (and `README.md` as applicable) per [`AGENTS.md`](../AGENTS.md) and [`.github/workflows/diagram-check.yml`](../.github/workflows/diagram-check.yml).
 4. **Bounded Revision Loop**: Cap `engineer` ↔ `reviewer` revision cycles at **3 iterations**. If unresolved after 3 cycles, escalate the open blockers to the human owner.
 5. **Cross-Repo Contract Fidelity**: `security-architect` reads sibling repositories (`../cross-cloud-agent-identity`, `../iam-demo`, `../agent-governance`, `../now-erp-overlay-app`, `../managed-infrastructure`) so `src/contracts/ecosystemContracts.ts` mirrors real schemas and policies rather than invented mock data.
 

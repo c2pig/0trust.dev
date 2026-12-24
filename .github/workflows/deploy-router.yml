@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - 'workers/lab-router/**'
-      - 'src/contracts/labManifest.ts'
+      - 'src/contracts/hosts.ts'
       - 'src/contracts/workbenchCatalog.ts'
       - 'functions/api/_telemetry.ts'
       - '.github/workflows/deploy-router.yml'

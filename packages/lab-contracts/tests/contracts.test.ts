@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it, afterEach } from 'node:test';
 import {
-  LIVE_LAB_MANIFESTS as HUB_MANIFESTS,
-  isLabPublic as hubIsLabPublic,
-  resolveLabTargetUrl as hubResolveLabTargetUrl
-} from '../../../src/contracts/labManifest.ts';
-import {
   LIVE_LAB_MANIFESTS,
   PILLAR_REPOSITORIES,
   MCP_POLICY_CONTRACTS,
@@ -26,8 +21,7 @@ describe('@c2pig/lab-contracts', () => {
     }
   });
 
-  it('stays in exact parity with hub src/contracts/labManifest.ts', () => {
-    assert.deepEqual(LIVE_LAB_MANIFESTS, HUB_MANIFESTS);
+  it('lists the nine published lab manifests', () => {
     assert.equal(Object.keys(LIVE_LAB_MANIFESTS).length, 9);
   });
 
@@ -35,7 +29,6 @@ describe('@c2pig/lab-contracts', () => {
     assert.equal(isLabPublic({}), true);
     assert.equal(isLabPublic({ visibility: 'public' }), true);
     assert.equal(isLabPublic({ visibility: 'private' }), false);
-    assert.equal(hubIsLabPublic({ visibility: 'private' }), false);
 
     const soar = getLabManifest('secops-soar');
     assert.equal(soar.localDevPort, 5181);
@@ -46,7 +39,6 @@ describe('@c2pig/lab-contracts', () => {
   it('resolves standaloneUrl outside browser and localhost dev URL in browser', () => {
     const manifest = getLabManifest('secops-soar');
     assert.equal(resolveLabTargetUrl(manifest), 'https://old-lab.0trust.dev/secops-soar');
-    assert.equal(hubResolveLabTargetUrl(manifest), 'https://old-lab.0trust.dev/secops-soar');
 
     (globalThis as { window?: unknown }).window = {
       location: { hostname: 'localhost' }

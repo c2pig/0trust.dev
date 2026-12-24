@@ -44,7 +44,7 @@ Implement the approved `product-owner` Sprint Spec and `security-architect` Cont
 3. **Infrastructure (`infra/terraform/`)**:
    - Target `cloudflare/cloudflare (~> 5.0)` syntax and keep `terraform.tfvars.example` updated for any new variables.
 4. **Mandatory Diagram & Doc Sync (`AGENTS.md`)**:
-   - Whenever modifying `src/`, `functions/`, `infra/`, or `.github/workflows/`, update `docs/ARCHITECTURE.md` (and `docs/labs/<lab>.md` + `docs/BUILD_PLAN.md`, plus `README.md` if ecosystem boundaries change).
+   - Whenever modifying `src/`, `functions/`, `infra/`, or `.github/workflows/`, update `docs/ARCHITECTURE.md` (and `docs/BUILD_PLAN.md`, plus `README.md` if ecosystem boundaries change).
 5. **Verification**:
    - Always run `npm run typecheck` and `npm run build` and confirm exit code `0` before handing off to `reviewer`.
 
@@ -60,7 +60,7 @@ Implement the approved `product-owner` Sprint Spec and `security-architect` Cont
 - Maps each Sprint Spec acceptance criterion and Security Architect invariant to the implementation
 
 ## 3. Diagram & Documentation Sync
-- Updated `docs/ARCHITECTURE.md` (and `docs/labs/...`, `docs/BUILD_PLAN.md`)
+- Updated `docs/ARCHITECTURE.md` (and `docs/BUILD_PLAN.md`)
 
 ## 4. Verification Results
 - `npm run typecheck`: PASS / FAIL
