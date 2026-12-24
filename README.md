@@ -157,30 +157,15 @@ Every project across this portfolio adheres to these core architectural invarian
 3. **Default-Deny Egress:** Agents operating in cloud runtimes cannot establish arbitrary outbound network connections without explicit registration in an Agent Registry.
 4. **Forensic Traceability:** Every downstream state mutation carries an unforgeable trace join (`correlation_id` + `initiating_user`) across cloud audit logs.
 
-## Interactive Zero Trust Labs (`lab.0trust.dev/*`)
+## Interactive Zero Trust Workbenches (`lab.0trust.dev/*`)
 
-All **9 Interactive Security Capabilities** run as independent **Model 1** repositories (`c2pig/0trust-lab-*`), consuming shared `@c2pig/lab-{contracts,shell,runtime}` packages and served under same-origin `https://lab.0trust.dev/<slug>` via `0trust-lab-router` (Cloudflare Access + `LabLeaseDO` + static Cloudflare Pages SPA + zero-idle GCP Cloud Run Hono APIs + Firestore Native).
-
-Full specification of the **Operating Model**, **4 Experience Archetypes (A–D)**, **Weekly Stateful Reset (`0 0 * * 0`)**, and **`$0/mo` Guardrails** is documented in **[docs/EXPERIENCE_BLUEPRINT.md](docs/EXPERIENCE_BLUEPRINT.md)**. Architecture and 3-tier SVG diagrams live in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** and **[docs/ECOSYSTEM_MAP.md](docs/ECOSYSTEM_MAP.md)**.
-
-| Capability / Lab Route | Repository | Archetype | Deep-Dive Spec |
-| :--- | :--- | :---: | :--- |
-| **Workforce Identity Lifecycle** (`/workforce-journey`) | [`0trust-lab-workforce-journey`](https://github.com/c2pig/0trust-lab-workforce-journey) | **A** (3-Seat) | [`docs/labs/workforce-journey.md`](docs/labs/workforce-journey.md) |
-| **Controlled AI Financial Actions** (`/agentic-transaction`) | [`0trust-lab-agentic-transaction`](https://github.com/c2pig/0trust-lab-agentic-transaction) | **A + C** (3-Seat + POE) | [`docs/labs/agentic-transaction.md`](docs/labs/agentic-transaction.md) |
-| **AI Supply Chain & Runtime Kill Switch** (`/secops-resilience`) | [`0trust-lab-secops-resilience`](https://github.com/c2pig/0trust-lab-secops-resilience) | **B + C** (3-Seat War Room) | [`docs/labs/secops-resilience.md`](docs/labs/secops-resilience.md) |
-| **DevSecOps & Supply-Chain Gatekeeper** (`/devsecops-gatekeeper`) | [`0trust-lab-devsecops-gatekeeper`](https://github.com/c2pig/0trust-lab-devsecops-gatekeeper) | **C** (2-Seat POE + Patch) | [`docs/labs/devsecops-gatekeeper.md`](docs/labs/devsecops-gatekeeper.md) |
-| **Zero-Trust SASE & Browser-to-Origin Tunnel** (`/sase-tunnel`) | [`0trust-lab-sase-tunnel`](https://github.com/c2pig/0trust-lab-sase-tunnel) | **C** (2-Seat POE + Patch) | [`docs/labs/sase-tunnel.md`](docs/labs/sase-tunnel.md) |
-| **Live SecOps Detection & Automated SOAR** (`/secops-soar`) | [`0trust-lab-secops-soar`](https://github.com/c2pig/0trust-lab-secops-soar) | **B** (2-Seat War Room) | [`docs/labs/secops-soar.md`](docs/labs/secops-soar.md) |
-| **Data Classification, Masking & BYOK Crypto-Shredding** (`/data-byok`) | [`0trust-lab-data-byok`](https://github.com/c2pig/0trust-lab-data-byok) | **A** (3-Seat) | [`docs/labs/data-byok.md`](docs/labs/data-byok.md) |
-| **Continuous Compliance & BNM RMiT / ISO 27001 Mapper** (`/grc-compliance`) | [`0trust-lab-grc-compliance`](https://github.com/c2pig/0trust-lab-grc-compliance) | **D** (2-Seat Drift ↔ Auditor) | [`docs/labs/grc-compliance.md`](docs/labs/grc-compliance.md) |
-| **Chaos & Cyber Resilience Tabletop Simulator** (`/resilience-tabletop`) | [`0trust-lab-resilience-tabletop`](https://github.com/c2pig/0trust-lab-resilience-tabletop) | **B** (2-Seat War Room) | [`docs/labs/resilience-tabletop.md`](docs/labs/resilience-tabletop.md) |
+Six workbenches, each in its own repository with its own Cloud Run backend, served behind Cloudflare Access on [`lab.0trust.dev`](https://lab.0trust.dev/). The catalog is [`src/contracts/workbenchCatalog.ts`](src/contracts/workbenchCatalog.ts); the registry is in [`docs/ECOSYSTEM_MAP.md`](docs/ECOSYSTEM_MAP.md). The nine earlier standalone labs were retired on 2026-12-24.
 
 ---
 
 ## Developer Onboarding & New Lab Template
 
 - **New-Joiner Guide**: Read **[ONBOARDING.md](ONBOARDING.md)** for `~/.npmrc` setup, `npm link` across `@c2pig/*` packages, non-colliding local ports, and diagram-sync rules.
-- **Multi-Repo Bootstrap CLI**: Run `node scripts/dev-workspace.mjs --help` to clone accessible `c2pig/*` repos, validate `.npmrc`, link `@c2pig/*`, and launch the local router (`:8787`) + labs.
 - **Create a New Lab**: Generate from the GitHub template **[`c2pig/0trust-lab-template`](https://github.com/c2pig/0trust-lab-template)**.
 
 ---

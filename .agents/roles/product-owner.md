@@ -6,7 +6,6 @@ scope:
   - docs/BUILD_PLAN.md
   - docs/EXPERIENCE_BLUEPRINT.md
   - docs/ARCHITECTURE.md
-  - docs/labs/
   - src/pages/
 ---
 
@@ -64,5 +63,5 @@ Translate a high-level goal or sprint milestone from `docs/BUILD_PLAN.md` into a
 ## 5. Acceptance Criteria
 - [ ] Criterion 1 (observable & testable)
 - [ ] Criterion 2
-- [ ] Docs/diagrams to update (`docs/ARCHITECTURE.md`, `docs/labs/<name>.md`, `docs/BUILD_PLAN.md`)
+- [ ] Docs/diagrams to update (`docs/ARCHITECTURE.md`, `docs/BUILD_PLAN.md`)
 ```

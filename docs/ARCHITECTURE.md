@@ -6,43 +6,13 @@ This document is kept automatically synchronized with `src/`, `functions/`, `wor
 
 ## 1. Web Application & UX Flow (`0trust.dev`)
 
-Clean light-mode portfolio hub leading into title-only adaptive labs governed by [`docs/EXPERIENCE_BLUEPRINT.md`](EXPERIENCE_BLUEPRINT.md) (4 Adaptive Learning Archetypes + Sticky Bottom X-Ray Telemetry Drawer).
+Clean light-mode portfolio hub leading into the workbenches on `lab.0trust.dev`. The nine standalone legacy labs (`old-lab.0trust.dev`) were retired on 2026-12-24.
 
 ```mermaid
 flowchart LR
-    subgraph Hub ["Master Portfolio Hub (c2pig/0trust.dev — HomePage + LabDirectoryPage + labManifest.ts SSoT)"]
-        Hero["Home: Zero Trust Interactive Labs (4 Learning Tracks)"]
-        Labs["Security Operations Lab Directory (lab.0trust.dev · LabTopologyMap SVG + JIT Access Enrollment)"]
-        Agentic["Controlled AI Financial Actions (lab.0trust.dev/agentic-transaction)"]
-        Workforce["Workforce Identity Lifecycle (lab.0trust.dev/workforce-journey)"]
-        SecopsRes["AI Supply Chain & Runtime Kill Switch (lab.0trust.dev/secops-resilience)"]
-        DevSecOps["DevSecOps & Supply-Chain Gatekeeper (lab.0trust.dev/devsecops-gatekeeper)"]
-        Sase["Zero-Trust SASE & Browser-to-Origin Tunnel (lab.0trust.dev/sase-tunnel)"]
-        Soar["Live SecOps Detection & Automated SOAR (lab.0trust.dev/secops-soar)"]
-        DataByok["Data Classification, Masking & BYOK Crypto-Shredding (lab.0trust.dev/data-byok)"]
-        Grc["Continuous Compliance & BNM RMiT / ISO 27001 Mapper (lab.0trust.dev/grc-compliance)"]
-        Resilience["Chaos & Cyber Resilience Tabletop Simulator (lab.0trust.dev/resilience-tabletop)"]
-    end
-
-    subgraph Lab ["Model 1 Standalone Lab Repos (c2pig/0trust-lab-* consuming @c2pig/lab-{contracts,shell,runtime})"]
-        Header["Title-Only Header + Canonical RoleSwitcherBar (bar | dropdown) / War Room / POE"]
-        Canvas["Adaptive Workplace Canvas (Archetypes A–D · Normal Document Scroll)"]
-        Telemetry["Sticky Bottom X-Ray Telemetry Drawer (Audit Feed + Live Decoded Proof)"]
-    end
-
-    Hero -->|"Open Lab"| Header
-    Agentic --> Header
-    Workforce --> Header
-    SecopsRes --> Header
-    DevSecOps --> Header
-    Sase --> Header
-    Soar --> Header
-    DataByok --> Header
-    Grc --> Header
-    Resilience --> Header
-    Header --> Canvas
-    Canvas -.-> Telemetry
-    Header -->|"Back to Portfolio"| Hero
+    Home["0trust.dev HomePage"] -->|"Labs"| Hub["lab.0trust.dev WorkbenchHubPage"]
+    Home --> Design["/design-system"]
+    Hub --> WB["Six workbenches (lab.0trust.dev/<id>)"]
 ```
 
 ---
@@ -51,25 +21,25 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Multi-Target Typecheck, Tests, Build, Manifests, TF Fmt & Validate)"]
+    Dev["Developer / Agent PR"] -->|"Pull Request"| Check["diagram-check.yml & ci.yml (PR Drift, Multi-Target Typecheck, Tests, Build, TF Fmt & Validate)"]
     Dev -->|"Merge to main"| Deploy["deploy.yml (npm test + Vite Build + Wrangler Direct Upload)"]
-    RouterPR["Router / Manifest / Telemetry Changes (workers/lab-router/, labManifest.ts, _telemetry.ts)"] -->|"Push to main"| DeployRouter["deploy-router.yml (Typecheck + npm test + Wrangler Worker Deploy)"]
+    RouterPR["Router / Manifest / Telemetry Changes (workers/lab-router/, hosts.ts, workbenchCatalog.ts, _telemetry.ts)"] -->|"Push to main"| DeployRouter["deploy-router.yml (Typecheck + npm test + Wrangler Worker Deploy)"]
     InfraPR["Terraform Changes (infra/terraform/ · GCS backend gs://0trust-dev-tfstate, prefix hub/0trust-dev)"] -->|"PR Validate / Dispatch Plan & Apply"| TF["terraform.yml (TF 1.11.4 · Keyless WIF OIDC sa-tf-0trust-dev · environment: production · Cloudflare v5)"]
     Cron["Sunday 00:00 UTC Cron"] -->|"POST /api/admin/reset"| ResetWF["weekly-reset.yml (Sanitized Status Check)"]
     CleanupCron["Hourly Cron (0 * * * *) · managed-infrastructure"] -->|"workers/jit-access-cleanup"| CleanupWorker["0trust-jit-access-cleanup Worker<br/>Deprovisions >12h Security Pass (CF Access / Okta / Entra Graph)"]
 
-    subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev / old-lab.0trust.dev Router Worker + Static SPAs)"]
-        DNS["Cloudflare DNS (0trust.dev, www, lab, old-lab)"]
-        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Derives routes from LIVE_LAB_MANIFESTS (apiPrefix, including visibility: private) + WORKBENCH_ROUTES derived from WORKBENCH_CATALOG (/<id>, /api/<id>, CLOUD_RUN_ORIGIN_<ID>: /agentic-ai, /workforce-identity, /devsecops-supply-chain, /sase-data-secops, /agent-federated-identity)<br/>Hostnames and route sets come from src/contracts/hosts.ts (old-lab.0trust.dev serves the nine legacy labs; lab.0trust.dev serves the workbenches)<br/>Proxies / &amp; /assets/* on lab.0trust.dev &amp; old-lab.0trust.dev to HUB_ORIGIN; splits static SPA -> *.pages.dev &amp; /api/* -> *.run.app<br/>Canonical routing: /api/<slug>/* & /<slug>/api/* (legacy /api/state, /api/resilience/*, /api/campus/me contracted in Wave 7)<br/>Verifies Cf-Access-Jwt-Assertion via Cloudflare JWKS + exposes GET /api/auth/me (name, email, pass expiry) and GET /api/auth/login (302 to the hub after Access sign-in) (strips spoofed identity headers & injects X-Verified-User-*)<br/>Cloudflare Turnstile siteverify + SQLite Durable Object LabLeaseDO (5m hard-cap single-session lock + per-lease/daily quota)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, and short-lived ES256 X-Lab-Router-Token (aud=slug, exp<=60s, verified via GET /.well-known/router-jwks.json; falls back to X-Lab-Router-Secret only when LAB_ROUTER_SIGNING_KEY is unset)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces & /v1/logs (0trust-lab-router); a client span (peer.service = the lab's OTEL service.name, zerotrust-lab-&lt;slug&gt; except devsecops-supply-chain → zerotrust-lab-devsecops and agent-federated-identity → zerotrust-lab-agent-p2p) wraps the upstream fetch and its span id is forwarded as the lab's parent (also in x-0trust-traceparent, because Cloud Run rewrites traceparent; lab-runtime 0.4.1 reads that header first, and from 0.4.2 tracedFetch to internal services sets it too; 0.4.3 adds withModuleSync for synchronous module spans); Tempo's service graph draws router → lab edges from the peer name, so it must match the lab's real service.name"]
-        Pages["Master Hub Pages (c2pig/0trust.dev: 0trust.dev HomePage (department carousel) + old-lab.0trust.dev LabDirectoryPage + lab.0trust.dev/ WorkbenchHubPage (track shelves))"]
+    subgraph Cloudflare ["Cloudflare Edge (Master Hub + lab.0trust.dev Router Worker + Static SPAs)"]
+        DNS["Cloudflare DNS (0trust.dev, www, lab)"]
+        Router["Router Worker: 0trust-lab-router (workers/lab-router/)<br/>Derives routes from WORKBENCH_CATALOG (/<id>, /api/<id>, CLOUD_RUN_ORIGIN_<ID>: /agentic-ai, /workforce-identity, /devsecops-supply-chain, /sase-data-secops, /agent-federated-identity)<br/>The hostname comes from src/contracts/hosts.ts<br/>Proxies / &amp; /assets/* on lab.0trust.dev to HUB_ORIGIN; splits static SPA -> *.pages.dev &amp; /api/* -> *.run.app<br/>Canonical routing: /api/<slug>/* & /<slug>/api/* <br/>Verifies Cf-Access-Jwt-Assertion via Cloudflare JWKS + exposes GET /api/auth/me (name, email, pass expiry) and GET /api/auth/login (302 to the hub after Access sign-in) (strips spoofed identity headers & injects X-Verified-User-*)<br/>Cloudflare Turnstile siteverify + SQLite Durable Object LabLeaseDO (5m hard-cap single-session lock + per-lease/daily quota)<br/>Injects X-Forwarded-Host, X-Forwarded-Proto: https, and short-lived ES256 X-Lab-Router-Token (aud=slug, exp<=60s, verified via GET /.well-known/router-jwks.json; falls back to X-Lab-Router-Secret only when LAB_ROUTER_SIGNING_KEY is unset)<br/>2-hop W3C traceparent + waitUntil OTLP /v1/traces & /v1/logs (0trust-lab-router); a client span (peer.service = the lab's OTEL service.name, zerotrust-lab-&lt;slug&gt; except devsecops-supply-chain → zerotrust-lab-devsecops and agent-federated-identity → zerotrust-lab-agent-p2p) wraps the upstream fetch and its span id is forwarded as the lab's parent (also in x-0trust-traceparent, because Cloud Run rewrites traceparent; lab-runtime 0.4.1 reads that header first, and from 0.4.2 tracedFetch to internal services sets it too; 0.4.3 adds withModuleSync for synchronous module spans); Tempo's service graph draws router → lab edges from the peer name, so it must match the lab's real service.name"]
+        Pages["Master Hub Pages (c2pig/0trust.dev: 0trust.dev HomePage (department carousel) + lab.0trust.dev/ WorkbenchHubPage (track shelves))"]
         MW["Portable Middleware: functions/api/_middleware.ts + _telemetry.ts (W3C traceparent + Non-JWT/JWT/PEM/Secret Redactor + OTLP /v1/traces & /v1/logs)"]
-        LabPages["9 Lab Static SPAs (0trust-lab-*.pages.dev · Locked to Router Service Token)<br/>workforce-journey · agentic-transaction · secops-resilience · devsecops-gatekeeper<br/>sase-tunnel · secops-soar · data-byok · grc-compliance · resilience-tabletop"]
+        LabPages["6 Workbench Static SPAs (0trust-*.pages.dev · Locked to Router Service Token)"]
         FnReset["Master Hub Function: /api/admin/reset (WebCrypto Firestore REST + legacy STATE_KV dual-write)"]
         KV["Shared Workers KV (c2pig/managed-infrastructure STATE_KV · Hub & Legacy Fallback)"]
     end
 
-    subgraph GCP ["GCP Serverless Lab Backends (@c2pig/lab-runtime -> server/{app,index,routes/*}.ts + BuildKit Dockerfile)"]
-        CloudRun["Cloud Run Lab APIs (*.run.app · Node 22 Hono · min_instance_count=0)<br/>Routes: /api/workforce-journey/* .. /api/grc-compliance/*, /api/resilience-tabletop/*, /api/agentic-transaction/state<br/>Enforces X-Lab-Router-Token ES256 JWKS verification via @c2pig/lab-runtime (with transition x-lab-router-secret fallback) & trusted X-Forwarded-Host"]
+    subgraph GCP ["GCP Serverless Workbench Backends (@c2pig/lab-runtime -> server/{app,index,routes/*}.ts + BuildKit Dockerfile)"]
+        CloudRun["Cloud Run Workbench APIs (*.run.app · Node 22 Hono · min_instance_count=0)<br/>Routes: /api/<workbench>/*<br/>Enforces X-Lab-Router-Token ES256 JWKS verification via @c2pig/lab-runtime (with transition x-lab-router-secret fallback) & trusted X-Forwarded-Host"]
         Firestore["Firestore Native (c2pig/managed-infrastructure · kv_state · expireAt TTL)<br/>Per-session state, canonical hub reset baseline & synchronous TTL expiry check"]
     end
 
@@ -84,7 +54,7 @@ flowchart TD
     DNS --> Pages
     DNS --> Router
     Router -->|"Static SPA: /<slug>/* & /<slug>/assets/*"| LabPages
-    Router -->|"API (when CLOUD_RUN_ORIGIN_* set): /api/<lab>/*, /<slug>/api/*"| CloudRun
+    Router -->|"API (when CLOUD_RUN_ORIGIN_* set): /api/<id>/*, /<slug>/api/*"| CloudRun
     Router -.->|"API fallback (when CLOUD_RUN_ORIGIN_* unset)"| LabPages
     Router -.->|"waitUntil OTLP /v1/traces & /v1/logs"| Grafana
     Pages --> MW
@@ -98,35 +68,24 @@ flowchart TD
     ResetWF --> FnReset
 ```
 
-> **Canonical Shell, `@c2pig/*` Packages & Reusable Workflows (Waves 4–7):** `0trust.dev` publishes `@c2pig/lab-contracts`, `@c2pig/lab-shell` (`packages/lab-shell/` — components, `ds/*`, `LabBriefModal`, `useVerifiedUser`, `tokens.css`/`shell.css`, `createLabViteConfig`), and `@c2pig/lab-runtime` (`packages/lab-runtime/` — `createBaseLabApp`, `StateStore` / `FirestoreStateStore` / `MemoryStateStore`, `resolvePublicOrigin`, `createLabMiddleware`, `_telemetry`, `getGcpAccessToken`, and `@c2pig/lab-runtime/testing`) to GitHub Packages (`https://npm.pkg.github.com`) via `.github/workflows/publish-packages.yml` (`pkg-v*` tags), alongside reusable lab workflows (`reusable-lab-ci.yml`, `reusable-lab-deploy.yml` using BuildKit `--secret id=npmrc` and reading the Cloudflare Pages deploy token from Secret Manager (`cloudflare-pages-deploy-token`) over GitHub OIDC (WIF, main only) with the repo `CLOUDFLARE_API_TOKEN` as a legacy fallback, `reusable-lab-tf.yml`, and `reusable-lab-diagram-check.yml`). All 9 `0trust-lab-*` repos consume `@c2pig/*` packages directly (Wave 5 completed); `scripts/sync-lab-shell.mjs` and `templates/lab-runtime/` have been retired. `LabManifest.visibility` (`'public' | 'private'`, defaulting to `'public'`) hides private labs from public catalog/directory UI while keeping `0trust-lab-router` routing active.
+> **Canonical Shell, `@c2pig/*` Packages & Reusable Workflows (Waves 4–7):** `0trust.dev` publishes `@c2pig/lab-contracts`, `@c2pig/lab-shell` (`packages/lab-shell/` — components, `ds/*`, `LabBriefModal`, `useVerifiedUser`, `tokens.css`/`shell.css`, `createLabViteConfig`), and `@c2pig/lab-runtime` (`packages/lab-runtime/` — `createBaseLabApp`, `StateStore` / `FirestoreStateStore` / `MemoryStateStore`, `resolvePublicOrigin`, `createLabMiddleware`, `_telemetry`, `getGcpAccessToken`, and `@c2pig/lab-runtime/testing`) to GitHub Packages (`https://npm.pkg.github.com`) via `.github/workflows/publish-packages.yml` (`pkg-v*` tags), alongside reusable lab workflows (`reusable-lab-ci.yml`, `reusable-lab-deploy.yml` using BuildKit `--secret id=npmrc` and reading the Cloudflare Pages deploy token from Secret Manager (`cloudflare-pages-deploy-token`) over GitHub OIDC (WIF, main only) with the repo `CLOUDFLARE_API_TOKEN` as a legacy fallback, `reusable-lab-tf.yml`, and `reusable-lab-diagram-check.yml`). `scripts/sync-lab-shell.mjs` and `templates/lab-runtime/` have been retired. `LabManifest.visibility` (`'public' | 'private'`, defaulting to `'public'`) hides private labs from public catalog/directory UI while keeping `0trust-lab-router` routing active.
 >
-> **Hub & Lab Terraform Remote State & KV Single-Ownership:** The hub stack (`infra/terraform/`) stores remote state in GCS (`gs://0trust-dev-tfstate`, prefix `hub/0trust-dev`) and authenticates via keyless GCP Workload Identity Federation OIDC (`sa-tf-0trust-dev`) in `.github/workflows/terraform.yml` (Terraform `1.11.4`, with `apply` gated behind `environment: production` and no unguarded `destroy`). The shared `0trust-dev-state-kv` namespace is owned exclusively by `managed-infrastructure/stacks/global/cloudflare/platform` (`prevent_destroy = true`) and consumed here via `var.state_kv_namespace_id` (preview deployments do not bind production `STATE_KV` unless `preview_state_kv_namespace_id` is explicitly provided). All 9 standalone lab Terraform stacks similarly use `gs://0trust-dev-tfstate` (`prefix = "labs/<slug>"`). See the Operator Runbook in [`managed-infrastructure/docs/state-backends.md`](https://github.com/c2pig/managed-infrastructure/blob/main/docs/state-backends.md).
+> **Hub & Lab Terraform Remote State & KV Single-Ownership:** The hub stack (`infra/terraform/`) stores remote state in GCS (`gs://0trust-dev-tfstate`, prefix `hub/0trust-dev`) and authenticates via keyless GCP Workload Identity Federation OIDC (`sa-tf-0trust-dev`) in `.github/workflows/terraform.yml` (Terraform `1.11.4`, with `apply` gated behind `environment: production` and no unguarded `destroy`). The shared `0trust-dev-state-kv` namespace is owned exclusively by `managed-infrastructure/stacks/global/cloudflare/platform` (`prevent_destroy = true`) and consumed here via `var.state_kv_namespace_id` (preview deployments do not bind production `STATE_KV` unless `preview_state_kv_namespace_id` is explicitly provided). Workbench Terraform stacks similarly use `gs://0trust-dev-tfstate` (`prefix = "labs/<slug>"`). See the Operator Runbook in [`managed-infrastructure/docs/state-backends.md`](https://github.com/c2pig/managed-infrastructure/blob/main/docs/state-backends.md).
 >
-> **Turnstile & 10-Minute Single-Session Lease Gating (`LEASE_GATED_LABS = "all"`):** Active across all 9 standalone labs on `lab.0trust.dev`. Each lab wraps its root page in `<LabLeaseGuard>` (from `@c2pig/lab-shell`), which gates rendering while `status === null`, fails closed with a Retry card on non-localhost status errors, and computes countdowns from server-relative `retryAfterSec` / `durationSec` via `performance.now()`. `0trust-lab-router` enforces Cloudflare Turnstile `siteverify` (strict `expectedAction` + `expectedHostname` validation, `0x4AAAAAAGVF1oWC5CsFWn-J`) plus SQLite Durable Object (`LabLeaseDO`) single-session locking (`300s` hard cap, `25` calls/lease, `200` calls/UTC day) using constant-time owner token checks, fails closed (`503 SERVICE_UNAVAILABLE`) if `LAB_LEASE` is absent, strips `lab_lease_*` cookies before forwarding upstream with a 30s timeout (`502`/`504`, matching Cloud Run's request timeout so a cold start no longer shows a 504), and only clears `lab_lease_<slug>` on `/release` when `released: true`. Unauthenticated requests to `/api/:labSlug/*` fail closed with `423 LEASE_REQUIRED`. Single exception: a request whose verified Access JWT `common_name` equals `E2E_SERVICE_TOKEN_CLIENT_ID` (the automated E2E Access service token, provisioned in managed-infrastructure `edge-access`) skips the lease and quota so Playwright can run lab flows, including page loads (`/api/lease/<slug>/*` answers `enabled: false` for that verified identity, so no Turnstile screen); user JWTs and other service tokens are still gated.
+> **Turnstile & 10-Minute Single-Session Lease Gating (`LEASE_GATED_LABS = "all"`):** Active across all workbenches on `lab.0trust.dev`. Each workbench wraps its root page in `<LabLeaseGuard>` (from `@c2pig/lab-shell`), which gates rendering while `status === null`, fails closed with a Retry card on non-localhost status errors, and computes countdowns from server-relative `retryAfterSec` / `durationSec` via `performance.now()`. `0trust-lab-router` enforces Cloudflare Turnstile `siteverify` (strict `expectedAction` + `expectedHostname` validation, `0x4AAAAAAGVF1oWC5CsFWn-J`) plus SQLite Durable Object (`LabLeaseDO`) single-session locking (`300s` hard cap, `25` calls/lease, `200` calls/UTC day) using constant-time owner token checks, fails closed (`503 SERVICE_UNAVAILABLE`) if `LAB_LEASE` is absent, strips `lab_lease_*` cookies before forwarding upstream with a 30s timeout (`502`/`504`, matching Cloud Run's request timeout so a cold start no longer shows a 504), and only clears `lab_lease_<slug>` on `/release` when `released: true`. Unauthenticated requests to `/api/:labSlug/*` fail closed with `423 LEASE_REQUIRED`. Single exception: a request whose verified Access JWT `common_name` equals `E2E_SERVICE_TOKEN_CLIENT_ID` (the automated E2E Access service token, provisioned in managed-infrastructure `edge-access`) skips the lease and quota so Playwright can run lab flows, including page loads (`/api/lease/<slug>/*` answers `enabled: false` for that verified identity, so no Turnstile screen); user JWTs and other service tokens are still gated.
 >
-> **Lab 1 Compatibility Note:** `/api/workforce-journey/request-jit` remains intact for backward compatibility alongside the 2-step `jit-submit` / `jit-decision` approval queue (`lab1:jit-req:<sid>:<reqId>`), backed by Firestore Native (`expireAt` TTL) on Cloud Run (with `STATE_KV` fallback while `CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY` is unset).
->
-> **E2E session cookie bridge (`POST /api/auth/e2e-session`, `lab.0trust.dev` and `old-lab.0trust.dev`):** a real browser (Claude in Chrome, a Remote Control pane) cannot send Access service-token headers on page loads and Cloudflare blocks the Turnstile tick in automated browsers. The service-token identity already skips the lease and Turnstile (see above), so the bridge only lets a browser keep that identity. One POST carrying `CF-Access-Client-Id` / `CF-Access-Client-Secret` passes the Access edge, which injects `Cf-Access-Jwt-Assertion`; the router re-verifies that JWT (RS256 JWKS, `iss`, `aud`, `exp`) and returns it only if `common_name` equals `E2E_SERVICE_TOKEN_CLIENT_ID`, as `CF_Authorization` (`HttpOnly; Secure; SameSite=Lax`, `Max-Age` = min(JWT remaining, 1 h)). User JWTs, other service tokens, forged, expired, missing and cookie-only requests get `403` and no cookie; `DELETE` clears it. No new secret or signing key: the browser presents a JWT Access itself issued, verified by the same code path. Each issue is logged as `edge.e2e.bypass` (`e2e.surface=session_cookie`) and follows the `X-CI-Run-Id` tripwire. Leak limits: the token only works against this Access app, the cookie cannot outlive the JWT, humans keep Turnstile and the 10-minute lease, and revoking or rotating the service token (managed-infrastructure `edge-access`) ends all sessions. Browser recipes: [`docs/AGENT_BROWSER_TESTING.md`](AGENT_BROWSER_TESTING.md).
+> **E2E session cookie bridge (`POST /api/auth/e2e-session`, `lab.0trust.dev`):** a real browser (Claude in Chrome, a Remote Control pane) cannot send Access service-token headers on page loads and Cloudflare blocks the Turnstile tick in automated browsers. The service-token identity already skips the lease and Turnstile (see above), so the bridge only lets a browser keep that identity. One POST carrying `CF-Access-Client-Id` / `CF-Access-Client-Secret` passes the Access edge, which injects `Cf-Access-Jwt-Assertion`; the router re-verifies that JWT (RS256 JWKS, `iss`, `aud`, `exp`) and returns it only if `common_name` equals `E2E_SERVICE_TOKEN_CLIENT_ID`, as `CF_Authorization` (`HttpOnly; Secure; SameSite=Lax`, `Max-Age` = min(JWT remaining, 1 h)). User JWTs, other service tokens, forged, expired, missing and cookie-only requests get `403` and no cookie; `DELETE` clears it. No new secret or signing key: the browser presents a JWT Access itself issued, verified by the same code path. Each issue is logged as `edge.e2e.bypass` (`e2e.surface=session_cookie`) and follows the `X-CI-Run-Id` tripwire. Leak limits: the token only works against this Access app, the cookie cannot outlive the JWT, humans keep Turnstile and the 10-minute lease, and revoking or rotating the service token (managed-infrastructure `edge-access`) ends all sessions. Browser recipes: [`docs/AGENT_BROWSER_TESTING.md`](AGENT_BROWSER_TESTING.md).
 
-> **Dynamic Role Personalization & Contracted Canonical Routing (Waves 4 & 7):** `lab.0trust.dev/` proxies the `0trust.dev` hub SPA to render the Security Operations Lab directory directly (`0trust.dev/campus` has been removed). All 9 `lab.0trust.dev/<slug>` labs and `lab.0trust.dev/api/*` are gated at the edge by Cloudflare Access (`Okta temp-security-pass` 12h session, federated from Entra External ID). `0trust-lab-router` verifies `Cf-Access-Jwt-Assertion` / `CF_Authorization` (RS256 via `https://c2pig.cloudflareaccess.com/cdn-cgi/access/certs` JWKS, validating `iss`, `aud`, and `exp`, reading `payload.name` or `payload.custom?.name`) and exposes `GET /api/auth/me` (`Cache-Control: no-store`). On proxied upstream requests, it strips any client-supplied `X-Verified-User-*` and legacy `X-Campus-User-*` headers and injects only verified `X-Verified-User-*` claims; Wave 7 retired the legacy `/api/campus/me`, `/api/resilience/*`, and root `/api/state` router aliases so only canonical `/api/<slug>/*` and `/<slug>/api/*` routes are served. Raw `0trust-lab-*.pages.dev` origins are locked down behind Cloudflare Access requiring `0trust-lab-router`'s `CF-Access-Client-Id` / `CF-Access-Client-Secret` Service Token. `@c2pig/lab-shell` (`RoleSwitcherBar`) personalizes each lab's `primarySecuritySeatId` (`isAssignedSecurityRole: true`) as `{currentUserName} · {roleLabel} (You)` across all 9 labs while keeping all trigger/operator seats unlocked.
+> **Edge sign-in and canonical routing:** every workbench path and `lab.0trust.dev/api/*` is gated at the edge by Cloudflare Access (`Okta temp-security-pass` 12h session, federated from Entra External ID). `0trust-lab-router` verifies `Cf-Access-Jwt-Assertion` / `CF_Authorization` (RS256 via `https://c2pig.cloudflareaccess.com/cdn-cgi/access/certs` JWKS, validating `iss`, `aud` and `exp`) and exposes `GET /api/auth/me` (`Cache-Control: no-store`). On proxied requests it strips client-supplied `X-Verified-User-*` and `X-Campus-User-*` headers and injects only verified claims. Raw `0trust-*.pages.dev` origins are locked behind Cloudflare Access with the router's service token.
 >
 > **12-Hour Security Pass Lifecycle (Phase 4 · `c2pig/managed-infrastructure`):** `0trust-jit-access-cleanup` (`workers/jit-access-cleanup/`) runs hourly (`0 * * * *`) on Cloudflare Workers, reads Okta group `temp-security-pass` (`00g1amr4pg2XEj9MW698`), and deprovisions visitors older than `12h` across Cloudflare Access (`revoke_user` + `PATCH /access/seats`), Okta (`deactivate` + `DELETE`), and Entra External ID (`0trust-campus-cleanup` SP with `User.ReadWrite.All`, skipping directory admins).
 
 ---
 
-## 3. Zoom-In Lab Architectures (Lab + `managed-infrastructure`)
+## 3. Zoom-In Workbench Architectures (Workbench + `managed-infrastructure`)
 
 | Lab Route | Status | Deep-Dive Architecture |
 | :--- | :--- | :--- |
-| **`lab.0trust.dev/workforce-journey`** | **Live (Lab 1 · 3-Seat Role-Play: Maya Lin, Marcus Chen, Priya Nair)** | [`docs/labs/workforce-journey.md`](labs/workforce-journey.md) · [`workforce_journey_blueprint_topdown.svg`](diagrams/workforce_journey_blueprint_topdown.svg) · [`workforce_journey_platform_capability_zoomin.svg`](diagrams/workforce_journey_platform_capability_zoomin.svg) |
-| **`lab.0trust.dev/agentic-transaction`** | **Live (Lab 2 · 3-Seat Role-Play + POE Gate: Sarah Chen, Marcus Thorne, Elena Vance)** | [`docs/labs/agentic-transaction.md`](labs/agentic-transaction.md) |
-| **`lab.0trust.dev/secops-resilience`** | **Live (Lab 3 · 3-Seat War Room + POE: Kieran Patel, Nadia Morales, Morgan Vance)** | [`docs/labs/secops-resilience.md`](labs/secops-resilience.md) · [`0trust-lab-secops-resilience/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-secops-resilience/blob/main/docs/ARCHITECTURE.md) |
-| **`lab.0trust.dev/devsecops-gatekeeper`** | **Live (Lab 4 · 2-Seat POE + Patch: Jordan Lee, Sora Takahashi)** | [`docs/labs/devsecops-gatekeeper.md`](labs/devsecops-gatekeeper.md) · [`0trust-lab-devsecops-gatekeeper/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-devsecops-gatekeeper/blob/main/docs/ARCHITECTURE.md) |
-| **`lab.0trust.dev/sase-tunnel`** | **Live (Lab 5 · 2-Seat POE + Patch: Samira Al-Mansoor, Carlos Mendez)** | [`docs/labs/sase-tunnel.md`](labs/sase-tunnel.md) · [`0trust-lab-sase-tunnel/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-sase-tunnel/blob/main/docs/ARCHITECTURE.md) |
-| **`lab.0trust.dev/secops-soar`** | **Live (Lab 6 · 2-Seat Incident War Room: Tyler Brooks, Amina Diallo)** | [`docs/labs/secops-soar.md`](labs/secops-soar.md) · [`0trust-lab-secops-soar/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-secops-soar/blob/main/docs/ARCHITECTURE.md) |
-| **`lab.0trust.dev/data-byok`** | **Live (Lab 7 · 3-Seat Role-Play: Mei-Ling Tan, Devon Park, Elena Rostova)** | [`docs/labs/data-byok.md`](labs/data-byok.md) · [`data_byok_architecture.svg`](diagrams/data_byok_architecture.svg) |
-| **`lab.0trust.dev/grc-compliance`** | **Live (Lab 8 · 2-Seat Drift ↔ Auditor: Rohan Verma, Claire Dubois)** | [`docs/labs/grc-compliance.md`](labs/grc-compliance.md) · [`0trust-lab-grc-compliance/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-lab-grc-compliance/blob/main/docs/ARCHITECTURE.md) |
-| **`lab.0trust.dev/resilience-tabletop`** | **Live (Lab 9 · 2-Seat Incident War Room: Alex Rivera, Morgan Vance)** | [`docs/labs/resilience-tabletop.md`](labs/resilience-tabletop.md) · [`resilience_tabletop_architecture.svg`](diagrams/resilience_tabletop_architecture.svg) |
 | **`lab.0trust.dev/`** | **Live (Departments hub · public page, Cloudflare Access on the workbenches)** | [`docs/RETHINK_BLUEPRINT.md`](RETHINK_BLUEPRINT.md) · [`src/pages/WorkbenchHubPage.tsx`](../src/pages/WorkbenchHubPage.tsx) |
 | **`lab.0trust.dev/agentic-ai`** | **Live (Agentic AI Workbench · Parallel Rollout · Adaptive Split-View: FinCore AI Agent ↔ MCP Security Gateway)** | [`docs/RETHINK_BLUEPRINT.md`](RETHINK_BLUEPRINT.md) · [`docs/AGENTIC_AI_SECURITY.md`](AGENTIC_AI_SECURITY.md) · [`0trust-agentic-ai-security/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-agentic-ai-security/blob/main/docs/ARCHITECTURE.md) |
 | **`lab.0trust.dev/workforce-identity`** | **Live (Workforce Identity Workbench · Parallel Rollout · Adaptive Split-View: FinCore ERP &amp; SRE ↔ Okta ITP &amp; 2-of-2 Break-Glass Vault)** | [`docs/RETHINK_BLUEPRINT.md`](RETHINK_BLUEPRINT.md) · [`docs/WORKBENCHES_2_3_4_ARCHITECTURE.md`](WORKBENCHES_2_3_4_ARCHITECTURE.md) · [`0trust-workforce-identity/docs/ARCHITECTURE.md`](https://github.com/c2pig/0trust-workforce-identity/blob/main/docs/ARCHITECTURE.md) |
@@ -144,25 +103,13 @@ Maintained automatically per [`.gemini/skills/architecture-diagram-sync/SKILL.md
 1. **Overall Platform Capability Zoom-In (5-Layer Platform View)**  
    ![Overall Platform Capability Zoom-In](diagrams/platform_capability_zoomin.svg)
 
-2. **Lab 1 Top-Down Blueprint (Experience → Platform → Shared Observability)**  
-   ![Lab 1 Top-Down Blueprint](diagrams/workforce_journey_blueprint_topdown.svg)
-
-3. **Lab 1 Platform Capability Zoom-In (with Repo Metadata)**  
-   ![Lab 1 Platform Capability Zoom-In](diagrams/workforce_journey_platform_capability_zoomin.svg)
-
-4. **Lab 7 Architecture — Edge DLP, WebCrypto Envelope & BYOK Crypto-Shredding (`/data-byok`)**  
-   ![Lab 7 Data & BYOK Architecture](diagrams/data_byok_architecture.svg)
-
-5. **Lab 9 Architecture — Chaos & Cyber Resilience Tabletop Simulator (`/resilience-tabletop`)**  
-   ![Lab 9 Resilience Tabletop Architecture](diagrams/resilience_tabletop_architecture.svg)
-
 - **X-Ray Telemetry Drawer Theme**: Uses Chrome DevTools Light Mode palette (`#ffffff` / `#f1f3f4` surfaces, `#dadce0` borders, `#202124` / `#5f6368` text, `#1a73e8` active indicators) for high-contrast readability.
 
 ---
 
 ## Lab Runtime 3-Layer Test Scaffold & CI Coverage Guardrails
 
-Standalone lab repositories implement a canonical, zero-dependency (`node:test` / `tsx --test`) 3-layer test suite paired with `@c2pig/lab-runtime`:
+Workbench repositories implement a canonical, zero-dependency (`node:test` / `tsx --test`) 3-layer test suite paired with `@c2pig/lab-runtime`:
 
 1. **Layer 1 (`tests/server.test.ts`)**: Cloud Run adapter, `X-Lab-Router-Secret` fail-closed `403` enforcement, `resolvePublicOrigin` host-header injection guards, `MemoryKvAdapter` / `FirestoreKvAdapter` invariants, and request-hardening (`413 PAYLOAD_TOO_LARGE` >64KB, `400 INVALID_JSON`, `400 MISSING_SESSION_ID`).
 2. **Layer 2 (`tests/api.test.ts`)**: Domain API route handlers against `MemoryKvAdapter`, verifying session isolation and negative/error paths.

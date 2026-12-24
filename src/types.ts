@@ -1,17 +1,4 @@
-export type AppRoute =
-  | 'home'
-  | 'labs'
-  | 'design-system'
-  | 'workbench-hub'
-  | 'workforce-journey'
-  | 'agentic-transaction'
-  | 'data-byok'
-  | 'resilience-tabletop'
-  | 'secops-resilience'
-  | 'devsecops-gatekeeper'
-  | 'sase-tunnel'
-  | 'secops-soar'
-  | 'grc-compliance';
+export type AppRoute = 'home' | 'labs' | 'design-system' | 'workbench-hub';
 
 export interface ObservabilitySpan {
   id: string;

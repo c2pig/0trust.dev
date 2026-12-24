@@ -68,11 +68,6 @@ jobs:
           npm run build:packages
           npm run test:packages
 
-      - name: Validate Lab Manifests
-        env:
-          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN || github.token }}
-        run: node scripts/validate-lab-manifests.mjs
-
       - name: Verify Observability Catalog Sync
         run: node scripts/emit-observability-catalog.mjs --check
 

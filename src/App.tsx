@@ -1,28 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { AppRoute } from './types';
-import { LIVE_LAB_MANIFESTS, resolveLabTargetUrl, type LabManifest } from './contracts/labManifest';
-import { detectRouteFromLocation, INTERNAL_ROUTES, isLabHostName } from './routeUtils';
+import { LAB_HOSTS } from './contracts/hosts';
+import { detectRouteFromLocation } from './routeUtils';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
-import { LabDirectoryPage } from './pages/LabDirectoryPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 import { WorkbenchHubPage } from './pages/WorkbenchHubPage';
 import { ContactModal } from './components/home/HomeModals';
 import './styles/workbench.css';
 import './styles/home.css';
 
-const HUB_ORIGIN = 'https://0trust.dev';
-const LAB_ORIGIN = 'https://lab.0trust.dev';
-
-function isLabHost(): boolean {
-  if (typeof window === 'undefined') return false;
-  return isLabHostName(window.location.hostname);
-}
-
-function isLocalHost(): boolean {
-  const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1';
-}
+const LAB_ORIGIN = `https://${LAB_HOSTS.lab}`;
 
 function detectInitialRoute(): AppRoute {
   return detectRouteFromLocation({
@@ -33,32 +21,13 @@ function detectInitialRoute(): AppRoute {
   });
 }
 
-function redirectToStandaloneLab(
-  route: Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'workbench-hub'>
-): void {
-  const manifest = LIVE_LAB_MANIFESTS[route];
-  if (!manifest) return;
-  if (!isLabHost() && !isLocalHost()) {
-    // Legacy labs live on a hidden host and are never linked from other pages.
-    window.location.href = `${LAB_ORIGIN}/`;
-    return;
-  }
-  const target = resolveLabTargetUrl(manifest);
-  const search =
-    window.location.search ||
-    (window.location.hash.includes('?') ? `?${window.location.hash.split('?')[1]}` : '');
-  window.location.href = `${target}${search}`;
-}
-
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => detectInitialRoute());
   const [isContactOpen, setIsContactOpen] = useState(false);
 
   useEffect(() => {
-    if (!INTERNAL_ROUTES.has(route)) {
-      redirectToStandaloneLab(
-        route as Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'workbench-hub'>
-      );
+    if (route === 'labs') {
+      window.location.href = `${LAB_ORIGIN}/`;
       return;
     }
 
@@ -74,32 +43,12 @@ export default function App() {
   }, [route]);
 
   const navigate = (nextRoute: AppRoute) => {
-    if (!INTERNAL_ROUTES.has(nextRoute)) {
-      redirectToStandaloneLab(
-        nextRoute as Exclude<AppRoute, 'home' | 'labs' | 'design-system' | 'workbench-hub'>
-      );
-      return;
-    }
-
     if (nextRoute === 'labs') {
-      if (!isLabHost()) {
-        window.location.href = `${LAB_ORIGIN}/`;
-        return;
-      }
-      setRoute('labs');
-      if (window.location.pathname !== '/' || window.location.hash) {
-        window.history.pushState(null, '', '/');
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.location.href = `${LAB_ORIGIN}/`;
       return;
     }
 
     const targetPath = nextRoute === 'design-system' ? '/design-system' : '/';
-
-    if (isLabHost()) {
-      window.location.href = `${HUB_ORIGIN}${targetPath}`;
-      return;
-    }
 
     setRoute(nextRoute);
     if (window.location.pathname !== targetPath || window.location.hash) {
@@ -121,9 +70,7 @@ export default function App() {
           onOpenContact={() => setIsContactOpen(true)}
         />
       )}
-      {route === 'labs' ? (
-        <LabDirectoryPage onLaunchLab={(labId) => navigate(labId)} />
-      ) : route === 'design-system' ? (
+      {route === 'design-system' ? (
         <DesignSystemPage onBackHome={() => navigate('home')} />
       ) : (
         <HomePage onOpenContact={() => setIsContactOpen(true)} />

@@ -14,10 +14,9 @@
     "build": "tsc --noEmit && vite build",
     "build:packages": "npm run build --workspaces",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "test": "node --test tests/routeUtils.test.ts tests/hubContent.test.ts tests/passIdentity.test.ts tests/devWorkspace.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts workers/lab-router/src/securitySignals.test.ts",
+    "test": "node --test tests/routeUtils.test.ts tests/hubContent.test.ts tests/passIdentity.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts workers/lab-router/src/securitySignals.test.ts",
     "test:packages": "npm run test --workspaces",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 tests/routeUtils.test.ts tests/hubContent.test.ts tests/passIdentity.test.ts tests/devWorkspace.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts workers/lab-router/src/securitySignals.test.ts",
-    "check:manifests": "node scripts/validate-lab-manifests.mjs"
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 tests/routeUtils.test.ts tests/hubContent.test.ts tests/passIdentity.test.ts functions/api/_middleware.test.ts functions/api/admin/reset.test.ts workers/lab-router/src/index.test.ts workers/lab-router/src/securitySignals.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.460.0",

@@ -34,25 +34,25 @@ describe('0trust-lab-router worker', () => {
   });
 
   it('proxies root path / and hub assets to https://0trust.dev/', async () => {
-    const res = await worker.fetch(new Request('https://old-lab.0trust.dev/'));
+    const res = await worker.fetch(new Request('https://lab.0trust.dev/'));
     assert.equal(res.status, 200);
     assert.equal(captured?.url, 'https://0trust.dev/');
 
-    const assetRes = await worker.fetch(new Request('https://old-lab.0trust.dev/assets/index-abc.js'));
+    const assetRes = await worker.fetch(new Request('https://lab.0trust.dev/assets/index-abc.js'));
     assert.equal(assetRes.status, 200);
     assert.equal(captured?.url, 'https://0trust.dev/assets/index-abc.js');
   });
 
-  it('routes /api/workforce-journey/* to Cloud Run when CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY is set', async () => {
+  it('routes /api/workforce-identity/* to Cloud Run when CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY is set', async () => {
     const env: Env = {
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://0trust-lab-workforce-journey-abc.a.run.app/',
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://0trust-workforce-identity-abc.a.run.app/',
       LAB_ROUTER_SECRET: 'super-secret-value'
     };
 
-    const req = new Request('https://old-lab.0trust.dev/api/workforce-journey/entra/login?redirect=/app', {
+    const req = new Request('https://lab.0trust.dev/api/workforce-identity/entra/login?redirect=/app', {
       method: 'GET',
       headers: {
-        Host: 'old-lab.0trust.dev',
+        Host: 'lab.0trust.dev',
         'X-Lab-Router-Secret': 'spoofed-client-secret'
       }
     });
@@ -62,47 +62,24 @@ describe('0trust-lab-router worker', () => {
     assert.ok(captured);
     assert.equal(
       captured.url,
-      'https://0trust-lab-workforce-journey-abc.a.run.app/api/workforce-journey/entra/login?redirect=/app'
+      'https://0trust-workforce-identity-abc.a.run.app/api/workforce-identity/entra/login?redirect=/app'
     );
     assert.equal(captured.init.redirect, 'manual');
 
     const headers = new Headers(captured.init.headers);
-    assert.equal(headers.get('host'), '0trust-lab-workforce-journey-abc.a.run.app');
-    assert.equal(headers.get('x-forwarded-host'), 'old-lab.0trust.dev');
+    assert.equal(headers.get('host'), '0trust-workforce-identity-abc.a.run.app');
+    assert.equal(headers.get('x-forwarded-host'), 'lab.0trust.dev');
     assert.equal(headers.get('x-forwarded-proto'), 'https');
     assert.equal(headers.get('x-lab-router-secret'), 'super-secret-value');
   });
 
-  it('serves the legacy labs on old-lab.0trust.dev and forwards that host', async () => {
+  it('falls back to Pages origin for /api/workforce-identity/* when Cloud Run origin is unset and strips client secret', async () => {
     const env: Env = {
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://0trust-lab-workforce-journey-abc.a.run.app',
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: '',
       LAB_ROUTER_SECRET: 'super-secret-value'
     };
 
-    await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/workforce-journey/entra/login'),
-      env
-    );
-
-    assert.ok(captured);
-    assert.equal(
-      captured.url,
-      'https://0trust-lab-workforce-journey-abc.a.run.app/api/workforce-journey/entra/login'
-    );
-    assert.equal(new Headers(captured.init.headers).get('x-forwarded-host'), 'old-lab.0trust.dev');
-
-    captured = null;
-    await worker.fetch(new Request('https://old-lab.0trust.dev/data-byok'), env);
-    assert.equal(captured?.url, 'https://0trust-lab-data-byok.pages.dev/');
-  });
-
-  it('falls back to Pages origin for /api/workforce-journey/* when Cloud Run origin is unset and strips client secret', async () => {
-    const env: Env = {
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: '',
-      LAB_ROUTER_SECRET: 'super-secret-value'
-    };
-
-    const req = new Request('https://old-lab.0trust.dev/api/workforce-journey/config', {
+    const req = new Request('https://lab.0trust.dev/api/workforce-identity/config', {
       headers: {
         'X-Lab-Router-Secret': 'spoofed-client-secret'
       }
@@ -111,28 +88,28 @@ describe('0trust-lab-router worker', () => {
     await worker.fetch(req, env);
 
     assert.ok(captured);
-    assert.equal(captured.url, 'https://0trust-lab-workforce-journey.pages.dev/api/workforce-journey/config');
+    assert.equal(captured.url, 'https://0trust-workforce-identity.pages.dev/api/workforce-identity/config');
     const headers = new Headers(captured.init.headers);
-    assert.equal(headers.get('x-forwarded-host'), 'old-lab.0trust.dev');
+    assert.equal(headers.get('x-forwarded-host'), 'lab.0trust.dev');
     assert.equal(headers.get('x-forwarded-proto'), 'https');
     assert.equal(headers.get('x-lab-router-secret'), null);
   });
 
   it('routes /<slug>/api/* to Cloud Run (stripping /<slug>) when set, else Pages', async () => {
     const envWithCloudRun: Env = {
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://wf-svc.a.run.app',
       LAB_ROUTER_SECRET: 'router-secret-123'
     };
 
-    const req1 = new Request('https://old-lab.0trust.dev/workforce-journey/api/workforce-journey/config?mode=live');
+    const req1 = new Request('https://lab.0trust.dev/workforce-identity/api/workforce-identity/config?mode=live');
     await worker.fetch(req1, envWithCloudRun);
 
     assert.ok(captured);
-    assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-journey/config?mode=live');
+    assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-identity/config?mode=live');
     assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'router-secret-123');
 
     captured = null;
-    const req2 = new Request('https://old-lab.0trust.dev/workforce-journey/api/workforce-journey/config?mode=live', {
+    const req2 = new Request('https://lab.0trust.dev/workforce-identity/api/workforce-identity/config?mode=live', {
       headers: { 'X-Lab-Router-Secret': 'attacker-secret' }
     });
     await worker.fetch(req2, { LAB_ROUTER_SECRET: 'router-secret-123' });
@@ -140,7 +117,7 @@ describe('0trust-lab-router worker', () => {
     assert.ok(captured);
     assert.equal(
       captured.url,
-      'https://0trust-lab-workforce-journey.pages.dev/api/workforce-journey/config?mode=live'
+      'https://0trust-workforce-identity.pages.dev/api/workforce-identity/config?mode=live'
     );
     assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), null);
   });
@@ -149,11 +126,11 @@ describe('0trust-lab-router worker', () => {
     const env: Env = {
       CF_ACCESS_SERVICE_TOKEN_ID: 'svc-id-123.access',
       CF_ACCESS_SERVICE_TOKEN_SECRET: 'svc-secret-456',
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://wf-svc.a.run.app',
       LAB_ROUTER_SECRET: 'router-secret-123'
     };
 
-    const pagesReq = new Request('https://old-lab.0trust.dev/workforce-journey/', {
+    const pagesReq = new Request('https://lab.0trust.dev/workforce-identity/', {
       headers: {
         'CF-Access-Client-Id': 'spoofed-id',
         'CF-Access-Client-Secret': 'spoofed-secret'
@@ -162,13 +139,13 @@ describe('0trust-lab-router worker', () => {
     await worker.fetch(pagesReq, env);
 
     assert.ok(captured);
-    assert.equal(captured.url, 'https://0trust-lab-workforce-journey.pages.dev/');
+    assert.equal(captured.url, 'https://0trust-workforce-identity.pages.dev/');
     const pagesHeaders = new Headers(captured.init.headers);
     assert.equal(pagesHeaders.get('cf-access-client-id'), 'svc-id-123.access');
     assert.equal(pagesHeaders.get('cf-access-client-secret'), 'svc-secret-456');
 
     captured = null;
-    const apiReq = new Request('https://old-lab.0trust.dev/api/workforce-journey/config', {
+    const apiReq = new Request('https://lab.0trust.dev/api/workforce-identity/config', {
       headers: {
         'CF-Access-Client-Id': 'spoofed-id',
         'CF-Access-Client-Secret': 'spoofed-secret'
@@ -177,7 +154,7 @@ describe('0trust-lab-router worker', () => {
     await worker.fetch(apiReq, env);
 
     assert.ok(captured);
-    assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-journey/config');
+    assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-identity/config');
     const apiHeaders = new Headers(captured.init.headers);
     assert.equal(apiHeaders.get('cf-access-client-id'), null);
     assert.equal(apiHeaders.get('cf-access-client-secret'), null);
@@ -185,74 +162,27 @@ describe('0trust-lab-router worker', () => {
 
   it('routes static SPA paths (/<slug> and /<slug>/assets/*) to Pages even when Cloud Run origin is set', async () => {
     const env: Env = {
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://wf-svc.a.run.app',
       LAB_ROUTER_SECRET: 'router-secret-123'
     };
 
-    const reqRoot = new Request('https://old-lab.0trust.dev/workforce-journey', {
+    const reqRoot = new Request('https://lab.0trust.dev/workforce-identity', {
       headers: { 'X-Lab-Router-Secret': 'spoofed' }
     });
     await worker.fetch(reqRoot, env);
 
     assert.ok(captured);
-    assert.equal(captured.url, 'https://0trust-lab-workforce-journey.pages.dev/');
+    assert.equal(captured.url, 'https://0trust-workforce-identity.pages.dev/');
     assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), null);
 
     captured = null;
-    const reqAsset = new Request('https://old-lab.0trust.dev/workforce-journey/assets/index-123.js', {
+    const reqAsset = new Request('https://lab.0trust.dev/workforce-identity/assets/index-123.js', {
       headers: { 'X-Lab-Router-Secret': 'spoofed' }
     });
     await worker.fetch(reqAsset, env);
 
     assert.ok(captured);
-    assert.equal(captured.url, 'https://0trust-lab-workforce-journey.pages.dev/assets/index-123.js');
-    assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), null);
-  });
-
-  it('routes /api/resilience-tabletop/* to resilience-tabletop and rejects legacy /api/resilience/* with 404', async () => {
-    const legacyReq = new Request('https://old-lab.0trust.dev/api/resilience/probe-delete', {
-      method: 'POST',
-      body: JSON.stringify({ target: 'snapshot-1' })
-    });
-
-    const legacyRes = await worker.fetch(legacyReq, {
-      CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP: 'https://resilience-svc.a.run.app',
-      LAB_ROUTER_SECRET: 'secret-9'
-    });
-    assert.equal(legacyRes.status, 404);
-    assert.equal(((await legacyRes.json()) as { error: string }).error, 'LAB_ROUTE_NOT_FOUND');
-    assert.equal(captured, null);
-
-    captured = null;
-    const reqCanonical = new Request('https://old-lab.0trust.dev/api/resilience-tabletop/probe-delete?mode=worm', {
-      method: 'POST',
-      body: JSON.stringify({ target: 'snapshot-2' })
-    });
-
-    await worker.fetch(reqCanonical, {
-      CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP: 'https://resilience-svc.a.run.app',
-      LAB_ROUTER_SECRET: 'secret-9'
-    });
-
-    assert.ok(captured);
-    assert.equal(
-      captured.url,
-      'https://resilience-svc.a.run.app/api/resilience-tabletop/probe-delete?mode=worm'
-    );
-    assert.equal(captured.init.method, 'POST');
-    assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), 'secret-9');
-
-    captured = null;
-    const reqCanonicalFallback = new Request('https://old-lab.0trust.dev/api/resilience-tabletop/probe-delete', {
-      method: 'POST'
-    });
-    await worker.fetch(reqCanonicalFallback, {});
-
-    assert.ok(captured);
-    assert.equal(
-      captured.url,
-      'https://0trust-lab-resilience-tabletop.pages.dev/api/resilience-tabletop/probe-delete'
-    );
+    assert.equal(captured.url, 'https://0trust-workforce-identity.pages.dev/assets/index-123.js');
     assert.equal(new Headers(captured.init.headers).get('x-lab-router-secret'), null);
   });
 
@@ -260,21 +190,21 @@ describe('0trust-lab-router worker', () => {
     mockResponse = new Response(null, {
       status: 302,
       headers: {
-        Location: 'https://old-lab.0trust.dev/workforce-journey?auth=ok',
+        Location: 'https://lab.0trust.dev/workforce-identity?auth=ok',
         'Set-Cookie': 'lab1_session=abc123; Path=/; HttpOnly; Secure; SameSite=Lax'
       }
     });
 
-    const req = new Request('https://old-lab.0trust.dev/api/workforce-journey/entra/callback?code=xyz');
+    const req = new Request('https://lab.0trust.dev/api/workforce-identity/entra/callback?code=xyz');
     const res = await worker.fetch(req, {
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://wf-svc.a.run.app',
       LAB_ROUTER_SECRET: 'secret-1'
     });
 
     assert.ok(captured);
     assert.equal(captured.init.redirect, 'manual');
     assert.equal(res.status, 302);
-    assert.equal(res.headers.get('location'), 'https://old-lab.0trust.dev/workforce-journey?auth=ok');
+    assert.equal(res.headers.get('location'), 'https://lab.0trust.dev/workforce-identity?auth=ok');
     assert.equal(
       res.headers.get('set-cookie'),
       'lab1_session=abc123; Path=/; HttpOnly; Secure; SameSite=Lax'
@@ -282,26 +212,26 @@ describe('0trust-lab-router worker', () => {
   });
 
   it('normalizes double slashes after /<slug> to prevent scheme-relative SSRF', async () => {
-    const req = new Request('https://old-lab.0trust.dev/workforce-journey//evil.com/steal');
+    const req = new Request('https://lab.0trust.dev/workforce-identity//evil.com/steal');
     await worker.fetch(req, {});
 
     assert.ok(captured);
-    assert.equal(captured.url, 'https://0trust-lab-workforce-journey.pages.dev/evil.com/steal');
+    assert.equal(captured.url, 'https://0trust-workforce-identity.pages.dev/evil.com/steal');
   });
 
   it('returns 404 JSON for unknown routes', async () => {
-    const res = await worker.fetch(new Request('https://old-lab.0trust.dev/unknown-lab/test'));
+    const res = await worker.fetch(new Request('https://lab.0trust.dev/unknown-lab/test'));
     assert.equal(res.status, 404);
     const body = (await res.json()) as { error: string; path: string; available_labs: string[] };
     assert.equal(body.error, 'LAB_ROUTE_NOT_FOUND');
     assert.equal(body.path, '/unknown-lab/test');
-    assert.equal(body.available_labs.length, 9);
+    assert.equal(body.available_labs.length, 6);
   });
 
   it('generates fresh W3C traceparent when absent and forwards it upstream', async () => {
-    const req = new Request('https://old-lab.0trust.dev/api/workforce-journey/config');
+    const req = new Request('https://lab.0trust.dev/api/workforce-identity/config');
     await worker.fetch(req, {
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app'
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://wf-svc.a.run.app'
     });
 
     assert.ok(captured);
@@ -331,7 +261,7 @@ describe('0trust-lab-router worker', () => {
     const waitUntilPromises: Promise<unknown>[] = [];
 
     const req = new Request(
-      'https://old-lab.0trust.dev/api/agentic-transaction/mcp/call?token=leak123&session=sess_42',
+      'https://lab.0trust.dev/api/agentic-ai/mcp/call?token=leak123&session=sess_42',
       {
         method: 'POST',
         headers: {
@@ -346,7 +276,7 @@ describe('0trust-lab-router worker', () => {
     const res = await worker.fetch(
       req,
       {
-        CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-svc.a.run.app',
         LAB_ROUTER_SECRET: 'router-secret-xyz',
         OTLP_ENDPOINT: 'https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp',
         OTLP_AUTH_HEADER: 'Basic b3RscF90ZXN0OnRva2Vu'
@@ -378,7 +308,7 @@ describe('0trust-lab-router worker', () => {
     assert.equal(clientSpan.parentSpanId, serverSpanId);
     assert.equal(
       clientSpan.attributes.find((a: any) => a.key === 'peer.service').value.stringValue,
-      'zerotrust-lab-agentic-transaction'
+      'zerotrust-lab-agentic-ai'
     );
 
     const traceReq = otlpRequests.find((r) => r.url.endsWith('/v1/traces') && spanKind(r) === 2);
@@ -409,11 +339,11 @@ describe('0trust-lab-router worker', () => {
     assert.equal(span.parentSpanId, incomingSpanId);
     assert.equal(
       span.attributes.find((a: any) => a.key === 'http.target').value.stringValue,
-      '/api/agentic-transaction/mcp/call'
+      '/api/agentic-ai/mcp/call'
     );
     assert.equal(
       span.attributes.find((a: any) => a.key === '0trust.lab_slug').value.stringValue,
-      'agentic-transaction'
+      'agentic-ai'
     );
     assert.equal(
       span.attributes.find((a: any) => a.key === '0trust.upstream_type').value.stringValue,
@@ -436,62 +366,11 @@ describe('0trust-lab-router worker', () => {
     assert.equal(logBody.redaction_applied, true);
   });
 
-  it('rejects root /api/state with 404 and routes /api/agentic-transaction/state and slug-prefixed variants to agentic-transaction upstream', async () => {
-    const env: Env = {
-      CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
-      LAB_ROUTER_SECRET: 'secret-2'
-    };
-
-    const res1 = await worker.fetch(new Request('https://old-lab.0trust.dev/api/state?session=s1'), env);
-    assert.equal(res1.status, 404);
-    assert.equal(((await res1.json()) as { error: string }).error, 'LAB_ROUTE_NOT_FOUND');
-    assert.equal(captured, null);
-
-    captured = null;
-    const res2 = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/agentic-transaction/api/state?session=s1'),
-      env
-    );
-    assert.equal(res2.status, 200);
-    assert.ok(captured);
-    assert.equal(captured.url, 'https://agentic-svc.a.run.app/api/state?session=s1');
-
-    captured = null;
-    const res3 = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/agentic-transaction/state?session=s1'),
-      env
-    );
-    assert.equal(res3.status, 200);
-    assert.ok(captured);
-    assert.equal(captured.url, 'https://agentic-svc.a.run.app/api/agentic-transaction/state?session=s1');
-
-    captured = null;
-    const res4 = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/agentic-transaction/api/agentic-transaction/state?session=s1'),
-      env
-    );
-    assert.equal(res4.status, 200);
-    assert.ok(captured);
-    assert.equal(captured.url, 'https://agentic-svc.a.run.app/api/agentic-transaction/state?session=s1');
-
-    captured = null;
-    const resFallback = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/agentic-transaction/state?session=s1'),
-      {}
-    );
-    assert.equal(resFallback.status, 200);
-    assert.ok(captured);
-    assert.equal(
-      captured.url,
-      'https://0trust-lab-agentic-transaction.pages.dev/api/agentic-transaction/state?session=s1'
-    );
-  });
-
   it('echoes traceparent on 404 responses', async () => {
     const incomingTraceId = '4bf92f3577b34da6a3ce929d0e0e4736';
     const incomingSpanId = '00f067aa0ba902b7';
     const res = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/unknown-lab/test', {
+      new Request('https://lab.0trust.dev/unknown-lab/test', {
         headers: { traceparent: `00-${incomingTraceId}-${incomingSpanId}-01` }
       })
     );
@@ -520,14 +399,14 @@ describe('0trust-lab-router worker', () => {
     const waitUntilPromises: Promise<unknown>[] = [];
 
     const res = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/agentic-transaction/mcp/call', {
+      new Request('https://lab.0trust.dev/api/agentic-ai/mcp/call', {
         headers: {
           traceparent: `00-${incomingTraceId}-${incomingSpanId}-01`,
           Authorization: 'Bearer sk_live_secret123'
         }
       }),
       {
-        CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-svc.a.run.app',
         OTLP_ENDPOINT: 'https://otlp.example.com/otlp'
       },
       { waitUntil: (p) => waitUntilPromises.push(p) }
@@ -540,7 +419,7 @@ describe('0trust-lab-router worker', () => {
 
     const body = (await res.json()) as { error: string; lab: string; trace_id: string };
     assert.equal(body.error, 'UPSTREAM_FETCH_FAILED');
-    assert.equal(body.lab, 'agentic-transaction');
+    assert.equal(body.lab, 'agentic-ai');
     assert.equal(body.trace_id, incomingTraceId);
 
     await Promise.all(waitUntilPromises);
@@ -615,7 +494,7 @@ describe('0trust-lab-router worker', () => {
         return new Response(
           JSON.stringify(
             turnstileShouldPass
-              ? { success: true, hostname: 'old-lab.0trust.dev', action: 'lease_sase_tunnel' }
+              ? { success: true, hostname: 'lab.0trust.dev', action: 'lease_sase_data_secops' }
               : { success: false, 'error-codes': ['invalid-input-response'] }
           ),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
@@ -627,19 +506,19 @@ describe('0trust-lab-router worker', () => {
 
     const env: Env = {
       LAB_LEASE: leaseNamespace,
-      LEASE_GATED_LABS: 'sase-tunnel',
+      LEASE_GATED_LABS: 'sase-data-secops',
       LEASE_DURATION_SECONDS: '180',
       LEASE_MAX_CALLS: '2',
       LEASE_DAILY_MAX_CALLS: '10',
       TURNSTILE_SITE_KEY: '0x4AAAAAAGVF1oWC5CsFWn-J',
       TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
-      CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app',
+      CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app',
       LAB_ROUTER_SECRET: 'router-secret'
     };
 
     // 1. Unauthenticated API call fails closed with 423 LEASE_REQUIRED
     const unauthApi = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', { method: 'POST' }),
+      new Request('https://lab.0trust.dev/api/sase-data-secops/evaluate-access', { method: 'POST' }),
       env
     );
     assert.equal(unauthApi.status, 423);
@@ -648,7 +527,7 @@ describe('0trust-lab-router worker', () => {
     // 2. Failed Turnstile verification returns 403
     turnstileShouldPass = false;
     const failedAcquire = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+      new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ turnstileToken: 'bad-token' })
@@ -660,7 +539,7 @@ describe('0trust-lab-router worker', () => {
     // 3. Valid Turnstile acquires exclusive lease and sets HttpOnly cookie
     turnstileShouldPass = true;
     const acquireRes = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+      new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.5' },
         body: JSON.stringify({ turnstileToken: 'valid-token' })
@@ -669,13 +548,13 @@ describe('0trust-lab-router worker', () => {
     );
     assert.equal(acquireRes.status, 200);
     const setCookie = acquireRes.headers.get('Set-Cookie') || '';
-    assert.ok(setCookie.includes('lab_lease_sase-tunnel='));
+    assert.ok(setCookie.includes('lab_lease_sase-data-secops='));
     assert.ok(setCookie.includes('HttpOnly'));
     const cookiePair = setCookie.split(';')[0];
 
     // 4. Second visitor cannot acquire while lease is active (423)
     const secondVisitor = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+      new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ turnstileToken: 'valid-token-2' })
@@ -687,7 +566,7 @@ describe('0trust-lab-router worker', () => {
     // 5. Lease owner can call API up to LEASE_MAX_CALLS (2), then gets 429
     for (let i = 0; i < 2; i++) {
       const okCall = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+        new Request('https://lab.0trust.dev/api/sase-data-secops/evaluate-access', {
           method: 'POST',
           headers: { Cookie: cookiePair, 'X-Lab-Lease-Id': 'deadbeefdeadbeef' }
         }),
@@ -701,7 +580,7 @@ describe('0trust-lab-router worker', () => {
       assert.ok(!cookiePair.includes(sent!), 'lease id is not the lease token');
     }
     const overQuota = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+      new Request('https://lab.0trust.dev/api/sase-data-secops/evaluate-access', {
         method: 'POST',
         headers: { Cookie: cookiePair }
       }),
@@ -711,7 +590,7 @@ describe('0trust-lab-router worker', () => {
 
     // 6. Owner releases lease -> second visitor can now acquire
     const releaseRes = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/release', {
+      new Request('https://lab.0trust.dev/api/lease/sase-data-secops/release', {
         method: 'POST',
         headers: { Cookie: cookiePair }
       }),
@@ -720,7 +599,7 @@ describe('0trust-lab-router worker', () => {
     assert.equal(releaseRes.status, 200);
 
     const nextVisitor = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+      new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ turnstileToken: 'valid-token-3' })
@@ -734,18 +613,18 @@ describe('0trust-lab-router worker', () => {
     const { verifyTurnstileToken } = await import('./turnstile.ts');
 
     const cases = [
-      { payload: { success: true, action: 'lease_sase_tunnel' }, expectedError: 'TURNSTILE_HOSTNAME_MISMATCH' },
-      { payload: { success: true, hostname: 'evil.example.com', action: 'lease_sase_tunnel' }, expectedError: 'TURNSTILE_HOSTNAME_MISMATCH' },
-      { payload: { success: true, hostname: 'old-lab.0trust.dev' }, expectedError: 'TURNSTILE_ACTION_MISMATCH' },
-      { payload: { success: true, hostname: 'old-lab.0trust.dev', action: 'wrong_action' }, expectedError: 'TURNSTILE_ACTION_MISMATCH' }
+      { payload: { success: true, action: 'lease_sase_data_secops' }, expectedError: 'TURNSTILE_HOSTNAME_MISMATCH' },
+      { payload: { success: true, hostname: 'evil.example.com', action: 'lease_sase_data_secops' }, expectedError: 'TURNSTILE_HOSTNAME_MISMATCH' },
+      { payload: { success: true, hostname: 'lab.0trust.dev' }, expectedError: 'TURNSTILE_ACTION_MISMATCH' },
+      { payload: { success: true, hostname: 'lab.0trust.dev', action: 'wrong_action' }, expectedError: 'TURNSTILE_ACTION_MISMATCH' }
     ];
 
     for (const c of cases) {
       const res = await verifyTurnstileToken({
         secretKey: 'secret',
         token: 'tok',
-        expectedHostname: 'old-lab.0trust.dev',
-        expectedAction: 'lease_sase_tunnel',
+        expectedHostname: 'lab.0trust.dev',
+        expectedAction: 'lease_sase_data_secops',
         fetchImpl: (async () =>
           new Response(JSON.stringify(c.payload), {
             status: 200,
@@ -759,19 +638,19 @@ describe('0trust-lab-router worker', () => {
 
   it('fails closed with 503 SERVICE_UNAVAILABLE when lab is gated and LAB_LEASE binding is absent', async () => {
     const env: Env = {
-      LEASE_GATED_LABS: 'sase-tunnel',
-      CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app'
+      LEASE_GATED_LABS: 'sase-data-secops',
+      CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app'
     };
 
     const statusRes = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/status'),
+      new Request('https://lab.0trust.dev/api/lease/sase-data-secops/status'),
       env
     );
     assert.equal(statusRes.status, 503);
     assert.equal(((await statusRes.json()) as { error: string }).error, 'SERVICE_UNAVAILABLE');
 
     const apiRes = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', { method: 'POST' }),
+      new Request('https://lab.0trust.dev/api/sase-data-secops/evaluate-access', { method: 'POST' }),
       env
     );
     assert.equal(apiRes.status, 503);
@@ -812,7 +691,7 @@ describe('0trust-lab-router worker', () => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
         return new Response(
-          JSON.stringify({ success: true, hostname: 'old-lab.0trust.dev', action: 'lease_sase_tunnel' }),
+          JSON.stringify({ success: true, hostname: 'lab.0trust.dev', action: 'lease_sase_data_secops' }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );
       }
@@ -822,16 +701,16 @@ describe('0trust-lab-router worker', () => {
 
     const env: Env = {
       LAB_LEASE: leaseNamespace,
-      LEASE_GATED_LABS: 'sase-tunnel',
+      LEASE_GATED_LABS: 'sase-data-secops',
       LEASE_DURATION_SECONDS: '180',
       LEASE_MAX_CALLS: '10',
       LEASE_DAILY_MAX_CALLS: '1',
       TURNSTILE_SECRET_KEY: 'test-secret',
-      CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app'
+      CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app'
     };
 
     const acquireRes = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+      new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ turnstileToken: 'tok' })
@@ -842,11 +721,11 @@ describe('0trust-lab-router worker', () => {
     assert.ok(alarmScheduled !== null);
     const ownerCookie = (acquireRes.headers.get('Set-Cookie') || '').split(';')[0];
 
-    // Non-owner /release must NOT clear lab_lease_sase-tunnel cookie
+    // Non-owner /release must NOT clear lab_lease_sase-data-secops cookie
     const nonOwnerRelease = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/release', {
+      new Request('https://lab.0trust.dev/api/lease/sase-data-secops/release', {
         method: 'POST',
-        headers: { Cookie: 'lab_lease_sase-tunnel=forged-token' }
+        headers: { Cookie: 'lab_lease_sase-data-secops=forged-token' }
       }),
       env
     );
@@ -856,7 +735,7 @@ describe('0trust-lab-router worker', () => {
 
     // Owner API call strips lab_lease_* cookies before forwarding upstream
     const apiCall = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+      new Request('https://lab.0trust.dev/api/sase-data-secops/evaluate-access', {
         method: 'POST',
         headers: { Cookie: `${ownerCookie}; other_cookie=keepme` }
       }),
@@ -868,7 +747,7 @@ describe('0trust-lab-router worker', () => {
 
     // Daily quota (1) exhausted -> 429 DAILY_QUOTA_EXCEEDED
     const dailyOver = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+      new Request('https://lab.0trust.dev/api/sase-data-secops/evaluate-access', {
         method: 'POST',
         headers: { Cookie: ownerCookie }
       }),
@@ -892,8 +771,8 @@ describe('0trust-lab-router worker', () => {
       return new Response('{}', { status: 200 });
     }) as typeof fetch;
     await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/agentic-transaction/mcp/call'),
-      { CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app' }
+      new Request('https://lab.0trust.dev/api/agentic-ai/mcp/call'),
+      { CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-svc.a.run.app' }
     );
     assert.ok(signal, 'the upstream call carries the timeout signal');
     assert.equal(signal!.aborted, false);
@@ -907,8 +786,8 @@ describe('0trust-lab-router worker', () => {
     }) as typeof fetch;
 
     const res = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/agentic-transaction/mcp/call'),
-      { CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app' }
+      new Request('https://lab.0trust.dev/api/agentic-ai/mcp/call'),
+      { CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-svc.a.run.app' }
     );
     assert.equal(res.status, 504);
     assert.equal(((await res.json()) as { error: string }).error, 'UPSTREAM_TIMEOUT');
@@ -1004,7 +883,7 @@ describe('0trust-lab-router worker', () => {
       });
 
       const legacyCampusMe = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/campus/me', {
+        new Request('https://lab.0trust.dev/api/campus/me', {
           headers: { 'Cf-Access-Jwt-Assertion': validJwt }
         }),
         env
@@ -1013,7 +892,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(((await legacyCampusMe.json()) as { error: string }).error, 'LAB_ROUTE_NOT_FOUND');
 
       const res1 = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/auth/me', {
+        new Request('https://lab.0trust.dev/api/auth/me', {
           headers: { 'Cf-Access-Jwt-Assertion': validJwt }
         }),
         env
@@ -1028,7 +907,7 @@ describe('0trust-lab-router worker', () => {
       });
 
       const res2 = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/auth/me', {
+        new Request('https://lab.0trust.dev/api/auth/me', {
           headers: { 'Cf-Access-Jwt-Assertion': fallbackJwt }
         }),
         env
@@ -1042,7 +921,7 @@ describe('0trust-lab-router worker', () => {
       });
 
       const resCookie = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/auth/me', {
+        new Request('https://lab.0trust.dev/api/auth/me', {
           headers: { Cookie: `other=1; CF_Authorization=${validJwt}` }
         }),
         env
@@ -1069,7 +948,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(loginAnonymous.status, 401);
 
       const resCustom = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/auth/me', {
+        new Request('https://lab.0trust.dev/api/auth/me', {
           headers: { Cookie: `CF_Authorization=${customClaimJwt}` }
         }),
         env
@@ -1083,7 +962,7 @@ describe('0trust-lab-router worker', () => {
       });
 
       const methodNotAllowed = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/auth/me', { method: 'POST' }),
+        new Request('https://lab.0trust.dev/api/auth/me', { method: 'POST' }),
         env
       );
       assert.equal(methodNotAllowed.status, 405);
@@ -1156,7 +1035,7 @@ describe('0trust-lab-router worker', () => {
 
       for (const jwt of [expiredJwt, wrongAudJwt, badSigJwt, 'malformed.jwt']) {
         const res = await worker.fetch(
-          new Request('https://old-lab.0trust.dev/api/auth/me', {
+          new Request('https://lab.0trust.dev/api/auth/me', {
             headers: { 'Cf-Access-Jwt-Assertion': jwt }
           }),
           env
@@ -1169,7 +1048,7 @@ describe('0trust-lab-router worker', () => {
         });
       }
 
-      const missingHeaderRes = await worker.fetch(new Request('https://old-lab.0trust.dev/api/auth/me'), env);
+      const missingHeaderRes = await worker.fetch(new Request('https://lab.0trust.dev/api/auth/me'), env);
       assert.equal(missingHeaderRes.status, 200);
       assert.deepEqual(await missingHeaderRes.json(), {
         authenticated: false,
@@ -1206,12 +1085,12 @@ describe('0trust-lab-router worker', () => {
       const env: Env = {
         CF_ACCESS_TEAM_DOMAIN: teamDomain,
         CF_ACCESS_AUD: aud,
-        CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app'
+        CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://wf-svc.a.run.app'
       };
 
-      // 1. Unauthenticated request on old-lab.0trust.dev fails closed with 401
+      // 1. Unauthenticated request on lab.0trust.dev fails closed with 401
       const unauthRes = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/workforce-journey/config', {
+        new Request('https://lab.0trust.dev/api/workforce-identity/config', {
           headers: {
             'X-Campus-User-Name': 'Spoofed Admin',
             'X-Campus-User-Email': 'spoof@evil.com',
@@ -1226,7 +1105,7 @@ describe('0trust-lab-router worker', () => {
 
       // 2. Local-dev request (localhost) still strips client-spoofed X-Campus-User-* and X-Verified-User-* headers
       await worker.fetch(
-        new Request('http://localhost/api/workforce-journey/config', {
+        new Request('http://localhost/api/workforce-identity/config', {
           headers: {
             'X-Campus-User-Name': 'Spoofed Admin',
             'X-Campus-User-Email': 'spoof@evil.com',
@@ -1255,7 +1134,7 @@ describe('0trust-lab-router worker', () => {
       });
 
       await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/workforce-journey/config', {
+        new Request('https://lab.0trust.dev/api/workforce-identity/config', {
           headers: {
             'Cf-Access-Jwt-Assertion': validJwt,
             'X-Campus-User-Name': 'Spoofed Admin',
@@ -1297,7 +1176,7 @@ describe('0trust-lab-router worker', () => {
         }
         if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
           return new Response(
-            JSON.stringify({ success: true, hostname: 'old-lab.0trust.dev', action: 'lease_sase_tunnel' }),
+            JSON.stringify({ success: true, hostname: 'lab.0trust.dev', action: 'lease_sase_data_secops' }),
             { status: 200, headers: { 'Content-Type': 'application/json' } }
           );
         }
@@ -1324,10 +1203,10 @@ describe('0trust-lab-router worker', () => {
       const env: Env = {
         CF_ACCESS_TEAM_DOMAIN: teamDomain,
         CF_ACCESS_AUD: aud,
-        LEASE_GATED_LABS: 'sase-tunnel',
+        LEASE_GATED_LABS: 'sase-data-secops',
         TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
-        CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf-svc.a.run.app',
-        CLOUD_RUN_ORIGIN_AGENTIC_TRANSACTION: 'https://agentic-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://wf-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_AGENTIC_AI: 'https://agentic-svc.a.run.app',
         CLOUD_RUN_ORIGIN_RESILIENCE_TABLETOP: 'https://resilience-svc.a.run.app',
         LAB_LEASE: {
           idFromName: (name: string) => name,
@@ -1340,17 +1219,17 @@ describe('0trust-lab-router worker', () => {
 
       // Unauthenticated requests to /api/lease/* and canonical /api/<slug>/* fail closed with 401
       const unauthTargets = [
-        new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/status'),
-        new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+        new Request('https://lab.0trust.dev/api/lease/sase-data-secops/status'),
+        new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ turnstileToken: 'tok' })
         }),
-        new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/release', { method: 'POST' }),
-        new Request('https://old-lab.0trust.dev/api/workforce-journey/config'),
-        new Request('https://old-lab.0trust.dev/workforce-journey/api/workforce-journey/config'),
-        new Request('https://old-lab.0trust.dev/api/agentic-transaction/state'),
-        new Request('https://old-lab.0trust.dev/api/resilience-tabletop/probe-delete', { method: 'POST' })
+        new Request('https://lab.0trust.dev/api/lease/sase-data-secops/release', { method: 'POST' }),
+        new Request('https://lab.0trust.dev/api/workforce-identity/config'),
+        new Request('https://lab.0trust.dev/workforce-identity/api/workforce-identity/config'),
+        new Request('https://lab.0trust.dev/api/agentic-ai/state'),
+        new Request('https://lab.0trust.dev/api/devsecops-supply-chain/evaluate', { method: 'POST' })
       ];
 
       for (const req of unauthTargets) {
@@ -1361,9 +1240,9 @@ describe('0trust-lab-router worker', () => {
 
       // Retired legacy aliases return 404 LAB_ROUTE_NOT_FOUND
       for (const legacyReq of [
-        new Request('https://old-lab.0trust.dev/api/campus/me'),
-        new Request('https://old-lab.0trust.dev/api/state'),
-        new Request('https://old-lab.0trust.dev/api/resilience/probe-delete', { method: 'POST' })
+        new Request('https://lab.0trust.dev/api/campus/me'),
+        new Request('https://lab.0trust.dev/api/state'),
+        new Request('https://lab.0trust.dev/api/resilience/probe-delete', { method: 'POST' })
       ]) {
         const res = await worker.fetch(legacyReq, env);
         assert.equal(res.status, 404, `Expected 404 for ${legacyReq.url}`);
@@ -1380,7 +1259,7 @@ describe('0trust-lab-router worker', () => {
         email: 'alice@example.com'
       });
       const expiredRes = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+        new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', {
           method: 'POST',
           headers: {
             'Cf-Access-Jwt-Assertion': expiredJwt,
@@ -1402,7 +1281,7 @@ describe('0trust-lab-router worker', () => {
       });
 
       const statusRes = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/status', {
+        new Request('https://lab.0trust.dev/api/lease/sase-data-secops/status', {
           headers: { Cookie: `CF_Authorization=${validJwt}` }
         }),
         env
@@ -1410,7 +1289,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal(statusRes.status, 200);
 
       const acquireRes = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', {
+        new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', {
           method: 'POST',
           headers: {
             Cookie: `CF_Authorization=${validJwt}`,
@@ -1424,7 +1303,7 @@ describe('0trust-lab-router worker', () => {
       const leaseCookie = (acquireRes.headers.get('Set-Cookie') || '').split(';')[0];
 
       const releaseRes = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/release', {
+        new Request('https://lab.0trust.dev/api/lease/sase-data-secops/release', {
           method: 'POST',
           headers: {
             Cookie: `CF_Authorization=${validJwt}; ${leaseCookie}`
@@ -1435,14 +1314,14 @@ describe('0trust-lab-router worker', () => {
       assert.equal(releaseRes.status, 200);
 
       const apiRes = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/workforce-journey/config', {
+        new Request('https://lab.0trust.dev/api/workforce-identity/config', {
           headers: { 'Cf-Access-Jwt-Assertion': validJwt }
         }),
         env
       );
       assert.equal(apiRes.status, 200);
       assert.ok(captured);
-      assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-journey/config');
+      assert.equal(captured.url, 'https://wf-svc.a.run.app/api/workforce-identity/config');
     });
 
     it('lets only the configured E2E service token skip the lease on gated API routes', async () => {
@@ -1469,7 +1348,7 @@ describe('0trust-lab-router worker', () => {
         CF_ACCESS_AUD: aud,
         LEASE_GATED_LABS: 'all',
         E2E_SERVICE_TOKEN_CLIENT_ID: 'e2e-client.access',
-        CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app',
         LAB_ROUTER_SECRET: 'router-secret',
         LAB_LEASE: {
           idFromName: (name: string) => name,
@@ -1489,7 +1368,7 @@ describe('0trust-lab-router worker', () => {
       const userJwt = await signTestJwt(keyPair.privateKey, { ...base, email: 'alice@example.com', name: 'Alice' });
       const call = (jwt: string) =>
         worker.fetch(
-          new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', {
+          new Request('https://lab.0trust.dev/api/sase-data-secops/evaluate-access', {
             method: 'POST',
             headers: { 'Cf-Access-Jwt-Assertion': jwt }
           }),
@@ -1525,7 +1404,7 @@ describe('0trust-lab-router worker', () => {
       const env: Env = {
         CF_ACCESS_TEAM_DOMAIN: teamDomain,
         CF_ACCESS_AUD: aud,
-        CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app',
         LEASE_GATED_LABS: 'all',
         E2E_SERVICE_TOKEN_CLIENT_ID: 'e2e-client.access',
         LAB_LEASE: {
@@ -1569,7 +1448,7 @@ describe('0trust-lab-router worker', () => {
       assert.match((await post({}, 'DELETE')).headers.get('Set-Cookie') ?? '', /Max-Age=0/);
 
       const status = (cookieJwt: string) =>
-        worker.fetch(new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/status', { headers: { Cookie: `CF_Authorization=${cookieJwt}` } }), env);
+        worker.fetch(new Request('https://lab.0trust.dev/api/lease/sase-data-secops/status', { headers: { Cookie: `CF_Authorization=${cookieJwt}` } }), env);
       assert.equal(((await status(e2eJwt).then((r) => r.json())) as { enabled: boolean }).enabled, false);
       assert.equal(leaseCalls, 0);
       await status(userJwt);
@@ -1610,7 +1489,7 @@ describe('0trust-lab-router worker', () => {
         OTLP_ENDPOINT: 'https://otlp.test/otlp',
         OTLP_AUTH_HEADER: 'Basic c2VjcmV0',
         TURNSTILE_SECRET_KEY: 'ts-secret',
-        CLOUD_RUN_ORIGIN_SASE_TUNNEL: 'https://sase-svc.a.run.app',
+        CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app',
         LAB_ROUTER_SECRET: 'router-secret',
         LAB_LEASE: {
           idFromName: (name: string) => name,
@@ -1622,7 +1501,7 @@ describe('0trust-lab-router worker', () => {
       const e2eJwt = await signTestJwt(keyPair.privateKey, { ...base, common_name: 'e2e-client.access' });
       const userJwt = await signTestJwt(keyPair.privateKey, { ...base, email: 'alice@example.com', name: 'Alice' });
       const api = (headers: Record<string, string>) =>
-        worker.fetch(new Request('https://old-lab.0trust.dev/api/sase-tunnel/evaluate-access', { method: 'POST', headers }), env, ctx);
+        worker.fetch(new Request('https://lab.0trust.dev/api/sase-data-secops/evaluate-access', { method: 'POST', headers }), env, ctx);
       const attr = (rec: any, key: string) => { const v = rec.attributes.find((a: any) => a.key === key)?.value; return v && (v.stringValue ?? v.intValue ?? v.boolValue); };
 
       // E2E token without a CI run id: critical. With a run id: info.
@@ -1632,7 +1511,7 @@ describe('0trust-lab-router worker', () => {
       assert.equal((await api({ 'Cf-Access-Jwt-Assertion': userJwt })).status, 423);
       // A failed Turnstile check is recorded with a reason.
       const acquire = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/acquire', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Cf-Access-Jwt-Assertion': userJwt }, body: JSON.stringify({ turnstileToken: 'secret-turnstile-token' }) }),
+        new Request('https://lab.0trust.dev/api/lease/sase-data-secops/acquire', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Cf-Access-Jwt-Assertion': userJwt }, body: JSON.stringify({ turnstileToken: 'secret-turnstile-token' }) }),
         env,
         ctx
       );
@@ -1694,7 +1573,7 @@ describe('0trust-lab-router worker', () => {
       const userJwt = await signTestJwt(keyPair.privateKey, { ...base, email: 'alice@example.com', name: 'Alice' });
       const status = async (headers: Record<string, string>) => {
         const res = await worker.fetch(
-          new Request('https://old-lab.0trust.dev/api/lease/sase-tunnel/status', { headers }),
+          new Request('https://lab.0trust.dev/api/lease/sase-data-secops/status', { headers }),
           env
         );
         return { code: res.status, body: (await res.json()) as Record<string, unknown> };
@@ -1717,26 +1596,6 @@ describe('0trust-lab-router worker', () => {
       }
       const noAuth = await status({});
       assert.equal(noAuth.code, 401);
-    });
-  });
-
-  describe('LabManifest visibility & router retention', () => {
-    it('treats omitted visibility as public, filters private labs from public UI helper, and retains router targets for all labs', async () => {
-      const { LIVE_LAB_MANIFESTS, isLabPublic } = await import('../../../src/contracts/labManifest.ts');
-      const { buildLabRoutes } = await import('./index.ts');
-
-      assert.equal(isLabPublic({}), true);
-      assert.equal(isLabPublic({ visibility: 'public' }), true);
-      assert.equal(isLabPublic({ visibility: 'private' }), false);
-
-      const routes = buildLabRoutes({});
-      assert.equal(routes.length, Object.keys(LIVE_LAB_MANIFESTS).length);
-      for (const manifest of Object.values(LIVE_LAB_MANIFESTS)) {
-        assert.ok(
-          routes.some((r) => r.slug === manifest.id && r.apiPrefix === manifest.apiPrefix),
-          `Expected router to preserve route for ${manifest.id}`
-        );
-      }
     });
   });
 
@@ -1824,30 +1683,6 @@ describe('0trust-lab-router worker', () => {
       assert.equal(captured.url, 'https://0trust-devsecops-supply-chain.pages.dev/api/devsecops-supply-chain/state?session=s1');
     });
 
-    it('regression: legacy old-lab.0trust.dev routes are unchanged by the devsecops-supply-chain addition', async () => {
-      const { LIVE_LAB_MANIFESTS } = await import('../../../src/contracts/labManifest.ts');
-      const { buildLabRoutes } = await import('./index.ts');
-      const legacySlugs = buildLabRoutes({}).map((r) => r.slug);
-      assert.deepEqual(legacySlugs, Object.values(LIVE_LAB_MANIFESTS).map((m) => m.id));
-      assert.equal(legacySlugs.length, 9);
-      assert.ok(!legacySlugs.includes('devsecops-supply-chain'));
-      assert.deepEqual(
-        buildLabRoutes({}).find((r) => r.slug === 'devsecops-gatekeeper')?.pagesOrigin,
-        'https://0trust-lab-devsecops-gatekeeper.pages.dev'
-      );
-      assert.deepEqual(
-        buildLabRoutes({}).find((r) => r.slug === 'grc-compliance')?.pagesOrigin,
-        'https://0trust-lab-grc-compliance.pages.dev'
-      );
-
-      captured = null;
-      const legacyHostNewSlug = await worker.fetch(new Request('https://old-lab.0trust.dev/devsecops-supply-chain'), {});
-      assert.equal(legacyHostNewSlug.status, 404);
-      const legacyGatekeeper = await worker.fetch(new Request('https://old-lab.0trust.dev/devsecops-gatekeeper/'), {});
-      assert.equal(legacyGatekeeper.status, 200);
-      assert.equal(captured?.url, 'https://0trust-lab-devsecops-gatekeeper.pages.dev/');
-    });
-
     it('routes lab.0trust.dev/sase-data-secops to 0trust-sase-data-secops.pages.dev and /api/sase-data-secops/* to Cloud Run when set', async () => {
       const env: Env = {
         CLOUD_RUN_ORIGIN_SASE_DATA_SECOPS: 'https://sase-svc.a.run.app',
@@ -1895,22 +1730,9 @@ describe('0trust-lab-router worker', () => {
       captured = null;
       await worker.fetch(new Request('https://lab.0trust.dev/api/agent-federated-identity/state?session=s1'), { CLOUD_RUN_ORIGIN_AGENT_FEDERATED_IDENTITY: '', LAB_ROUTER_SECRET: 'workbench-router-secret' });
       assert.equal(captured?.url, 'https://0trust-agent-federated-identity.pages.dev/api/agent-federated-identity/state?session=s1');
-      captured = null;
-      assert.equal((await worker.fetch(new Request('https://old-lab.0trust.dev/agent-federated-identity'), {})).status, 404);
     });
 
-    it('regression: legacy old-lab.0trust.dev routes are unchanged by the sase-data-secops addition', async () => {
-      const { buildLabRoutes } = await import('./index.ts');
-      const legacySlugs = buildLabRoutes({}).map((r) => r.slug);
-      assert.equal(legacySlugs.length, 9);
-      assert.ok(!legacySlugs.includes('sase-data-secops'));
-      assert.equal(buildLabRoutes({}).find((r) => r.slug === 'sase-tunnel')?.pagesOrigin, 'https://0trust-lab-sase-tunnel.pages.dev');
-      captured = null;
-      const legacyHostNewSlug = await worker.fetch(new Request('https://old-lab.0trust.dev/sase-data-secops'), {});
-      assert.equal(legacyHostNewSlug.status, 404);
-    });
-
-    it('isolates lab.0trust.dev from legacy lab slugs and keeps old-lab.0trust.dev untouched', async () => {
+    it('answers 404 for a retired lab slug and lists the workbenches', async () => {
       const legacyOnNewHost = await worker.fetch(
         new Request('https://lab.0trust.dev/workforce-journey'),
         {}
@@ -1919,13 +1741,6 @@ describe('0trust-lab-router worker', () => {
       const body = (await legacyOnNewHost.json()) as { error: string; available_labs: string[] };
       assert.equal(body.error, 'LAB_ROUTE_NOT_FOUND');
       assert.deepEqual(body.available_labs, ['/agentic-ai', '/workforce-identity', '/devsecops-supply-chain', '/sase-data-secops', '/agent-federated-identity', '/ai-secops']);
-
-      captured = null;
-      const newLabOnLegacyHost = await worker.fetch(
-        new Request('https://old-lab.0trust.dev/agentic-ai'),
-        {}
-      );
-      assert.equal(newLabOnLegacyHost.status, 404);
     });
 
     it('proxies lab.0trust.dev/ and /assets/* to HUB_ORIGIN for the protected Consultant Hub', async () => {
@@ -2018,12 +1833,12 @@ describe('router JWKS and ES256 X-Lab-Router-Token', () => {
     }) as typeof fetch;
 
     const env: Env = {
-      CLOUD_RUN_ORIGIN_WORKFORCE_JOURNEY: 'https://wf.a.run.app',
+      CLOUD_RUN_ORIGIN_WORKFORCE_IDENTITY: 'https://wf.a.run.app',
       LAB_ROUTER_SIGNING_KEY: signingKeyJson,
       LAB_ROUTER_SECRET: 'legacy-should-not-be-sent'
     };
     const res = await worker.fetch(
-      new Request('https://old-lab.0trust.dev/api/workforce-journey/config', {
+      new Request('https://lab.0trust.dev/api/workforce-identity/config', {
         headers: {
           'x-lab-router-token': 'spoofed.jwt.value',
           'x-lab-router-secret': 'spoofed-secret'
@@ -2040,7 +1855,7 @@ describe('router JWKS and ES256 X-Lab-Router-Token', () => {
 
     const verified = await verifyRouterToken({
       token,
-      labSlug: 'workforce-journey',
+      labSlug: 'workforce-identity',
       jwksUrl: 'https://lab.0trust.dev/.well-known/router-jwks.json'
     });
     assert.equal(verified.ok, true);

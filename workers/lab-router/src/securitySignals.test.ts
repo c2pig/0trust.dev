@@ -46,11 +46,11 @@ describe('assessE2eBypass', () => {
 
 describe('security log payload and export', () => {
   it('carries structured attributes and never the client ip or a token', () => {
-    const p = buildSecurityLogPayload({ ENVIRONMENT: 'production' }, { name: 'e2e.bypass', outcome: 'lease_skipped', severity: 'critical', lab: 'sase-tunnel', path: '/api/sase-tunnel/x?token=abc123', attrs: { 'e2e.outside_ci': true } });
+    const p = buildSecurityLogPayload({ ENVIRONMENT: 'production' }, { name: 'e2e.bypass', outcome: 'lease_skipped', severity: 'critical', lab: 'sase-data-secops', path: '/api/sase-data-secops/x?token=abc123', attrs: { 'e2e.outside_ci': true } });
     const rec = p.resourceLogs[0].scopeLogs[0].logRecords[0];
     assert.equal(rec.severityText, 'FATAL');
     assert.equal(attr(rec, 'event.name'), 'edge.e2e.bypass');
-    assert.equal(attr(rec, '0trust.lab_slug'), 'sase-tunnel');
+    assert.equal(attr(rec, '0trust.lab_slug'), 'sase-data-secops');
     assert.equal(attr(rec, 'e2e.outside_ci'), true);
     assert.doesNotMatch(JSON.stringify(p), /abc123|203\.0\.113/);
   });
@@ -111,7 +111,7 @@ describe('lease duration events (labDuration = ended - started)', () => {
     globalThis.fetch = (async (_u: string, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body))); return new Response('{}'); }) as typeof fetch;
     try {
       const { doInstance, store, call } = await makeDo({ OTLP_ENDPOINT: 'https://otlp.example/otlp' });
-      await call('acquire?lab=sase-tunnel&durationMs=300000');
+      await call('acquire?lab=sase-data-secops&durationMs=300000');
       const lease = store.get('lease') as { acquiredAt: number; expiresAt: number };
       store.set('lease', { ...lease, acquiredAt: Date.now() - 400_000, expiresAt: Date.now() - 100_000 });
       await doInstance.alarm();

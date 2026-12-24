@@ -1,10 +1,5 @@
-import { LIVE_LAB_MANIFESTS } from '../../../src/contracts/labManifest.ts';
 import { WORKBENCH_CATALOG } from '../../../src/contracts/workbenchCatalog.ts';
-import {
-  LAB_HOSTS,
-  LAB_HOST_ROUTE_SETS,
-  routeSetForHost
-} from '../../../src/contracts/hosts.ts';
+import { LAB_HOSTS, isWorkbenchHost } from '../../../src/contracts/hosts.ts';
 import {
   buildOtlpLogPayload,
   buildOtlpTracePayload,
@@ -65,7 +60,7 @@ export interface Env {
   LEASE_DURATION_SECONDS?: string;
   LEASE_MAX_CALLS?: string;
   LEASE_DAILY_MAX_CALLS?: string;
-  // One per lab or workbench: CLOUD_RUN_ORIGIN_<ID in upper snake case>, set in wrangler.toml [vars].
+  // One per workbench: CLOUD_RUN_ORIGIN_<ID in upper snake case>, set in wrangler.toml [vars].
   [cloudRunOrigin: `CLOUD_RUN_ORIGIN_${string}`]: string | undefined;
 }
 
@@ -93,15 +88,8 @@ interface BaseLabRoute extends Omit<LabRouteTarget, 'cloudRunOrigin'> {
   cloudRunEnvKey: CloudRunOriginKey;
 }
 
-/** How long the router waits for a lab origin. Matches Cloud Run's 30 s request timeout so a cold start answers instead of showing a 504. */
+/** How long the router waits for a workbench origin. Matches Cloud Run's 30 s request timeout so a cold start answers instead of showing a 504. */
 export const UPSTREAM_TIMEOUT_MS = 30_000;
-
-const BASE_LAB_ROUTES: BaseLabRoute[] = Object.values(LIVE_LAB_MANIFESTS).map((manifest) => ({
-  slug: manifest.id,
-  apiPrefix: manifest.apiPrefix,
-  pagesOrigin: pagesOriginFor(manifest.repo),
-  cloudRunEnvKey: cloudRunEnvKeyFor(manifest.id)
-}));
 
 // lab.0trust.dev workbenches come from the hub catalog: one catalog entry plus one
 // CLOUD_RUN_ORIGIN_<ID> var in wrangler.toml is all the router needs for a new workbench.
@@ -118,15 +106,6 @@ function normalizeOrigin(value?: string): string | undefined {
     return undefined;
   }
   return trimmed.replace(/\/+$/, '');
-}
-
-export function buildLabRoutes(env: Env = {}): LabRouteTarget[] {
-  return BASE_LAB_ROUTES.map(({ slug, apiPrefix, pagesOrigin, cloudRunEnvKey }) => ({
-    slug,
-    apiPrefix,
-    pagesOrigin,
-    cloudRunOrigin: normalizeOrigin(env[cloudRunEnvKey])
-  }));
 }
 
 export function buildWorkbenchRoutes(env: Env = {}): LabRouteTarget[] {
@@ -449,7 +428,7 @@ async function handleLeaseEndpoint(
     }
 
     const expectedHostname =
-      isLocalDevHost(incomingUrl.hostname) || incomingUrl.hostname in LAB_HOST_ROUTE_SETS
+      isLocalDevHost(incomingUrl.hostname) || isWorkbenchHost(incomingUrl.hostname)
         ? incomingUrl.hostname
         : LAB_HOSTS.lab;
     const turnstileRes = await verifyTurnstileToken({
@@ -564,10 +543,7 @@ export default {
     }
 
     const traceInfo = parseOrCreateTraceparent(request.headers.get('traceparent'));
-    const routes =
-      routeSetForHost(incomingUrl.hostname) === 'workbench'
-        ? buildWorkbenchRoutes(env)
-        : buildLabRoutes(env);
+    const routes = buildWorkbenchRoutes(env);
 
     if (incomingUrl.pathname === '/api/auth/me') {
       if (request.method !== 'GET') {
