@@ -8,6 +8,7 @@ export interface CreateLabViteConfigOptions {
   plugins?: PluginOption[];
   outDir?: string;
   sourcemap?: boolean;
+  /** Defaults to loopback. Pass '0.0.0.0' only to reach the dev server from another device on a trusted network. */
   host?: string;
 }
 
@@ -41,7 +42,7 @@ export function createLabViteConfig(options: CreateLabViteConfigOptions): UserCo
     plugins = [],
     outDir = 'dist',
     sourcemap = true,
-    host = '0.0.0.0'
+    host = '127.0.0.1'
   } = options;
 
   const normalizedRoute = routePath

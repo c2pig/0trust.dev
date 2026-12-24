@@ -66,6 +66,9 @@ describe('@c2pig/lab-shell', () => {
     assert.equal(cfg.base, '/secops-soar/');
     assert.equal(cfg.server?.port, 5181);
     assert.equal(cfg.preview?.port, 4181);
+    // Loopback by default, so a dev server is never open to the local network unless asked.
+    assert.equal(cfg.server?.host, '127.0.0.1');
+    assert.equal(cfg.preview?.host, '127.0.0.1');
     assert.deepEqual(cfg.server?.proxy?.['/api'], {
       target: 'http://127.0.0.1:6181',
       changeOrigin: false,
